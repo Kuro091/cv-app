@@ -1,0 +1,1 @@
+export { default as ModernAbout } from './ModernAbout';

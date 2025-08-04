@@ -2,6 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+  }
+}
+
 @layer components {
   .animated {
     @apply duration-1000;
@@ -15,21 +27,25 @@
   margin: 0;
 }
 
+html {
+  scroll-behavior: smooth;
+  background: #18181b !important;
+}
+
 html,
 body {
   margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen,
+    Ubuntu, Cantarell, Fira Sans, Droid Sans, Helvetica Neue, sans-serif;
+}
+
+body {
+  color: rgb(var(--foreground));
+  background: #18181b !important;
 }
 
 #__next {
-  background: red;
-}
-
-html,
-body,
-body > div:first-child,
-div#__next,
-div#__next > div {
-  height: 100%;
+  min-height: 100vh;
 }
 
 a {

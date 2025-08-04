@@ -1,0 +1,1 @@
+export { default as ModernAnimatedMenu } from './ModernAnimatedMenu';

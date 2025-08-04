@@ -1,9 +1,9 @@
 import Head from 'next/head';
-import Main from '../components/Main/Main';
-import { Layout } from '../components/Layouts';
+import { ModernLayout } from '../components/ModernLayout';
 import { useEffect } from 'react';
 import { useGTMDispatch } from '@elgorditosalsero/react-gtm-hook';
 import Router from 'next/router';
+
 export default function Home() {
   const sendDataToGTM = useGTMDispatch();
 
@@ -25,14 +25,12 @@ export default function Home() {
   return (
     <>
       <Head>
-        <title>MinhLC</title>
-        <meta name='description' content='MinhLC App' />
+        <title>MinhLC - Full-Stack Developer</title>
+        <meta name='description' content='MinhLC - Full-Stack Developer specializing in React, Next.js, Node.js, and modern web technologies' />
         <meta name='viewport' content='width=device-width, height=device-height, initial-scale=1' />
         <link rel='icon' href='/favicon.ico' />
       </Head>
-      <Layout>
-        <Main />
-      </Layout>
+      <ModernLayout />
     </>
   );
 }

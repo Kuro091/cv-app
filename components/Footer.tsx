@@ -5,13 +5,13 @@ const Footer = () => {
 
   return (
     <section
-      className={`bottom-0 w-full flex justify-center items-end py-5`}
+      className={`flex bottom-0 justify-center items-end py-5 w-full`}
       style={{
         borderTop: '1px solid',
         borderColor: currentColor?.lightest,
       }}
     >
-      <div className='text-xs font-semibold'>Copyright 2024 ©Kuro091</div>
+      <div className='font-semibold text-xs'>Copyright 2024 ©Kuro091</div>
     </section>
   );
 };

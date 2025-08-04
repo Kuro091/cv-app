@@ -1,0 +1,1 @@
+export { default as ModernPortfolio } from './ModernPortfolio';

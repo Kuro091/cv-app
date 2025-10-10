@@ -1,5 +1,5 @@
 import Head from 'next/head';
-import { ModernLayout } from '../components/ModernLayout';
+import { PortfolioLayout } from '../components/PortfolioLayout';
 import { useEffect } from 'react';
 import { useGTMDispatch } from '@elgorditosalsero/react-gtm-hook';
 import Router from 'next/router';
@@ -30,7 +30,7 @@ export default function Home() {
         <meta name='viewport' content='width=device-width, height=device-height, initial-scale=1' />
         <link rel='icon' href='/favicon.ico' />
       </Head>
-      <ModernLayout />
+      <PortfolioLayout />
     </>
   );
 }

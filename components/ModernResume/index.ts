@@ -1,1 +1,0 @@
-export { default as ModernResume } from './ModernResume';

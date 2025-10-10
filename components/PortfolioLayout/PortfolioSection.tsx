@@ -22,7 +22,7 @@ const PortfolioSection = () => {
           My Work
         </h2>
         <p className="text-gray-300 leading-relaxed">
-          Most of my time was working with <strong>private clients</strong>, so I didn't have the
+          Most of my time was working with <strong>private clients</strong>, so I didn&apos;t have the
           time to do side projects. That being said, here are some when I had the time!
         </p>
       </motion.div>

@@ -1,0 +1,76 @@
+import { cloudflare } from "@cloudflare/vite-plugin";
+import babel from "@rolldown/plugin-babel";
+import tailwindcss from "@tailwindcss/vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import { defineConfig } from "vite-plus";
+
+const GENERATED_FILES = [
+  "dist/**",
+  ".wrangler/**",
+  "src/app/routeTree.gen.ts",
+  "playwright-report/**",
+  "test-results/**",
+];
+
+export default defineConfig({
+  plugins: [
+    // Unit tests run in jsdom; the Workers runtime plugin breaks the test runner's worker startup.
+    !process.env.VITEST && cloudflare({ viteEnvironment: { name: "ssr" } }),
+    tanstackStart({
+      srcDirectory: "src",
+      router: { routesDirectory: "app/routes", generatedRouteTree: "app/routeTree.gen.ts" },
+      prerender: { enabled: true, crawlLinks: true },
+    }),
+    react(),
+    babel({ presets: [reactCompilerPreset()] }),
+    tailwindcss(),
+  ],
+  resolve: { tsconfigPaths: true },
+  test: {
+    include: ["src/**/*.test.{ts,tsx}"],
+    environment: "jsdom",
+    setupFiles: ["src/testing/setup-tests.ts"],
+  },
+  staged: {
+    "*": "vp check --fix",
+  },
+  fmt: {
+    // Product and design docs keep their authored Markdown layout.
+    ignorePatterns: [...GENERATED_FILES, "docs/**", "*.md", ".impeccable/**"],
+  },
+  lint: {
+    ignorePatterns: GENERATED_FILES,
+    plugins: ["typescript", "unicorn", "oxc", "react", "jsx-a11y", "import", "vitest"],
+    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
+    rules: {
+      "vite-plus/prefer-vite-plus-imports": "error",
+      "react/rules-of-hooks": "error",
+      "react/exhaustive-deps": "error",
+      "import/no-cycle": "error",
+      "unicorn/filename-case": ["error", { case: "kebabCase" }],
+      "oxc/no-barrel-file": ["error", { threshold: 0 }],
+      "typescript/consistent-type-assertions": ["error", { assertionStyle: "never" }],
+      "typescript/no-non-null-assertion": "error",
+      "typescript/no-unsafe-type-assertion": "error",
+      "typescript/no-unnecessary-condition": "error",
+      complexity: ["error", 15],
+      "react/jsx-no-literals": [
+        "error",
+        {
+          noStrings: true,
+          ignoreProps: true,
+          restrictedAttributes: ["aria-label", "title", "placeholder", "alt"],
+          // Separators and signs between content parts; alt="" marks a decorative image.
+          allowedStrings: ["", " ", "·", "›", "/", "—", "–", "#", "●", "→", "+"],
+        },
+      ],
+    },
+    overrides: [
+      // TanStack Router derives URLs from these file names ($param, __root).
+      { files: ["src/app/routes/**"], rules: { "unicorn/filename-case": "off" } },
+      { files: ["src/**/*.test.tsx"], rules: { "react/jsx-no-literals": "off" } },
+    ],
+    options: { typeAware: true, typeCheck: true },
+  },
+});

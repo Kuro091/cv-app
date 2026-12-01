@@ -1,0 +1,55 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+  "entry": ["src/app/routes/**/*.tsx"],
+  "ignoreDependencies": ["class-variance-authority", "zod", "msw"],
+  "boundaries": {
+    "zones": [
+      {
+        "name": "app",
+        "patterns": ["src/app/**", "src/router.tsx", "src/styles.css"]
+      },
+      {
+        "name": "features",
+        "patterns": ["src/features/**"]
+      },
+      {
+        "name": "ui",
+        "patterns": ["src/components/ui/**"]
+      },
+      {
+        "name": "content",
+        "patterns": ["src/content/**"]
+      },
+      {
+        "name": "lib",
+        "patterns": ["src/lib/**"]
+      }
+    ],
+    "rules": [
+      {
+        "from": "app",
+        "allow": ["features", "ui", "content", "lib"]
+      },
+      {
+        "from": "features",
+        "allow": ["ui", "content", "lib"]
+      },
+      {
+        "from": "ui",
+        "allow": ["content", "lib"]
+      },
+      {
+        "from": "content",
+        "allow": ["lib"]
+      },
+      {
+        "from": "lib",
+        "allow": []
+      }
+    ],
+    "coverage": {
+      "requireAllFiles": true,
+      "allowUnmatched": ["src/testing/**", "e2e/**", "*.config.ts", "public/**"]
+    }
+  }
+}

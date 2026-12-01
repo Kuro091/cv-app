@@ -1,0 +1,26 @@
+allowBuilds:
+  esbuild: true
+  workerd: true
+catalog:
+  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
+  vite-plus: 1.8.0
+minimumReleaseAgeExclude:
+  - "@cloudflare/workers-utils@0.60.0"
+  - "@fallow-cli/darwin-arm64@3.52.0"
+  - "@fallow-cli/darwin-x64@3.52.0"
+  - "@fallow-cli/linux-arm64-gnu@3.52.0"
+  - "@fallow-cli/linux-arm64-musl@3.52.0"
+  - "@fallow-cli/linux-x64-gnu@3.52.0"
+  - "@fallow-cli/linux-x64-musl@3.52.0"
+  - "@fallow-cli/win32-arm64-msvc@3.52.0"
+  - "@fallow-cli/win32-x64-msvc@3.52.0"
+  - fallow@3.52.0
+  - miniflare@5.20261129.0-beta
+  - wrangler@4.170.0
+overrides:
+  vite@*: "catalog:"
+peerDependencyRules:
+  allowAny:
+    - vite
+  allowedVersions:
+    vite: "*"

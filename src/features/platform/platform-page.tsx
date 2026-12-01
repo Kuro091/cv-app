@@ -9,6 +9,7 @@ import { site } from "@/content/site";
 import { FlapText } from "@/features/board/flap-text";
 import { yearSpan } from "@/lib/year-span";
 import { ArchitectureDrawing } from "./architecture-drawing";
+import { interfaces } from "./interfaces/registry";
 import { useWebGL } from "./use-webgl";
 
 const ArchitectureScene = lazy(() =>
@@ -58,6 +59,8 @@ function ArchitectureView({ study }: { study: CaseStudy }) {
 }
 
 export function PlatformPage({ study }: { study: CaseStudy }) {
+  const Interface = interfaces[study.slug];
+
   return (
     <main className="mx-auto max-w-7xl px-4 md:px-10">
       <div className="pt-6 md:pt-9">
@@ -93,6 +96,12 @@ export function PlatformPage({ study }: { study: CaseStudy }) {
       <PlatformSection label="whatItDoes">
         <p className="max-w-[65ch] text-lg leading-relaxed">{study.summary}</p>
       </PlatformSection>
+
+      {Interface ? (
+        <div className="pb-12 md:pb-16">
+          <Interface />
+        </div>
+      ) : null}
 
       <PlatformSection label="architecture">
         <ArchitectureView study={study} />

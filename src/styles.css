@@ -11,6 +11,15 @@
   --color-amber: #f3a521;
   --color-dim: #a39e92;
 
+  /* Recreated product screens use a light palette of their own, so they read as another product on the board. */
+  --color-app: #f4f2ec;
+  --color-app-panel: #e7e3d8;
+  --color-app-line: #cfcabd;
+  --color-app-ink: #1c1b19;
+  --color-app-dim: #5a574f;
+  --color-app-done: #2c6748;
+  --color-app-alert: #9b3920;
+
   --font-sign: "Barlow Condensed", "Arial Narrow", sans-serif;
   --font-body: "Public Sans Variable", system-ui, sans-serif;
 

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { caseStudies } from "../case-studies";
 import { certifications, education } from "../credentials";
 import { roles } from "../experience";
+import { constructionConsole, driverTablet } from "../interface-samples";
 import { profile } from "../profile";
 import {
   caseStudySchema,
@@ -15,8 +16,19 @@ import {
 } from "../schema";
 import { sideProjects } from "../side-projects";
 import { site } from "../site";
+import { employerNames } from "@/testing/employer-names";
 
-const allContent = { site, profile, roles, caseStudies, sideProjects, certifications, education };
+const allContent = {
+  site,
+  profile,
+  roles,
+  caseStudies,
+  sideProjects,
+  certifications,
+  education,
+  driverTablet,
+  constructionConsole,
+};
 
 function stringsIn(value: unknown): string[] {
   if (typeof value === "string") return [value];
@@ -37,18 +49,9 @@ describe("content", () => {
   });
 
   it("case studies never name an employer", () => {
-    const employers = [
-      ...roles.map((role) => role.employer),
-      "Ekkt",
-      "EKT",
-      "Boston Scientific",
-      "Compass",
-      "FutureVision",
-    ].map((name) => name.toLowerCase());
-
     const leaks = caseStudies.flatMap((study) => {
       const text = JSON.stringify(study).toLowerCase();
-      return employers
+      return employerNames
         .filter((employer) => text.includes(employer))
         .map((employer) => `${study.slug}: ${employer}`);
     });

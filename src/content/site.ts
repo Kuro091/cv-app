@@ -52,5 +52,6 @@ export const site = siteSchema.parse({
     edgeStream: "Stream",
     notFound: "No train leaves from this platform",
     platform: "Platform",
+    recreatedNote: "Recreated illustration with sample data",
   },
 });

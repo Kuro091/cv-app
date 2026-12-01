@@ -31,7 +31,7 @@ const lamp = cva("mr-2 size-2 shrink-0 rounded-full", {
   variants: {
     tone: {
       now: "bg-amber",
-      live: "bg-signal-live",
+      live: "bg-ink",
       archived: "border border-dim",
     },
   },

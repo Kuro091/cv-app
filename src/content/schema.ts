@@ -5,6 +5,7 @@ const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Expected YYYY-MM");
 const year = z.int().positive();
 
 const labelKeySchema = z.enum([
+  "start",
   "bookCall",
   "downloadResume",
   "informationDesk",
@@ -16,7 +17,17 @@ const labelKeySchema = z.enum([
   "contact",
   "askPlaceholder",
   "deskClosed",
+  "sectionMenu",
+  "now",
+  "live",
+  "archived",
+  "present",
+  "email",
+  "linkedin",
+  "github",
 ]);
+
+export type LabelKey = z.infer<typeof labelKeySchema>;
 
 export const siteSchema = z.object({
   url: z.url(),
@@ -75,6 +86,8 @@ export const caseStudySchema = z.object({
     edges: z.array(architectureEdgeSchema),
   }),
 });
+
+export type CaseStudy = z.infer<typeof caseStudySchema>;
 
 export const sideProjectSchema = z.object({
   name: text,

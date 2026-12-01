@@ -1,0 +1,72 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const statement = "I build systems that stay easy to change.";
+const tilesAtRest = "IBUILDSYSTEMSTHATSTAYEASYTOCHANGE.";
+
+function statementTiles(page: Page) {
+  return page.locator("p", { hasText: statement }).locator("[aria-hidden='true']");
+}
+
+test.describe("at 1440 by 900", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("the first viewport holds the name, statement, both actions and the now boarding row", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    await expect(page.getByRole("heading", { level: 1, name: "Luu Cong Minh" })).toBeInViewport();
+    await expect(statementTiles(page)).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("link", { name: "Book a call" }).first()).toBeInViewport();
+    await expect(page.getByRole("link", { name: "Download résumé" })).toBeInViewport();
+    await expect(page.getByRole("link", { name: /Now boarding/i })).toBeInViewport({ ratio: 1 });
+  });
+
+  test("Tab reaches the menu signs and Enter on Contact travels there", async ({ page }) => {
+    await page.goto("/");
+    const contactSign = page
+      .getByRole("navigation", { name: "Sections" })
+      .getByRole("link", { name: "Contact" });
+
+    for (let presses = 0; presses < 20; presses += 1) {
+      await page.keyboard.press("Tab");
+      if (await contactSign.evaluate((sign) => sign === document.activeElement)) break;
+    }
+    await expect(contactSign).toBeFocused();
+    await page.keyboard.press("Enter");
+
+    await expect(page.locator("#contact")).toBeInViewport();
+    await expect(contactSign).toHaveAttribute("aria-current", "location");
+  });
+});
+
+test.describe("at 390 by 844", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("nothing scrolls sideways and the statement wraps by word into more rows", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390,
+    );
+    const rowTops = await statementTiles(page)
+      .locator(":scope > span > span")
+      .evaluateAll((tiles) => new Set(tiles.map((tile) => tile.getBoundingClientRect().top)).size);
+    expect(rowTops).toBeGreaterThanOrEqual(4);
+  });
+});
+
+test.describe("with reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("the statement is readable at once and stays still", async ({ page }) => {
+    await page.goto("/");
+    const tiles = statementTiles(page);
+
+    expect(await tiles.textContent()).toBe(tilesAtRest);
+    await page.waitForTimeout(600);
+    expect(await tiles.textContent()).toBe(tilesAtRest);
+  });
+});

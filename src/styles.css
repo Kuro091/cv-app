@@ -10,7 +10,6 @@
   --color-ink: #f1ece0;
   --color-amber: #f3a521;
   --color-dim: #a39e92;
-  --color-signal-live: #5fb86a;
 
   --font-sign: "Barlow Condensed", "Arial Narrow", sans-serif;
   --font-body: "Public Sans Variable", system-ui, sans-serif;
@@ -52,5 +51,11 @@
 
   a {
     text-underline-offset: 0.2em;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
 }

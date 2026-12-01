@@ -16,16 +16,17 @@ const stationButton = cva(
 type Props = {
   variant: "primary" | "outline";
   href?: string;
+  download?: boolean;
   onClick?: () => void;
   children: ReactNode;
 };
 
-export function StationButton({ variant, href, onClick, children }: Props) {
+export function StationButton({ variant, href, download, onClick, children }: Props) {
   const className = stationButton({ variant });
 
   if (href) {
     return (
-      <a href={href} onClick={onClick} className={className}>
+      <a href={href} download={download} onClick={onClick} className={className}>
         {children}
       </a>
     );

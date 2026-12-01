@@ -1,14 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { profile } from "@/content/profile";
+import { HomePage } from "@/features/board/home-page";
 
 export const Route = createFileRoute("/")({
-  component: Home,
+  component: HomePage,
 });
-
-function Home() {
-  return (
-    <main>
-      <h1>{profile.name}</h1>
-    </main>
-  );
-}

@@ -20,7 +20,12 @@ export default defineConfig({
     tanstackStart({
       srcDirectory: "src",
       router: { routesDirectory: "app/routes", generatedRouteTree: "app/routeTree.gen.ts" },
-      prerender: { enabled: true, crawlLinks: true },
+      prerender: {
+        enabled: true,
+        crawlLinks: true,
+        // Linked files such as the résumé PDF ship as they are; the crawler would rewrite them as text.
+        filter: ({ path }) => !/\.\w+$/.test(path),
+      },
     }),
     react(),
     babel({ presets: [reactCompilerPreset()] }),

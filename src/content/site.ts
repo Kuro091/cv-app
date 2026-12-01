@@ -7,6 +7,7 @@ export const site = siteSchema.parse({
   github: "https://github.com/Kuro091",
   bookingUrl: "mailto:lcminhhp@gmail.com?subject=Call",
   labels: {
+    start: "Start",
     bookCall: "Book a call",
     downloadResume: "Download résumé",
     informationDesk: "Information desk",
@@ -18,5 +19,13 @@ export const site = siteSchema.parse({
     contact: "Contact",
     askPlaceholder: "Ask about my work",
     deskClosed: "The information desk is closed right now. Please email me instead.",
+    sectionMenu: "Sections",
+    now: "Now",
+    live: "Live",
+    archived: "Archived",
+    present: "present",
+    email: "Email",
+    linkedin: "LinkedIn",
+    github: "GitHub",
   },
 });

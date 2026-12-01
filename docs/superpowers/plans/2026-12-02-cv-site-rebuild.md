@@ -283,6 +283,49 @@
 - [ ] **Step 3:** Run. Expected: FAIL. Implement. Run. Expected: PASS. Look at it at both widths: it sits at the board's lower right beside the station buttons and never covers them.
 - [ ] **Step 4:** Commit `feat: interactive station-master corgi`.
 
+### Task 15a: Line colors, icons, portrait and the moving line map (owner feedback 2026-12-02)
+
+**Files:**
+- Create: `src/lib/line-colors.ts` (or the content home the code shows fits), `src/features/board/portrait.tsx`, `src/features/board/line-map.tsx`, `public/images/portrait.webp` (cropped from `/Users/kuro091/Downloads/From-PC/PHOTO-2023-04-20-19-27-18.jpg`), tests beside them, e2e additions in `e2e/home.spec.ts` and `e2e/platform.spec.ts`
+- Modify: `src/styles.css`, `src/content/case-studies.ts` / `schema.ts` (line color per study), `src/features/board/*` (rows, section headings, contact, first screen), `src/features/platform/*` (page accents, scene trains, line map behind the header), `.impeccable/surfaces/src-app-routes-index-tsx.md` is already updated by the controller
+
+**Interfaces:**
+- Each case study has a line color (five distinct muted-saturated hues: teal, signal red, blue, green, violet — exact values the builder's, each ≥ 3:1 against the board for non-text marks; text on them ≥ 4.5:1). Derived from the study's position like `platformNumber`, or stored once in content; one home.
+- Icons: `@tabler/icons-react` (one library for UI pictograms and brand icons). Departure-row domain pictograms (truck, hard hat, robot, stethoscope, clapperboard or closest), one icon per home section heading, GitHub / LinkedIn / mail icons in contact. Decorative icons `aria-hidden`; no emoji anywhere.
+- `Portrait` — the owner's photo in a split-flap frame (hinge line across the photo) at the first screen's top right, ~220 px on desktop, smaller above the name on phones; flips in with the statement; reduced motion shows it at once; `alt` from content (owner's name). Never covers the statement, buttons or corgi at 1440/1280/1024/768/390.
+- `LineMap` — a slow, low-contrast live line map behind the first screen: the five line colors as metro lines (SVG paths) with small train dots moving along them (`motion`); on each platform page only that study's line behind the header. Text over it stays ≥ 4.5:1. Pauses off-screen and when the tab is hidden; reduced motion renders a still map. No three.js on the home page.
+
+- [ ] **Step 1: Failing tests:** every case study has a distinct line color; row pictograms are `aria-hidden` and present; portrait has its alt text and is visible at once under reduced motion; line map renders one path per study on home and one on a platform page, and does not animate under reduced motion; e2e: portrait, corgi, statement and buttons never overlap at the five widths; text contrast over the line map spot-checked.
+- [ ] **Step 2:** Implement. Install `@tabler/icons-react`.
+- [ ] **Step 3:** Run all checks; look at home and one platform page at 1440 and 390.
+- [ ] **Step 4:** Commit `feat: line colors, icons, portrait and moving line map`.
+
+### Task 15b: Station bar on every page, decision signals, flap micro-interactions (owner feedback 2026-12-02)
+
+**Files:**
+- Create: `src/features/navigation/station-bar.tsx`, `src/features/platform/decision-signals.tsx`, tests beside them, e2e additions
+- Modify: `src/app/routes/__root.tsx` (or each route) to show the station bar, `src/features/platform/platform-page.tsx`, `architecture-scene.tsx`, `architecture-drawing.tsx` (highlight), `src/content/case-studies.ts` + `schema.ts` (each decision lists the node ids it touches), `src/features/board/*` (row hover/focus flap, headings flip in), `src/styles.css`
+
+**Interfaces:**
+- `StationBar` on every page (home, `/resume`, `/work/$slug`): name → `/`, Departures → `/#departures`, Résumé → `/resume`, Information desk (anchor until Task 17 adds the panel); hidden in print; current page marked; keyboard operable; no layout shift.
+- Platform pages: the platform-number `SectionMenu` lists that page's sections (What it does, Architecture, Decisions); "Previous departure" / "Next departure" links at the bottom (wrapping).
+- Decisions: each `decision` gains `nodes: string[]` (ids in that study's architecture, schema-checked to exist, from the repository evidence in Task 9's report — nothing invented). `DecisionSignals` renders enamel "signal notice" cards (line-color stripe, signal number S1…, a Tabler pictogram per decision, title, why), two columns on desktop. Hover or focus on a card highlights its nodes in the 3D scene and the SVG drawing and dims the rest (shared `highlighted: string[]` state passed down; one home).
+- Motion grammar "the flap": section headings flip in on entering view; board rows tick and lift on hover/focus; buttons press; icons nudge; platform sign flips on page open. Transform/opacity only, short (≤ 300 ms), off under reduced motion, no motion on content needed to read.
+- Quality bar: the owner compared the current site with rauno.me and found it "okay, not impressive". Every detail here is judged at that bar: alignment to one grid, optical spacing, hover and focus states designed, not default.
+
+- [ ] **Step 1: Failing tests:** station bar on all three route types with correct links and current marker; decision `nodes` exist in the architecture (schema); hovering/focusing a decision card sets highlight on exactly its nodes (drawing: highlighted nodes get a data attribute); next/previous links wrap; reduced motion disables the flap animations.
+- [ ] **Step 2:** Implement.
+- [ ] **Step 3:** All checks; look at home, one platform page and `/resume` at 1440 and 390.
+- [ ] **Step 4:** Commit `feat: station bar, decision signals and flap micro-interactions`.
+
+### Task 15c: Craft pass to the reference bar
+
+**Files:** whatever the critique names.
+
+- [ ] **Step 1:** Run impeccable `critique` on the deployed home, one platform page and `/resume` against the direction contract and the owner's bar (rauno.me-level craft: precision, typography, interaction detail). Spawn `impeccable-finish-reviewer` with screenshots (1440, 390) and the contract.
+- [ ] **Step 2:** Apply its material fixes in one batch (impeccable `polish` / `delight` / `bolder` as the findings call for), recapture, verdict pass (two rounds max).
+- [ ] **Step 3:** Commit `feat: craft pass`.
+
 ### Task 15: 3D corgi on the platforms
 
 **Files:**

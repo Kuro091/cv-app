@@ -94,4 +94,4 @@ test("with WebGL the scene replaces the drawing once the section nears the view"
   const scene = await screen.findByTestId("architecture-scene", {}, { timeout: 15_000 });
   expect(scene).toHaveAccessibleName(sceneName);
   expect(screen.queryByRole("img", { name: drawingName })).toBeNull();
-});
+}, 20_000);

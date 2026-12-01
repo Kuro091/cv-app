@@ -2,6 +2,28 @@ import { describe, expect, it } from "vite-plus/test";
 import { caseStudies } from "@/content/case-studies";
 import { layoutArchitecture, placedNode } from "../layout-architecture";
 
+type Point = [number, number, number];
+type Segment = { line: string; from: number; to: number };
+
+// A horizontal piece lies on its z line and spans x; a vertical piece lies on its x line and spans z.
+function segmentsOf(points: Point[]): Segment[] {
+  return points.slice(1).map(([x, , z], index) => {
+    const [previousX, , previousZ] = points[index];
+    const horizontal = z === previousZ;
+    const [a, b] = horizontal ? [previousX, x] : [previousZ, z];
+    return {
+      line: horizontal ? `z ${z.toFixed(6)}` : `x ${x.toFixed(6)}`,
+      from: Math.min(a, b),
+      to: Math.max(a, b),
+    };
+  });
+}
+
+function sharesTrack(first: Segment, second: Segment): boolean {
+  const overlap = Math.min(first.to, second.to) - Math.max(first.from, second.from);
+  return first.line === second.line && overlap > 1e-6;
+}
+
 describe.each(caseStudies)("layoutArchitecture for $slug", ({ architecture }) => {
   const layout = layoutArchitecture(architecture);
   const placed = (id: string) => placedNode(layout.nodes, id);
@@ -63,5 +85,21 @@ describe.each(caseStudies)("layoutArchitecture for $slug", ({ architecture }) =>
         expect(point[0] === previous[0] || point[2] === previous[2]).toBe(true);
       }
     }
+  });
+
+  it("never lays two edges along the same stretch of track", () => {
+    const pieces = layout.edges.map((edge) => segmentsOf(edge.points));
+    const shared = pieces.flatMap((segments, index) =>
+      pieces
+        .slice(index + 1)
+        .flatMap((others, offset) =>
+          segments.some((segment) => others.some((other) => sharesTrack(segment, other)))
+            ? [
+                `${layout.edges[index].from}>${layout.edges[index].to} with ${layout.edges[index + 1 + offset].from}>${layout.edges[index + 1 + offset].to}`,
+              ]
+            : [],
+        ),
+    );
+    expect(shared).toEqual([]);
   });
 });

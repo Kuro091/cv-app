@@ -60,19 +60,20 @@ function straighten(points: Point[]): Point[] {
   });
 }
 
+type Run = { x: number; reaches: PlacedNode[] };
+
 type TrackPlan = {
   from: PlacedNode;
   to: PlacedNode;
   exitSide: number;
   entrySide: number;
-  gaps: number[];
+  runs: Run[];
   laneZ: number | undefined;
 };
 
 // Tracks leave and enter a node sideways and turn only in the gaps between columns, or in the lane
 // between rows when they cross a column, so they never run through another node.
-function planTrack(from: PlacedNode, to: PlacedNode): TrackPlan {
-  const direction = to.x < from.x ? -1 : 1;
+function planTrack(from: PlacedNode, to: PlacedNode, direction: number): TrackPlan {
   const exitX = from.x + (direction * COLUMN_STEP) / 2;
   const crossesColumn = Math.abs(to.x - from.x) > COLUMN_STEP;
   const entryX = crossesColumn ? to.x - (direction * COLUMN_STEP) / 2 : exitX;
@@ -81,57 +82,107 @@ function planTrack(from: PlacedNode, to: PlacedNode): TrackPlan {
     to,
     exitSide: direction,
     entrySide: Math.sign(entryX - to.x),
-    gaps: crossesColumn ? [exitX, entryX] : [exitX],
+    runs: crossesColumn
+      ? [
+          { x: exitX, reaches: [from] },
+          { x: entryX, reaches: [to] },
+        ]
+      : [{ x: exitX, reaches: [from, to] }],
     laneZ: crossesColumn ? to.z - ROW_STEP / 2 : undefined,
   };
 }
 
-// Tracks sharing a node side, a gap or a lane sit side by side instead of on top of each other.
+// A track between two nodes of one column turns in whichever side gap is less busy.
+function planTracks(pairs: [PlacedNode, PlacedNode][]): TrackPlan[] {
+  const isSameColumn = (index: number) => pairs[index][0].x === pairs[index][1].x;
+  const order = pairs
+    .map((_, index) => index)
+    .toSorted((a, b) => Number(isSameColumn(a)) - Number(isSameColumn(b)));
+  const plans: TrackPlan[] = [];
+  const busyGaps: number[] = [];
+  for (const index of order) {
+    const [from, to] = pairs[index];
+    const runsAt = (side: number) =>
+      busyGaps.filter((x) => x === from.x + (side * COLUMN_STEP) / 2).length;
+    const quieterSide = runsAt(-1) < runsAt(1) ? -1 : 1;
+    const direction = isSameColumn(index) ? quieterSide : Math.sign(to.x - from.x);
+    plans[index] = planTrack(from, to, direction);
+    busyGaps.push(...plans[index].runs.map((run) => run.x));
+  }
+  return plans;
+}
+
+// Track pieces sharing a row of a gap, a gap or a lane sit side by side instead of on top of each other.
 function spread<T>(
   items: T[],
   groupOf: (item: T) => string,
-  rankOf: (item: T) => number,
+  order: (group: T[]) => T[],
   widest: number,
 ): number[] {
   return items.map((item) => {
-    const group = items
-      .filter((other) => groupOf(other) === groupOf(item))
-      .toSorted((a, b) => rankOf(a) - rankOf(b));
+    const group = order(items.filter((other) => groupOf(other) === groupOf(item)));
     const step = Math.min(TRACK_STEP, widest / Math.max(1, group.length - 1));
     return (group.indexOf(item) - (group.length - 1) / 2) * step;
   });
 }
 
-function routeTracks(plans: TrackPlan[]): Point[][] {
-  const ends = plans.flatMap((plan) => [
-    { node: plan.from.id, side: plan.exitSide, toward: plan.to.z },
-    { node: plan.to.id, side: plan.entrySide, toward: plan.from.z },
-  ]);
-  const ports = spread(
-    ends,
-    (end) => `${end.node} ${end.side}`,
-    (end) => end.toward,
+const isStraight = (plan: TrackPlan) =>
+  plan.laneZ === undefined && plan.from.x !== plan.to.x && plan.from.z === plan.to.z;
+
+// Stubs meeting one gap at one row share a spread, whichever node they come from, so stubs facing
+// each other across the gap never lie on one line. A straight track has one stub for both ends.
+function portZs(plans: TrackPlan[]): { start: number; end: number }[] {
+  const endsByPlan = plans.map((plan) => {
+    const exit = {
+      key: `${plan.from.x + (plan.exitSide * COLUMN_STEP) / 2} ${plan.from.z}`,
+      toward: plan.to.z,
+    };
+    const entry = {
+      key: `${plan.to.x + (plan.entrySide * COLUMN_STEP) / 2} ${plan.to.z}`,
+      toward: plan.from.z,
+    };
+    return isStraight(plan) ? [exit] : [exit, entry];
+  });
+  const offsets = spread(
+    endsByPlan.flat(),
+    (end) => end.key,
+    (group) => group.toSorted((a, b) => a.toward - b.toward),
     PORT_SPREAD,
   );
+  return plans.map((plan, index) => {
+    const first = endsByPlan.slice(0, index).flat().length;
+    const last = first + endsByPlan[index].length - 1;
+    return { start: plan.from.z + offsets[first], end: plan.to.z + offsets[last] };
+  });
+}
+
+function routeTracks(plans: TrackPlan[]): Point[][] {
+  const ports = portZs(plans);
   const runs = plans.flatMap((plan, index) =>
-    plan.gaps.map((x) => ({ index, x, top: Math.min(plan.from.z, plan.to.z) })),
+    plan.runs.map(({ x, reaches }) => ({
+      index,
+      x,
+      top: Math.min(plan.from.z, plan.to.z),
+      reach: reaches.reduce((sum, node) => sum + Math.sign(node.x - x), 0),
+    })),
   );
+  // Runs whose stubs reach left sit left of runs whose stubs reach right.
   const runOffsets = spread(
     runs,
     (run) => String(run.x),
-    (run) => run.top,
+    (group) => group.toSorted((a, b) => a.reach - b.reach || a.top - b.top),
     GAP_SPREAD,
   );
   const laneOffsets = spread(
     plans,
     (plan) => String(plan.laneZ),
-    (plan) => plan.from.x,
+    (group) => group.toSorted((a, b) => a.from.x - b.from.x),
     GAP_SPREAD,
   );
 
   return plans.map((plan, index) => {
-    const startZ = plan.from.z + ports[2 * index];
-    const endZ = plan.to.z + ports[2 * index + 1];
+    const startZ = ports[index].start;
+    const endZ = ports[index].end;
     const [exitX, entryX] = runs
       .map((run, runIndex) => ({ ...run, x: run.x + runOffsets[runIndex] }))
       .filter((run) => run.index === index)
@@ -181,8 +232,8 @@ export function layoutArchitecture(architecture: Architecture): ArchitectureLayo
   });
 
   const tracks = routeTracks(
-    architecture.edges.map((edge) =>
-      planTrack(placedNode(nodes, edge.from), placedNode(nodes, edge.to)),
+    planTracks(
+      architecture.edges.map((edge) => [placedNode(nodes, edge.from), placedNode(nodes, edge.to)]),
     ),
   );
   const edges = architecture.edges.map((edge, index) => ({

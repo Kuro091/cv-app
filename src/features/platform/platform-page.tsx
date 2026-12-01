@@ -2,6 +2,7 @@ import { useId, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Sign } from "@/components/ui/sign";
 import { StackTags } from "@/components/ui/stack-tags";
+import { platformNumber } from "@/content/case-studies";
 import type { CaseStudy, LabelKey } from "@/content/schema";
 import { site } from "@/content/site";
 import { FlapText } from "@/features/board/flap-text";
@@ -51,7 +52,9 @@ export function PlatformPage({ study }: { study: CaseStudy }) {
           <span className="tabular-nums">
             {yearSpan(study.period.start, study.period.end, site.labels.present)}
           </span>
-          <Sign tone={study.status}>{site.labels[study.status]}</Sign>
+          <Sign number={platformNumber(study)} tone={study.status}>
+            {site.labels[study.status]}
+          </Sign>
         </div>
       </header>
 
@@ -60,7 +63,7 @@ export function PlatformPage({ study }: { study: CaseStudy }) {
       </PlatformSection>
 
       <PlatformSection label="architecture">
-        <ArchitectureDrawing architecture={study.architecture} />
+        <ArchitectureDrawing architecture={study.architecture} title={study.title} />
       </PlatformSection>
 
       <PlatformSection label="decisions">

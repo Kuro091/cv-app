@@ -4,5 +4,7 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "main": "@tanstack/react-start/server-entry",
+  // Pages are served at the addresses their canonical links name, without a trailing slash.
+  "assets": { "html_handling": "drop-trailing-slash" },
   "routes": [{ "pattern": "minhlc.me", "custom_domain": true }],
 }

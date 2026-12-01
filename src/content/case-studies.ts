@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { caseStudySchema } from "./schema";
+import { caseStudySchema, type CaseStudy } from "./schema";
 
 export const caseStudies = z.array(caseStudySchema).parse([
   {
@@ -338,3 +338,7 @@ export const caseStudies = z.array(caseStudySchema).parse([
     },
   },
 ]);
+
+export function platformNumber(study: CaseStudy): string {
+  return String(caseStudies.findIndex((candidate) => candidate.slug === study.slug) + 1);
+}

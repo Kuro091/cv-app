@@ -48,6 +48,7 @@ const labelKeySchema = z.enum([
   "edgeMessage",
   "edgeStream",
   "notFound",
+  "platform",
 ]);
 
 export type LabelKey = z.infer<typeof labelKeySchema>;

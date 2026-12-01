@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import { Sign } from "@/components/ui/sign";
+import { platformNumber } from "@/content/case-studies";
 import type { CaseStudy } from "@/content/schema";
 import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
@@ -45,12 +47,12 @@ export function BoardRow({ period, title, detail, stack, tone, status }: BoardRo
   );
 }
 
+const rowLink =
+  "block rounded-sm transition-colors duration-(--motion-quick) ease-out hover:bg-flap";
+
 export function BoardRowLink({ href, ...row }: BoardRowProps & { href: string }) {
   return (
-    <a
-      href={href}
-      className="block rounded-sm transition-colors duration-(--motion-quick) ease-out hover:bg-flap"
-    >
+    <a href={href} className={rowLink}>
       <BoardRow {...row} />
     </a>
   );
@@ -58,14 +60,19 @@ export function BoardRowLink({ href, ...row }: BoardRowProps & { href: string })
 
 export function DepartureRow({ study }: { study: CaseStudy }) {
   return (
-    <BoardRowLink
-      href={`/work/${study.slug}`}
-      period={yearSpan(study.period.start, study.period.end, site.labels.present)}
-      title={study.title}
-      detail={study.domain}
-      stack={study.stack}
-      tone={study.status}
-      status={<Sign tone={study.status}>{site.labels[study.status]}</Sign>}
-    />
+    <Link to="/work/$slug" params={{ slug: study.slug }} className={rowLink}>
+      <BoardRow
+        period={yearSpan(study.period.start, study.period.end, site.labels.present)}
+        title={study.title}
+        detail={study.domain}
+        stack={study.stack}
+        tone={study.status}
+        status={
+          <Sign number={platformNumber(study)} tone={study.status}>
+            {site.labels[study.status]}
+          </Sign>
+        }
+      />
+    </Link>
   );
 }

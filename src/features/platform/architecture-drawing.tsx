@@ -203,7 +203,9 @@ function Legend({ layout }: { layout: ArchitectureLayout }) {
   );
 }
 
-export function ArchitectureDrawing({ architecture }: { architecture: Architecture }) {
+type Props = { architecture: Architecture; title: string };
+
+export function ArchitectureDrawing({ architecture, title }: Props) {
   const arrowId = useId();
   const layout = layoutArchitecture(architecture);
   const frame = bounds(layout);
@@ -213,10 +215,15 @@ export function ArchitectureDrawing({ architecture }: { architecture: Architectu
   return (
     <figure className="flex flex-col gap-5">
       {/* Wider than a phone: the drawing scrolls inside its own frame instead of the page. */}
-      <div className="overflow-x-auto rounded-md border-2 border-flap-edge">
+      <section
+        aria-label={`${site.labels.architecture}: ${title}`}
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrolling frame needs focus to scroll by keyboard
+        tabIndex={0}
+        className="overflow-x-auto rounded-md border-2 border-flap-edge"
+      >
         <svg
           role="img"
-          aria-label={site.labels.architectureDrawing}
+          aria-label={`${site.labels.architectureDrawing}: ${title}`}
           width={frame.width}
           height={frame.height}
           viewBox={`${frame.left} ${frame.top} ${frame.width} ${frame.height}`}
@@ -261,7 +268,7 @@ export function ArchitectureDrawing({ architecture }: { architecture: Architectu
             </g>
           ))}
         </svg>
-      </div>
+      </section>
       <figcaption>
         <Legend layout={layout} />
         <ul className="sr-only">

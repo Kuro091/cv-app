@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { StationButton } from "@/components/ui/station-button";
 import { caseStudies } from "@/content/case-studies";
 import { profile } from "@/content/profile";
@@ -42,14 +43,15 @@ export function FirstScreen({ section }: { section: Section }) {
         </div>
       </div>
 
-      <a
-        href={`/work/${boarding.slug}`}
+      <Link
+        to="/work/$slug"
+        params={{ slug: boarding.slug }}
         className="grid gap-x-8 gap-y-1 border-t-2 border-flap-edge py-5 font-sign text-xl tracking-[0.06em] text-dim uppercase transition-colors duration-(--motion-quick) ease-out hover:text-ink md:grid-cols-[11rem_minmax(0,1fr)_auto] md:items-center md:py-7 md:text-[1.75rem]"
       >
         <span className="text-amber">{site.labels.nowBoarding}</span>
         <span className="text-ink">{boarding.title}</span>
         <span>{mainStack(boarding.stack)}</span>
-      </a>
+      </Link>
     </section>
   );
 }

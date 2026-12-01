@@ -13,11 +13,17 @@ for (const study of caseStudies) {
       .getByRole("link", { name: new RegExp(study.title) })
       .click();
 
-    // The row is a plain link, so the static file server adds its trailing slash.
-    await expect(page).toHaveURL(new RegExp(`/work/${study.slug}/?$`));
+    await expect(page).toHaveURL(new RegExp(`/work/${study.slug}$`));
     await expect(page.getByRole("heading", { level: 1, name: study.title })).toBeVisible();
   });
 }
+
+test("a platform page loads at its canonical address without a redirect", async ({ page }) => {
+  const response = await page.goto(`/work/${caseStudies[0].slug}`);
+
+  expect(response?.request().redirectedFrom()).toBeNull();
+  await expect(page).toHaveURL(new RegExp(`/work/${caseStudies[0].slug}$`));
+});
 
 test("back to departures lands on the departures board", async ({ page }) => {
   await page.goto(`/work/${caseStudies[0].slug}`);
@@ -38,16 +44,21 @@ test("an unknown platform shows the not found page", async ({ page }) => {
 test.describe("at 390 by 844", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("the page never scrolls sideways; the drawing scrolls inside its frame", async ({
+  test("the page never scrolls sideways; the drawing scrolls inside its frame by keyboard", async ({
     page,
   }) => {
-    await page.goto(`/work/${caseStudies[0].slug}`);
+    const [study] = caseStudies;
+    await page.goto(`/work/${study.slug}`);
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       390,
     );
-    const frame = page.getByRole("img", { name: site.labels.architectureDrawing }).locator("..");
+    const frame = page.getByRole("region", { name: `${site.labels.architecture}: ${study.title}` });
     const overflows = await frame.evaluate((element) => element.scrollWidth > element.clientWidth);
     expect(overflows).toBe(true);
+
+    await frame.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => frame.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
   });
 });

@@ -321,6 +321,25 @@
 - [ ] **Step 3:** All checks; look at home, one platform page and `/resume` at 1440 and 390.
 - [ ] **Step 4:** Commit `feat: station bar, decision signals and flap micro-interactions`.
 
+### Task 15d: Visual content and live-site fixes (controller review in Chrome, owner feedback 2026-12-02)
+
+**Files:** `src/content/*` (image fields), `public/images/*` (self-hosted, provenance recorded in the report), `src/features/board/*`, `src/features/platform/*`, tests and e2e beside them.
+
+**Requirements (each with a test or e2e where it can be checked):**
+1. Credentials show their real badge images: AWS Certified Solutions Architect – Associate, AWS Certified Cloud Practitioner, Apollo Graph Developer – Associate and – Professional. Sources: the badge URLs in `git show 0939e18:data/badges.tsx` (Credly and Apollo); download once, self-host under `public/images/badges/`, keep each badge linked to its verification URL. Present them as a proper credentials display (badge, name, issuer, year), not text rows.
+2. Side projects get visuals: cva-preview uses its real screenshot `~/code/personal/cva-preview/images/screenshot.png` (owner's own product) and icon; claude-sounds uses its app icon `~/code/personal/claude-sounds/src-tauri/app-icon.svg` plus a small recreated menu-bar illustration; the GPS video component gets a small recreated player illustration (labelled recreated). Cards become visual cards with the image on top.
+3. Departure rows show a preview: each row reveals a thumbnail of its recreated interface (hover/focus on desktop; inline small on phones), reusing the registry components scaled down — no second copy of the interfaces.
+4. Scroll trap: the wheel over the architecture frame scrolls the drawing inside its frame and the page stops scrolling. The drawing must scale to fit its frame vertically (no vertical inner scroll); at narrow widths only horizontal panning, and the page scroll always wins on vertical wheel.
+5. Blank frame while the 3D scene loads (~3 s on first visit): keep the drawing visible until the scene has rendered its first frame, then cross-fade.
+6. Console: `THREE.Clock` deprecation warning on platform pages — remove its source if it is ours (or the drei/fiber setting that triggers it).
+7. At 1500×757 the "Now boarding" row is below the fold; the first viewport must show it at common laptop heights (≥ 720 px tall) per the contract.
+8. Contact is a weak ending: make it the page's closing moment (station "end of the line" board: book a call, email, LinkedIn, GitHub with icons, availability line, the corgi waving off), not a row of underlined links.
+
+- [ ] **Step 1:** Failing tests/e2e for 1, 2, 3 (images present with alt text and links), 4 (wheel over the frame scrolls the page: e2e `mouse.wheel` changes `scrollY`), 5 (drawing still visible until the canvas reports rendered), 7 (Now boarding in viewport at 1366×720 and 1500×757).
+- [ ] **Step 2:** Implement; record image provenance (source URL or path) in the report.
+- [ ] **Step 3:** All checks; look at home and two platform pages at 1440, 1366×720 and 390.
+- [ ] **Step 4:** Commit `feat: credential badges, project visuals, row previews and live-site fixes`.
+
 ### Task 15c: Craft pass to the reference bar
 
 **Files:** whatever the critique names.

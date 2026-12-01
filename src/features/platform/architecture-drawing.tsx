@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 import type { Architecture, LabelKey } from "@/content/schema";
 import { site } from "@/content/site";
+import { cn } from "@/lib/cn";
 import { layoutArchitecture, placedNode, type ArchitectureLayout } from "./layout-architecture";
 
 type NodeKind = ArchitectureLayout["nodes"][number]["kind"];
@@ -34,6 +35,18 @@ const edgeStrokes = {
   message: { width: 2, dash: "9 6" },
   stream: { width: 3, dash: "0.5 7" },
 } satisfies Record<EdgeKind, { width: number; dash: string | undefined }>;
+
+// Both views share one frame size, so the scene replacing the drawing never moves the page.
+export const architectureFrame = "h-[34rem] rounded-md border-2 border-flap-edge md:h-[36rem]";
+
+// In the scene, trains run on message and stream tracks; their rails are brighter than a request's.
+export const sceneTracks = {
+  request: { rail: "dim", cars: 0 },
+  message: { rail: "ink", cars: 1 },
+  stream: { rail: "ink", cars: 2 },
+} as const satisfies Record<EdgeKind, { rail: "dim" | "ink"; cars: number }>;
+
+const railStrokes = { dim: "stroke-dim", ink: "stroke-ink" } as const;
 
 // A platform with its edge strip, a station sign, a dashed siding, a depot under its roof, a signal lamp.
 const shapes = {
@@ -141,7 +154,7 @@ function trackPath(points: Point[]): string {
   return ends.map(([x, y], index) => `${index === 0 ? "M" : "L"}${x} ${y}`).join(" ");
 }
 
-export function drawingBounds({ nodes, edges }: ArchitectureLayout) {
+function drawingBounds({ nodes, edges }: ArchitectureLayout) {
   const xs = [
     ...nodes.map((node) => node.x),
     ...edges.flatMap((edge) => edge.points.map(([x]) => x)),
@@ -162,7 +175,45 @@ function inLegendOrder<Kind extends string>(kinds: Kind[], order: Record<Kind, u
   return [...new Set(kinds)].toSorted((a, b) => keys.indexOf(a) - keys.indexOf(b));
 }
 
-function Legend({ layout }: { layout: ArchitectureLayout }) {
+const edgeGlyphs = {
+  drawing: (kind: EdgeKind) => (
+    <line
+      x1={2}
+      y1={13}
+      x2={38}
+      y2={13}
+      strokeWidth={edgeStrokes[kind].width}
+      strokeDasharray={edgeStrokes[kind].dash}
+      strokeLinecap="round"
+      className="stroke-dim"
+    />
+  ),
+  scene: (kind: EdgeKind) => (
+    <>
+      {[4, 11, 18, 25, 32].map((x) => (
+        <rect key={x} x={x} y={7} width={2} height={12} className="fill-flap-edge" />
+      ))}
+      {[10, 16].map((y) => (
+        <line
+          key={y}
+          x1={0}
+          y1={y}
+          x2={40}
+          y2={y}
+          strokeWidth={1.5}
+          className={railStrokes[sceneTracks[kind].rail]}
+        />
+      ))}
+      {Array.from({ length: sceneTracks[kind].cars }, (_, car) => (
+        <rect key={car} x={22 - car * 13} y={8} width={11} height={10} className="fill-ink" />
+      ))}
+    </>
+  ),
+} satisfies Record<"drawing" | "scene", (kind: EdgeKind) => ReactNode>;
+
+type View = keyof typeof edgeGlyphs;
+
+function Legend({ layout, view }: { layout: ArchitectureLayout; view: View }) {
   const nodeKinds = inLegendOrder(
     layout.nodes.map((node) => node.kind),
     nodeLabels,
@@ -185,16 +236,7 @@ function Legend({ layout }: { layout: ArchitectureLayout }) {
       {edgeKinds.map((kind) => (
         <li key={kind} className="flex items-center gap-2">
           <svg aria-hidden="true" width={40} height={26}>
-            <line
-              x1={2}
-              y1={13}
-              x2={38}
-              y2={13}
-              strokeWidth={edgeStrokes[kind].width}
-              strokeDasharray={edgeStrokes[kind].dash}
-              strokeLinecap="round"
-              className="stroke-dim"
-            />
+            {edgeGlyphs[view](kind)}
           </svg>
           {site.labels[edgeLabels[kind]]}
         </li>
@@ -203,13 +245,13 @@ function Legend({ layout }: { layout: ArchitectureLayout }) {
   );
 }
 
-export function ArchitectureCaption({ layout }: { layout: ArchitectureLayout }) {
+export function ArchitectureCaption({ layout, view }: { layout: ArchitectureLayout; view: View }) {
   const connection = ({ from, to, kind }: ArchitectureLayout["edges"][number]) =>
     `${placedNode(layout.nodes, from).label} → ${placedNode(layout.nodes, to).label}, ${site.labels[edgeLabels[kind]]}`;
 
   return (
     <figcaption>
-      <Legend layout={layout} />
+      <Legend layout={layout} view={view} />
       <ul className="sr-only">
         {layout.edges.map((edge) => (
           <li key={`${edge.from}-${edge.to}-${edge.kind}`}>{connection(edge)}</li>
@@ -228,12 +270,15 @@ export function ArchitectureDrawing({ architecture, title }: Props) {
 
   return (
     <figure className="flex flex-col gap-5">
-      {/* Wider than a phone: the drawing scrolls inside its own frame instead of the page. */}
+      {/* Larger than its frame: the drawing scrolls inside it instead of the page. */}
       <section
         aria-label={`${site.labels.architecture}: ${title}`}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrolling frame needs focus to scroll by keyboard
         tabIndex={0}
-        className="overflow-x-auto rounded-md border-2 border-flap-edge"
+        className={cn(
+          "flex items-center-safe justify-center-safe overflow-auto",
+          architectureFrame,
+        )}
       >
         <svg
           role="img"
@@ -241,7 +286,7 @@ export function ArchitectureDrawing({ architecture, title }: Props) {
           width={frame.width}
           height={frame.height}
           viewBox={`${frame.left} ${frame.top} ${frame.width} ${frame.height}`}
-          className="mx-auto block max-w-none"
+          className="block max-w-none shrink-0"
         >
           <defs>
             <marker
@@ -283,7 +328,7 @@ export function ArchitectureDrawing({ architecture, title }: Props) {
           ))}
         </svg>
       </section>
-      <ArchitectureCaption layout={layout} />
+      <ArchitectureCaption layout={layout} view="drawing" />
     </figure>
   );
 }

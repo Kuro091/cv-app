@@ -51,38 +51,40 @@ async function sceneInView(page: Page) {
   return section;
 }
 
-test.describe("in a short window", () => {
-  test.use({ viewport: { width: 1280, height: 320 } });
+for (const width of [1280, 390]) {
+  test.describe(`in a short window ${width} wide`, () => {
+    test.use({ viewport: { width, height: 320 } });
 
-  test("the architecture scene loads only as its section nears the view, without moving the page", async ({
-    page,
-  }) => {
-    const [study] = caseStudies;
-    const sceneRequests: string[] = [];
-    page.on("request", (request) => {
-      if (request.url().includes("architecture-scene")) sceneRequests.push(request.url());
+    test("the architecture scene loads only as its section nears the view, without moving the page", async ({
+      page,
+    }) => {
+      const [study] = caseStudies;
+      const sceneRequests: string[] = [];
+      page.on("request", (request) => {
+        if (request.url().includes("architecture-scene")) sceneRequests.push(request.url());
+      });
+      await page.goto(`/work/${study.slug}`, { waitUntil: "networkidle" });
+
+      const section = architectureSection(page);
+      await expect(
+        section.getByRole("img", { name: `${site.labels.architectureDrawing}: ${study.title}` }),
+      ).toBeVisible();
+      expect(sceneRequests).toHaveLength(0);
+      const heightWithDrawing = (await section.boundingBox())?.height;
+
+      await sceneInView(page);
+
+      await expect(
+        section.getByRole("img", { name: `${site.labels.architectureScene}: ${study.title}` }),
+      ).toBeVisible();
+      await expect(
+        section.getByRole("img", { name: `${site.labels.architectureDrawing}: ${study.title}` }),
+      ).toHaveCount(0);
+      expect(sceneRequests).not.toHaveLength(0);
+      expect((await section.boundingBox())?.height).toBe(heightWithDrawing);
     });
-    await page.goto(`/work/${study.slug}`, { waitUntil: "networkidle" });
-
-    const section = architectureSection(page);
-    await expect(
-      section.getByRole("img", { name: `${site.labels.architectureDrawing}: ${study.title}` }),
-    ).toBeVisible();
-    expect(sceneRequests).toHaveLength(0);
-    const heightWithDrawing = (await section.boundingBox())?.height;
-
-    await sceneInView(page);
-
-    await expect(
-      section.getByRole("img", { name: `${site.labels.architectureScene}: ${study.title}` }),
-    ).toBeVisible();
-    await expect(
-      section.getByRole("img", { name: `${site.labels.architectureDrawing}: ${study.title}` }),
-    ).toHaveCount(0);
-    expect(sceneRequests).not.toHaveLength(0);
-    expect((await section.boundingBox())?.height).toBe(heightWithDrawing);
   });
-});
+}
 
 test("keyboard focus passes over the architecture scene", async ({ page }) => {
   await page.goto(`/work/${caseStudies[0].slug}`);

@@ -9,6 +9,7 @@ import {
   type Curve,
   type Group,
 } from "three";
+import { sceneTracks } from "./architecture-drawing";
 import type { ArchitectureLayout } from "./layout-architecture";
 
 type PlacedNode = ArchitectureLayout["nodes"][number];
@@ -197,13 +198,14 @@ export function NodeModel({
   return (
     <group position={[node.x, 0, node.z]}>
       <Part palette={palette} />
+      {/* The plate stands just above the roof, so the building stays in view below it. */}
       <Html
         position={[0, height, 0]}
-        center
+        style={{ transform: "translate(-50%, calc(-100% - 0.25rem))" }}
         portal={{ current: labels }}
         pointerEvents="none"
         zIndexRange={[100, 0]}
-        className="w-max max-w-20 rounded-sm border border-flap-edge bg-flap px-1.5 py-0.5 text-center font-sign text-xs leading-tight tracking-[0.04em] text-ink uppercase md:max-w-36 md:text-sm"
+        className="w-max max-w-[4.75rem] rounded-sm border border-flap-edge bg-flap px-1 py-0.5 text-center font-sign text-xs leading-none text-ink uppercase md:max-w-36 md:px-1.5 md:text-sm md:leading-tight md:tracking-[0.04em]"
       >
         {node.label}
       </Html>
@@ -257,12 +259,6 @@ function railsAndSleepers(curve: Curve<Vector3>) {
   return { rails: [rail(-1), rail(1)], sleepers };
 }
 
-// Trains run on message and stream tracks; request tracks are quieter.
-const railTones = { request: "flapEdge", message: "dim", stream: "dim" } as const satisfies Record<
-  EdgeKind,
-  keyof Palette
->;
-
 export function Track({
   curve,
   kind,
@@ -277,7 +273,7 @@ export function Track({
   return (
     <>
       {rails.map((rail, index) => (
-        <Line key={index} points={rail} color={palette[railTones[kind]]} lineWidth={1.5} />
+        <Line key={index} points={rail} color={palette[sceneTracks[kind].rail]} lineWidth={1.5} />
       ))}
       <Instances limit={sleepers.length} frames={1}>
         <boxGeometry args={[0.08, 0.04, GAUGE + 0.14]} />
@@ -338,20 +334,18 @@ function Car({
   );
 }
 
-const carsPerTrain = { message: 1, stream: 2 } as const;
-
 export function Train({
   curve,
-  kind,
+  cars,
   progress,
   palette,
 }: {
   curve: Curve<Vector3>;
-  kind: keyof typeof carsPerTrain;
+  cars: number;
   progress: () => number;
   palette: Palette;
 }) {
-  return Array.from({ length: carsPerTrain[kind] }, (_, carsBehind) => (
+  return Array.from({ length: cars }, (_, carsBehind) => (
     <Car
       key={carsBehind}
       curve={curve}

@@ -1,0 +1,118 @@
+import { z } from "zod";
+import { roleSchema } from "./schema";
+
+export const roles = z.array(roleSchema).parse([
+  {
+    id: "ekkt-group",
+    employer: "Ekkt Group",
+    title: "Full-stack developer (contractor)",
+    location: "Remote",
+    start: "2024-06",
+    end: null,
+    summary:
+      "Builds the software behind a waste-collection service in Tallinn: a truck-tracking tablet app with a live map, the company homepage and self-service app, an AI assistant and helpdesk automation. Works on the core NestJS backend that runs routes, GPS tracking, contracts and payments.",
+    stack: [
+      "React",
+      "NestJS",
+      "OpenLayers",
+      "Socket.IO",
+      "gRPC",
+      "PostgreSQL",
+      "Azure OpenAI",
+      "LangChain",
+      "n8n",
+      "Odoo",
+    ],
+  },
+  {
+    id: "codemetrics",
+    employer: "Codemetrics",
+    title: "Full-stack developer (freelance)",
+    location: "Remote",
+    start: "2025-06",
+    end: "2026-03",
+    summary:
+      "Built an automated code review service that reads pull requests and commits from GitHub, checks their quality and writes scored reports for development teams.",
+    stack: [
+      "NestJS",
+      "TypeScript",
+      "PostgreSQL",
+      "Sequelize",
+      "Bull",
+      "GitHub webhooks",
+      "SonarQube",
+    ],
+  },
+  {
+    id: "compass",
+    employer: "Compass",
+    title: "Full-stack developer (contractor)",
+    location: "Remote",
+    start: "2024-07",
+    end: "2025-05",
+    summary:
+      "Shipped features for the transaction and customer-relationship teams of a real-estate company in a large monorepo, and moved its frontend from Redux-Saga to Zustand and TanStack Query. Kept production stable through on-call rotations with Datadog across time zones.",
+    stack: [
+      "React",
+      "Zustand",
+      "TanStack Query",
+      "Redux-Saga",
+      "Cypress",
+      "React Testing Library",
+      "Datadog",
+    ],
+  },
+  {
+    id: "boston-scientific",
+    employer: "Boston Scientific",
+    title: "Full-stack developer (contractor)",
+    location: "Remote",
+    start: "2023-11",
+    end: "2024-05",
+    summary:
+      "Built the backend and its Kubernetes deployment on AWS for a React Native app used by medical-device sales representatives, and the backend of a back-office analytics app. Also built a generator of medical training scenarios using Claude and GPT-4.",
+    stack: [
+      "React Native",
+      "NestJS",
+      "Prisma",
+      "Kysely",
+      "PostgreSQL",
+      "Kubernetes",
+      "AWS",
+      "AdminJS",
+      "Socket.IO",
+      "Supabase",
+    ],
+  },
+  {
+    id: "upp-global-technology",
+    employer: "Upp Global Technology",
+    title: "Full-stack developer",
+    location: "Hanoi, Viet Nam",
+    start: "2022-05",
+    end: "2023-10",
+    summary:
+      "Built the NestJS GraphQL backend for a preschool education product and the React frontend for a compensation tool, both for outsourcing clients. Also built the company's landing pages.",
+    stack: [
+      "NestJS",
+      "GraphQL",
+      "Prisma",
+      "Next.js",
+      "React",
+      "Redux",
+      "Storybook",
+      "Tailwind CSS",
+    ],
+  },
+  {
+    id: "fpt-software",
+    employer: "FPT Software",
+    title: "Full-stack developer",
+    location: "Hanoi, Viet Nam",
+    start: "2019-09",
+    end: "2022-04",
+    summary:
+      "Built features across the frontend and backend of a digital library for yarn. Built custom solutions for a group of SharePoint sites for public healthcare in Singapore.",
+    stack: ["Vue", "Vuex", "Express", "PostgreSQL", "Redis", "SharePoint", ".NET", "jQuery"],
+  },
+]);

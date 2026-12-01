@@ -15,7 +15,7 @@ export function HomePage() {
   return (
     <CorgiProvider corgi={corgi}>
       <SectionMenu sections={homeSections} onJump={corgi.travel} />
-      <main className="px-4 pb-16 md:pr-28 md:pb-0 md:pl-10 lg:pr-36 lg:pl-16">
+      <main className="overflow-x-clip px-4 pb-16 md:pr-28 md:pb-0 md:pl-10 lg:pr-36 lg:pl-16">
         <FirstScreen section={start} />
         <Departures section={departures} />
         <EarlierBoards section={earlier} />

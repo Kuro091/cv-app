@@ -73,6 +73,7 @@ export const profileSchema = z.object({
   name: text,
   headline: text,
   statement: text,
+  portrait: text,
   location: text,
   availability: text,
   summary: text,
@@ -130,6 +131,8 @@ export const caseStudySchema = z.object({
   summary: text,
   period: z.object({ start: month, end: month.nullable() }),
   status: z.enum(["now", "live", "archived"]),
+  line: z.enum(["teal", "red", "blue", "green", "violet"]),
+  pictogram: z.enum(["truck", "crane", "robot", "stethoscope", "film"]),
   share: text,
   stack: z.array(text).min(1),
   decisions: z
@@ -140,6 +143,7 @@ export const caseStudySchema = z.object({
 });
 
 export type CaseStudy = z.infer<typeof caseStudySchema>;
+export type Line = CaseStudy["line"];
 
 export const sideProjectSchema = z.object({
   name: text,

@@ -1,7 +1,12 @@
-import { act, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { caseStudies } from "@/content/case-studies";
 import { site } from "@/content/site";
+import {
+  scrollEverythingIntoView,
+  stubIntersectionObserver,
+} from "@/testing/intersection-observer";
+import { stubMotionPreference } from "@/testing/motion-preference";
 import { renderInRouter } from "@/testing/render-in-router";
 import { PlatformPage } from "../platform-page";
 
@@ -9,39 +14,9 @@ const [study] = caseStudies;
 const drawingName = `${site.labels.architectureDrawing}: ${study.title}`;
 const sceneName = `${site.labels.architectureScene}: ${study.title}`;
 
-type Sighting = { target: Element; isIntersecting: boolean };
-let observers: { callback: (entries: Sighting[]) => void; targets: Element[] }[] = [];
-
-function scrollEverythingIntoView() {
-  act(() => {
-    for (const { callback, targets } of observers) {
-      callback(targets.map((target) => ({ target, isIntersecting: true })));
-    }
-  });
-}
-
 beforeEach(() => {
-  observers = [];
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    media: query,
-    matches: false,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }));
-  vi.stubGlobal(
-    "IntersectionObserver",
-    class {
-      targets: Element[] = [];
-      constructor(callback: (entries: Sighting[]) => void) {
-        observers.push({ callback, targets: this.targets });
-      }
-      observe(target: Element) {
-        this.targets.push(target);
-      }
-      unobserve() {}
-      disconnect() {}
-    },
-  );
+  stubMotionPreference();
+  stubIntersectionObserver();
   // jsdom has no ResizeObserver; a canvas that is never measured never starts a WebGL renderer.
   vi.stubGlobal(
     "ResizeObserver",

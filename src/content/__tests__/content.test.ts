@@ -79,6 +79,19 @@ describe("content", () => {
     expect(new Set(slugs).size).toBe(slugs.length);
   });
 
+  it("no emoji in any copy", () => {
+    const withEmoji = stringsIn(allContent).filter((text) =>
+      /\p{Extended_Pictographic}/u.test(text),
+    );
+    expect(withEmoji).toEqual([]);
+  });
+
+  it("every case study runs on a line color of its own", () => {
+    const lines = caseStudies.map((study) => study.line);
+    expect(lines.every(Boolean)).toBe(true);
+    expect(new Set(lines).size).toBe(caseStudies.length);
+  });
+
   it("one role and one case study are current", () => {
     const currentRoles = roles.filter((role) => role.end === null);
     expect(currentRoles.map((role) => role.employer)).toEqual(["Ekkt Group"]);

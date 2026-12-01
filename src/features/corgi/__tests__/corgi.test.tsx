@@ -1,29 +1,11 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
+import { preferReducedMotion, stubMotionPreference } from "@/testing/motion-preference";
 import { site } from "@/content/site";
 import { CorgiDock, CorgiProvider, useCorgiCompanion } from "../corgi";
 
-let reducedMotion = false;
-const preferenceListeners = new Set<() => void>();
-
-// Motion reads the preference once per module and then follows change events.
-function preferReducedMotion(reduce: boolean) {
-  reducedMotion = reduce;
-  preferenceListeners.forEach((listener) => listener());
-}
-
-beforeAll(() => {
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    media: query,
-    get matches() {
-      return reducedMotion && query.includes("prefers-reduced-motion");
-    },
-    addEventListener: (_type: string, listener: () => void) => preferenceListeners.add(listener),
-    removeEventListener: (_type: string, listener: () => void) =>
-      preferenceListeners.delete(listener),
-  }));
-});
+beforeAll(stubMotionPreference);
 
 beforeEach(() => preferReducedMotion(false));
 

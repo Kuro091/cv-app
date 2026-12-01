@@ -6,6 +6,7 @@ import type { CaseStudy } from "@/content/schema";
 import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
 import { yearSpan } from "@/lib/year-span";
+import { DomainLabel } from "./domain-label";
 
 type Tone = CaseStudy["status"];
 
@@ -16,7 +17,7 @@ export function mainStack(stack: string[]): string {
 type BoardRowProps = {
   period: string;
   title: string;
-  detail: string;
+  detail: ReactNode;
   stack?: string[];
   tone: Tone;
   status?: ReactNode;
@@ -64,11 +65,11 @@ export function DepartureRow({ study }: { study: CaseStudy }) {
       <BoardRow
         period={yearSpan(study.period.start, study.period.end, site.labels.present)}
         title={study.title}
-        detail={study.domain}
+        detail={<DomainLabel study={study} />}
         stack={study.stack}
         tone={study.status}
         status={
-          <Sign number={platformNumber(study)} tone={study.status}>
+          <Sign platform={{ number: platformNumber(study), line: study.line }} tone={study.status}>
             {site.labels[study.status]}
           </Sign>
         }

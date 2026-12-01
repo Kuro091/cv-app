@@ -91,6 +91,27 @@
     text-underline-offset: 0.2em;
   }
 
+  /* Each case study runs on its own metro line color; everything inside a data-line element can use var(--line). */
+  [data-line="teal"] {
+    --line: #37bab6;
+  }
+
+  [data-line="red"] {
+    --line: #e45d53;
+  }
+
+  [data-line="blue"] {
+    --line: #5b9ddf;
+  }
+
+  [data-line="green"] {
+    --line: #67bb75;
+  }
+
+  [data-line="violet"] {
+    --line: #a281d9;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;

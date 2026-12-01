@@ -1,20 +1,16 @@
 import { fireEvent, screen, within } from "@testing-library/react";
-import { beforeAll, expect, test, vi } from "vite-plus/test";
+import { beforeAll, expect, test } from "vite-plus/test";
 import { caseStudies } from "@/content/case-studies";
 import { roles } from "@/content/experience";
 import { profile } from "@/content/profile";
 import { site } from "@/content/site";
 import { homeSections } from "@/features/navigation/sections";
+import { stubMotionPreference } from "@/testing/motion-preference";
 import { renderInRouter } from "@/testing/render-in-router";
 import { HomePage } from "../home-page";
 
 beforeAll(() => {
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    media: query,
-    matches: false,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }));
+  stubMotionPreference();
 });
 
 test("names him and states how he builds", async () => {
@@ -91,4 +87,52 @@ test("jumping to a section from the menu sends the corgi trotting off its first-
 
   expect(screen.queryByRole("button", { name: site.labels.corgiName })).not.toBeInTheDocument();
   expect(document.querySelector("svg[data-pose='trot']")).not.toBeNull();
+});
+
+const pictogramIn = (element: Element) => element.querySelector("svg[aria-hidden='true']");
+
+test("each departure shows its domain pictogram, hidden from assistive technology", async () => {
+  await renderInRouter(<HomePage />);
+  const departures = within(
+    screen.getByRole("region", { name: new RegExp(site.labels.departures) }),
+  );
+
+  for (const link of departures.getAllByRole("link")) expect(pictogramIn(link)).not.toBeNull();
+});
+
+test("each board section heading carries a pictogram hidden from assistive technology", async () => {
+  await renderInRouter(<HomePage />);
+  const [, ...boardSections] = homeSections;
+
+  for (const section of boardSections) {
+    const heading = screen.getByRole("heading", { level: 2, name: site.labels[section.label] });
+    expect(pictogramIn(heading)).not.toBeNull();
+  }
+});
+
+test("email, LinkedIn and GitHub links each carry their pictogram", async () => {
+  await renderInRouter(<HomePage />);
+  const contact = within(screen.getByRole("region", { name: site.labels.contact }));
+
+  for (const label of [site.labels.email, site.labels.linkedin, site.labels.github]) {
+    expect(pictogramIn(contact.getByRole("link", { name: new RegExp(label) }))).not.toBeNull();
+  }
+});
+
+test("the first screen shows his portrait, named for him", async () => {
+  await renderInRouter(<HomePage />);
+  const start = within(screen.getByRole("region", { name: site.labels.start }));
+
+  expect(start.getByRole("img", { name: profile.name })).toHaveAttribute("src", profile.portrait);
+});
+
+test("the line map behind the first screen runs one line per case study", async () => {
+  await renderInRouter(<HomePage />);
+  const start = screen.getByRole("region", { name: site.labels.start });
+  const map = within(start).getByTestId("line-map");
+
+  const lines = Array.from(map.querySelectorAll("[data-line]"), (line) =>
+    line.getAttribute("data-line"),
+  );
+  expect(lines).toEqual(caseStudies.map((study) => study.line));
 });

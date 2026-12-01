@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { TablerIcon } from "@tabler/icons-react";
 import { site } from "@/content/site";
 import { CorgiDock } from "@/features/corgi/corgi";
 import type { Section } from "@/features/navigation/sections";
@@ -6,11 +7,12 @@ import { cn } from "@/lib/cn";
 
 type Props = {
   section: Section;
+  icon: TablerIcon;
   className?: string;
   children: ReactNode;
 };
 
-export function BoardSection({ section, className, children }: Props) {
+export function BoardSection({ section, icon: Icon, className, children }: Props) {
   const headingId = `${section.id}-heading`;
 
   return (
@@ -30,6 +32,7 @@ export function BoardSection({ section, className, children }: Props) {
           >
             {section.number}
           </span>
+          <Icon aria-hidden="true" stroke={1.5} className="size-7 shrink-0 text-dim md:size-8" />
           {site.labels[section.label]}
         </h2>
         <CorgiDock section={section.id} className="absolute right-0 bottom-0" />

@@ -205,7 +205,7 @@ const edgeGlyphs = {
         />
       ))}
       {Array.from({ length: sceneTracks[kind].cars }, (_, car) => (
-        <rect key={car} x={22 - car * 13} y={8} width={11} height={10} className="fill-ink" />
+        <rect key={car} x={22 - car * 13} y={8} width={11} height={10} className="fill-(--line)" />
       ))}
     </>
   ),

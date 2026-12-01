@@ -2,6 +2,7 @@ import { access } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { caseStudies } from "../src/content/case-studies";
 import { site } from "../src/content/site";
+import { contrastOverLineMap } from "./line-map-contrast";
 
 for (const study of caseStudies) {
   test(`${study.slug} is prerendered and reached from its departure row`, async ({ page }) => {
@@ -17,6 +18,20 @@ for (const study of caseStudies) {
     await expect(page.getByRole("heading", { level: 1, name: study.title })).toBeVisible();
   });
 }
+
+test("the header's line runs on the study's color and its text keeps 4.5:1 over it", async ({
+  page,
+}) => {
+  const [, study] = caseStudies;
+  await page.goto(`/work/${study.slug}`);
+  const header = page.locator("header");
+  const map = header.getByTestId("line-map");
+
+  await expect(map.locator("[data-line]")).toHaveAttribute("data-line", study.line);
+  expect(
+    await contrastOverLineMap(header.getByText(study.domain, { exact: true }), map),
+  ).toBeGreaterThanOrEqual(4.5);
+});
 
 test("a platform page loads at its canonical address without a redirect", async ({ page }) => {
   const response = await page.goto(`/work/${caseStudies[0].slug}`);

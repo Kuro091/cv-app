@@ -10,6 +10,8 @@ export const caseStudies = z.array(caseStudySchema).parse([
       "Gives waste-collection drivers a tablet app with a live map of vehicle positions that keeps working without network. Changes made offline wait in a local queue and replay safely, without duplicates, once the connection returns.",
     period: { start: "2023-12", end: null },
     status: "now",
+    line: "green",
+    pictogram: "truck",
     share: "Built most of the app and its offline sync.",
     stack: [
       "React",
@@ -83,6 +85,8 @@ export const caseStudies = z.array(caseStudySchema).parse([
       'Gives construction office staff a modern console that runs inside a ten-year-old PHP business system, without rewriting that system. When two people edit the same record, the second one chooses "keep theirs" or "use mine".',
     period: { start: "2026-11", end: null },
     status: "live",
+    line: "red",
+    pictogram: "crane",
     share: "Built nearly all of the console.",
     stack: [
       "React",
@@ -143,6 +147,8 @@ export const caseStudies = z.array(caseStudySchema).parse([
       "Reads incoming helpdesk tickets and chat messages, has an AI agent triage them, and files each one as a task for the right team. Further workflows keep staff and invoicing data in sync between business systems.",
     period: { start: "2026-04", end: "2026-11" },
     status: "live",
+    line: "blue",
+    pictogram: "robot",
     share: "Designed and built every workflow.",
     stack: ["n8n", "LangChain", "Azure OpenAI"],
     decisions: [
@@ -205,6 +211,8 @@ export const caseStudies = z.array(caseStudySchema).parse([
       "A mobile app for medical-device sales representatives, with company sign-in, push notifications and over-the-air updates. Its GraphQL backend turns unstructured source data into a clean API and runs on Kubernetes on AWS.",
     period: { start: "2023-08", end: "2024-06" },
     status: "archived",
+    line: "teal",
+    pictogram: "stethoscope",
     share: "Built close to half of it, mainly the backend and its Kubernetes deployment.",
     stack: [
       "React Native",
@@ -274,6 +282,8 @@ export const caseStudies = z.array(caseStudySchema).parse([
       "An internal studio that produces narrated, cut-out animated story videos through a pipeline of text, image and voice models, with approval gates where a person signs off. Durable workflows carry each video from script to voice to a lip-synced render.",
     period: { start: "2026-11", end: null },
     status: "live",
+    line: "violet",
+    pictogram: "film",
     share: "Designed and built all of it.",
     stack: [
       "OpenRouter",

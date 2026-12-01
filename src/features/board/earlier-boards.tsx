@@ -1,3 +1,4 @@
+import { IconHistory } from "@tabler/icons-react";
 import { Sign } from "@/components/ui/sign";
 import { roles } from "@/content/experience";
 import { site } from "@/content/site";
@@ -8,7 +9,7 @@ import { BoardRow } from "./departure-row";
 
 export function EarlierBoards({ section }: { section: Section }) {
   return (
-    <BoardSection section={section}>
+    <BoardSection section={section} icon={IconHistory}>
       <ol className="border-t border-flap-edge">
         {roles.map((role) => {
           const isCurrent = role.end === null;

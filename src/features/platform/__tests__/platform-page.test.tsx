@@ -2,16 +2,12 @@ import { screen, within } from "@testing-library/react";
 import { beforeAll, expect, test, vi } from "vite-plus/test";
 import { caseStudies } from "@/content/case-studies";
 import { site } from "@/content/site";
+import { stubMotionPreference } from "@/testing/motion-preference";
 import { renderInRouter } from "@/testing/render-in-router";
 import { PlatformPage } from "../platform-page";
 
 beforeAll(() => {
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    media: query,
-    matches: false,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }));
+  stubMotionPreference();
   // Without WebGL the page keeps the architecture drawing these tests read.
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
 });
@@ -71,4 +67,14 @@ test("the drawing scrolls inside a frame that takes focus and names the study", 
 
   const frame = screen.getByRole("region", { name: `${site.labels.architecture}: ${study.title}` });
   expect(frame).toHaveAttribute("tabindex", "0");
+});
+
+test.each(caseStudies)("only the $slug line runs behind the platform header", async (study) => {
+  await renderInRouter(<PlatformPage study={study} />);
+
+  const map = screen.getByTestId("line-map");
+  const lines = Array.from(map.querySelectorAll("[data-line]"), (line) =>
+    line.getAttribute("data-line"),
+  );
+  expect(lines).toEqual([study.line]);
 });

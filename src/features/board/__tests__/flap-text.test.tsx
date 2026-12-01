@@ -1,30 +1,12 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import { beforeAll, expect, test, vi } from "vite-plus/test";
+import { beforeAll, expect, test } from "vite-plus/test";
+import { preferReducedMotion, stubMotionPreference } from "@/testing/motion-preference";
 import { FlapText } from "../flap-text";
 
 const statement = "I build systems that stay easy to change.";
 const tilesAtRest = "IBUILDSYSTEMSTHATSTAYEASYTOCHANGE.";
 
-let reducedMotion = false;
-const preferenceListeners = new Set<() => void>();
-
-// Motion reads the preference once per module and then follows change events.
-function preferReducedMotion(reduce: boolean) {
-  reducedMotion = reduce;
-  preferenceListeners.forEach((listener) => listener());
-}
-
-beforeAll(() => {
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    media: query,
-    get matches() {
-      return reducedMotion && query.includes("prefers-reduced-motion");
-    },
-    addEventListener: (_type: string, listener: () => void) => preferenceListeners.add(listener),
-    removeEventListener: (_type: string, listener: () => void) =>
-      preferenceListeners.delete(listener),
-  }));
-});
+beforeAll(stubMotionPreference);
 
 function renderFlaps(text: string, columns: number) {
   const { container } = render(

@@ -1,3 +1,4 @@
+import { IconFlask } from "@tabler/icons-react";
 import { StackTags } from "@/components/ui/stack-tags";
 import { sideProjects } from "@/content/side-projects";
 import type { Section } from "@/features/navigation/sections";
@@ -5,7 +6,7 @@ import { BoardSection } from "./board-section";
 
 export function SideProjects({ section }: { section: Section }) {
   return (
-    <BoardSection section={section}>
+    <BoardSection section={section} icon={IconFlask}>
       <ul className="grid gap-10 md:grid-cols-3 md:gap-8">
         {sideProjects.map((project) => (
           <li key={project.name} className="flex flex-col gap-3 border-t border-flap-edge pt-5">

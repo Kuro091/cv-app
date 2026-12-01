@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cva } from "class-variance-authority";
+import type { Line } from "@/content/schema";
 import { site } from "@/content/site";
 
 const plate = cva(
@@ -15,14 +16,15 @@ const plate = cva(
   },
 );
 
+// The platform number wears its line's color; an archived line keeps only its outline.
 const numberPlate = cva(
   "inline-flex min-w-8 items-center justify-center rounded-sm px-2 tabular-nums",
   {
     variants: {
       tone: {
-        now: "bg-amber text-board",
-        live: "bg-ink text-board",
-        archived: "bg-flap-edge text-dim",
+        now: "bg-(--line) text-board",
+        live: "bg-(--line) text-board",
+        archived: "text-dim ring-2 ring-(--line) ring-inset",
       },
     },
   },
@@ -39,18 +41,18 @@ const lamp = cva("mr-2 size-2 shrink-0 rounded-full", {
 });
 
 type Props = {
-  number?: string;
+  platform?: { number: string; line: Line };
   tone: "now" | "live" | "archived";
   children: ReactNode;
 };
 
-export function Sign({ number, tone, children }: Props) {
+export function Sign({ platform, tone, children }: Props) {
   return (
     <span className={plate({ tone })}>
-      {number ? (
-        <span className={numberPlate({ tone })}>
+      {platform ? (
+        <span data-line={platform.line} className={numberPlate({ tone })}>
           <span className="sr-only">{site.labels.platform} </span>
-          {number}
+          {platform.number}
         </span>
       ) : null}
       <span className="px-2">{children}</span>

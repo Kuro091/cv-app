@@ -7,7 +7,7 @@ const stationButton = cva(
     variants: {
       variant: {
         primary: "border-amber bg-amber text-board hover:border-ink hover:bg-ink",
-        outline: "border-ink text-ink hover:bg-flap",
+        outline: "border-ink bg-board text-ink hover:bg-flap",
       },
     },
   },

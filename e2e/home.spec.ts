@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { contrastOverLineMap } from "./line-map-contrast";
 
 const statement = "I build systems that stay easy to change.";
 const tilesAtRest = "IBUILDSYSTEMSTHATSTAYEASYTOCHANGE.";
@@ -112,6 +113,14 @@ function overlaps(a: Box, b: Box) {
 
 type Box = { x: number; y: number; width: number; height: number };
 
+function expectApart(parts: (Box | null)[], others: (Box | null)[]) {
+  for (const part of parts) {
+    for (const box of others) {
+      if (part && box) expect(overlaps(part, box)).toBe(false);
+    }
+  }
+}
+
 for (const viewport of [
   { width: 1440, height: 900 },
   { width: 1280, height: 800 },
@@ -119,20 +128,24 @@ for (const viewport of [
   { width: 768, height: 1024 },
   { width: 390, height: 844 },
 ]) {
-  test(`at ${viewport.width} the corgi and its bark never cover the statement or the station buttons`, async ({
+  test(`at ${viewport.width} the portrait, the corgi and its bark never cover the statement, the station buttons or each other`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
     await page.goto("/");
     const start = page.getByRole("region", { name: "Start" });
+    const portrait = start.getByRole("img", { name: "Luu Cong Minh" });
     const corgi = start.getByRole("button", { name: corgiName });
+    await expect(portrait).toBeInViewport({ ratio: 1 });
     await expect(corgi).toBeInViewport({ ratio: 1 });
 
     await corgi.click();
     const bubble = page.getByText("Woof!").and(page.locator("[aria-hidden='true']"));
     await expect(bubble).toBeVisible();
 
-    const corgiParts = await Promise.all([corgi.boundingBox(), bubble.boundingBox()]);
+    const [portraitBox, corgiBox, bubbleBox] = await Promise.all(
+      [portrait, corgi, bubble].map((element) => element.boundingBox()),
+    );
     const taken = await Promise.all(
       [
         statementTiles(page),
@@ -140,11 +153,61 @@ for (const viewport of [
         start.getByRole("link", { name: "Download résumé" }),
       ].map((element) => element.boundingBox()),
     );
-    for (const part of corgiParts) {
-      for (const box of taken) {
-        if (part && box) expect(overlaps(part, box)).toBe(false);
-      }
-    }
+    expectApart([corgiBox, bubbleBox], taken);
+    expectApart([portraitBox], [...taken, corgiBox, bubbleBox]);
+  });
+}
+
+// The blank top flap has folded away and the photo's lower flap lies over the blank one.
+function photoShows(portrait: Locator) {
+  return portrait.evaluate((photo) => {
+    const { left, top, width, height } = photo.getBoundingClientRect();
+    const middle = left + width / 2;
+    const upperHalf = document.elementFromPoint(middle, top + height / 4);
+    const lowerHalf = document.elementFromPoint(middle, top + (height * 3) / 4);
+    return (
+      upperHalf === photo && Boolean(lowerHalf?.closest("[data-testid=portrait-photo-bottom]"))
+    );
+  });
+}
+
+test("the portrait flips in on a blank flap and settles on the photo", async ({ page }) => {
+  await page.goto("/");
+  const portrait = page.getByRole("img", { name: "Luu Cong Minh" });
+
+  await expect.poll(() => photoShows(portrait)).toBe(false);
+  await expect.poll(() => photoShows(portrait)).toBe(true);
+});
+
+test.describe("with reduced motion, the portrait", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("shows the photo at once and stays still", async ({ page }) => {
+    await page.goto("/");
+    const portrait = page.getByRole("img", { name: "Luu Cong Minh" });
+
+    expect(await photoShows(portrait)).toBe(true);
+    await page.waitForTimeout(1200);
+    expect(await photoShows(portrait)).toBe(true);
+  });
+});
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(`at ${viewport.width} the top line keeps 4.5:1 over the brightest train of the line map`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    const start = page.getByRole("region", { name: "Start" });
+
+    const contrast = await contrastOverLineMap(
+      start.getByText("Hanoi, Viet Nam"),
+      start.getByTestId("line-map"),
+    );
+    expect(contrast).toBeGreaterThanOrEqual(4.5);
   });
 }
 

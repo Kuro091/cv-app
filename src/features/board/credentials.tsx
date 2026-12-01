@@ -1,3 +1,4 @@
+import { IconCertificate } from "@tabler/icons-react";
 import { certifications, education } from "@/content/credentials";
 import { site } from "@/content/site";
 import type { Section } from "@/features/navigation/sections";
@@ -7,7 +8,7 @@ import { BoardRow, BoardRowLink } from "./departure-row";
 
 export function Credentials({ section }: { section: Section }) {
   return (
-    <BoardSection section={section}>
+    <BoardSection section={section} icon={IconCertificate}>
       <ol className="border-t border-flap-edge">
         {certifications.map((certification) => (
           <li key={certification.name}>

@@ -1,5 +1,5 @@
 import { Edges, Html, Instance, Instances, Line } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef, type ReactNode } from "react";
 import {
   CurvePath,
@@ -28,20 +28,21 @@ const CORNER_RADIUS = 0.7;
 const CAR_LENGTH = 0.8;
 const CAR_GAP = 0.95;
 
-// three.js cannot read CSS variables, so the board palette is copied from the tokens on :root.
+// three.js cannot read CSS variables; read from the canvas so the platform's line color cascades in.
 export function usePalette() {
+  const canvas = useThree((state) => state.gl.domElement);
   return useMemo(() => {
-    const style = getComputedStyle(document.documentElement);
-    const read = (token: string) => style.getPropertyValue(`--color-${token}`).trim();
+    const style = getComputedStyle(canvas);
+    const read = (property: string) => style.getPropertyValue(property).trim();
     return {
-      board: read("board"),
-      flap: read("flap"),
-      flapEdge: read("flap-edge"),
-      ink: read("ink"),
-      amber: read("amber"),
-      dim: read("dim"),
+      board: read("--color-board"),
+      flap: read("--color-flap"),
+      flapEdge: read("--color-flap-edge"),
+      ink: read("--color-ink"),
+      dim: read("--color-dim"),
+      line: read("--line"),
     };
-  }, []);
+  }, [canvas]);
 }
 
 type Palette = ReturnType<typeof usePalette>;
@@ -330,14 +331,14 @@ function Car({
       <Body
         size={[CAR_LENGTH, 0.3, 0.34]}
         position={[0, 0.2, 0]}
-        color={palette.ink}
+        color={palette.line}
         edge={palette.board}
       />
       {carsBehind === 0 && (
         <Body
           size={[0.05, 0.12, 0.24]}
           position={[CAR_LENGTH / 2 + 0.02, 0.22, 0]}
-          color={palette.amber}
+          color={palette.ink}
         />
       )}
     </group>

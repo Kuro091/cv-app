@@ -3,7 +3,13 @@ import { z } from "zod";
 import { caseStudies } from "../case-studies";
 import { certifications, education } from "../credentials";
 import { roles } from "../experience";
-import { constructionConsole, driverTablet } from "../interface-samples";
+import {
+  constructionConsole,
+  driverTablet,
+  facelessStudio,
+  helpdeskAutomation,
+  medicalSalesApp,
+} from "../interface-samples";
 import { profile } from "../profile";
 import {
   caseStudySchema,
@@ -28,6 +34,9 @@ const allContent = {
   education,
   driverTablet,
   constructionConsole,
+  helpdeskAutomation,
+  medicalSalesApp,
+  facelessStudio,
 };
 
 function stringsIn(value: unknown): string[] {

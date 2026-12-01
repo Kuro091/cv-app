@@ -160,6 +160,23 @@ test.describe("at 390 by 844", () => {
     });
   }
 
+  for (const study of caseStudies) {
+    test(`${study.slug} recreated interface fits the width without sideways scroll`, async ({
+      page,
+    }) => {
+      await page.goto(`/work/${study.slug}`);
+      const figure = page
+        .getByRole("region", { name: site.labels.whatItDoes, exact: true })
+        .getByRole("figure");
+      await figure.scrollIntoViewIfNeeded();
+      await expect(figure).toBeVisible();
+
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      ).toBe(true);
+    });
+  }
+
   test("the page never scrolls sideways around the architecture scene", async ({ page }) => {
     await page.goto(`/work/${caseStudies[0].slug}`);
     await sceneInView(page);

@@ -5,14 +5,13 @@ import { site } from "@/content/site";
 import { employerNames } from "@/testing/employer-names";
 import { interfaces } from "../registry";
 
-const registered = caseStudies.flatMap((study) => {
-  const Interface = interfaces[study.slug];
-  return Interface ? [{ slug: study.slug, Interface }] : [];
-});
+const registered = caseStudies.map((study) => ({
+  slug: study.slug,
+  Interface: interfaces[study.slug],
+}));
 
-test("every registered interface belongs to a case study", () => {
-  expect(registered.map(({ slug }) => slug)).toEqual(Object.keys(interfaces));
-  expect(registered).not.toHaveLength(0);
+test("every case study has exactly one registered interface", () => {
+  expect(new Set(Object.keys(interfaces))).toEqual(new Set(caseStudies.map((study) => study.slug)));
 });
 
 test.each(registered)(

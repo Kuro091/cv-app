@@ -1,5 +1,6 @@
 import { constructionConsole } from "@/content/interface-samples";
 import { cn } from "@/lib/cn";
+import { AppWindow } from "./app-window";
 import { RecreatedFigure } from "./recreated-figure";
 
 type Sheet = (typeof constructionConsole.sheets)[number];
@@ -21,7 +22,7 @@ function Tabs() {
           key={item}
           className={cn(
             "shrink-0 border-b-2 py-2.5",
-            item === constructionConsole.windowTitle
+            item === constructionConsole.activeTab
               ? "border-app-ink font-semibold"
               : "border-transparent text-app-dim",
           )}
@@ -126,26 +127,21 @@ function TaskDrawer() {
 export function ConstructionConsole() {
   return (
     <RecreatedFigure summary={constructionConsole.summary}>
-      <div className="@container overflow-hidden rounded-lg border-2 border-flap-edge">
-        <p className="bg-flap px-4 py-2 font-sign text-base tracking-[0.08em] text-dim uppercase">
-          {constructionConsole.windowTitle}
-        </p>
-        <div className="bg-app text-sm text-app-ink">
-          <Tabs />
-          <div className="grid @3xl:grid-cols-[15rem_minmax(0,1fr)] @6xl:grid-cols-[15rem_minmax(0,1fr)_17rem]">
-            <WaitingRack />
-            <div className="@container p-3">
-              <p className="mb-2 font-semibold">{constructionConsole.sheetsTitle}</p>
-              <ul className="grid gap-3 @lg:grid-cols-2 @xl:grid-cols-3">
-                {constructionConsole.sheets.map((sheet) => (
-                  <SheetLane key={sheet.name} sheet={sheet} />
-                ))}
-              </ul>
-            </div>
-            <TaskDrawer />
+      <AppWindow title={constructionConsole.windowTitle}>
+        <Tabs />
+        <div className="grid @3xl:grid-cols-[15rem_minmax(0,1fr)] @6xl:grid-cols-[15rem_minmax(0,1fr)_17rem]">
+          <WaitingRack />
+          <div className="@container p-3">
+            <p className="mb-2 font-semibold">{constructionConsole.sheetsTitle}</p>
+            <ul className="grid gap-3 @lg:grid-cols-2 @xl:grid-cols-3">
+              {constructionConsole.sheets.map((sheet) => (
+                <SheetLane key={sheet.name} sheet={sheet} />
+              ))}
+            </ul>
           </div>
+          <TaskDrawer />
         </div>
-      </div>
+      </AppWindow>
     </RecreatedFigure>
   );
 }

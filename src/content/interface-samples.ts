@@ -67,8 +67,9 @@ export const driverTablet = {
 export const constructionConsole = {
   summary:
     "An office planner's day board: construction-site tasks waiting to be placed, each truck's route sheet with the tasks placed on it, and a task drawer where the driver changed the weight meanwhile, offering to keep the driver's value or use the planner's own.",
-  windowTitle: "Day plan",
+  windowTitle: "Planning console",
   navigation: ["Overview", "Day plan", "Route sheets", "Tasks"],
+  activeTab: "Day plan",
   waitingTitle: "Waiting",
   urgent: "Urgent",
   waiting: [
@@ -135,8 +136,173 @@ export const constructionConsole = {
     place: "Kindergarten, Lepa tee",
     field: "Weight",
     mine: "5.8 t",
-    changedBy: "The driver changed it at 10:42: 6.2 t",
+    changedBy: "The driver set it to 6.2 t at 10:42",
     keepTheirs: "Keep theirs",
     useMine: "Use mine",
+  },
+} as const;
+
+export const helpdeskAutomation = {
+  summary:
+    "A workflow editor following one helpdesk ticket through the triage workflow: the ticket arrives, an AI agent answers with a fixed topic and team, a switch sends it down the development branch, a task is being created in the task tracker, and the task's link is then written back onto the ticket.",
+  windowTitle: "Workflow editor",
+  workflow: "Ticket triage",
+  status: "Active",
+  run: "Ticket #4812 on its way since 10:42",
+  nodeStates: { done: "Done", running: "Running", waiting: "Waiting" },
+  trigger: {
+    kind: "Trigger",
+    name: "New helpdesk ticket",
+    state: "done",
+    ticket: "#4812",
+    subject: "The monthly invoice export downloads an empty file",
+    from: "From Harbour Bakery",
+  },
+  agent: {
+    kind: "AI agent",
+    name: "Triage the ticket",
+    state: "done",
+    tools: ["Language model", "Answer shape"],
+    answer: [
+      { label: "Topic", value: "Invoice export" },
+      { label: "Team", value: "Development" },
+    ],
+  },
+  router: {
+    kind: "Switch",
+    name: "Route by team",
+    state: "done",
+    branches: [
+      { team: "Development", taken: true },
+      { team: "Support", taken: false },
+      { team: "Reporting", taken: false },
+    ],
+  },
+  tracker: {
+    kind: "Task tracker",
+    name: "Create the task",
+    state: "running",
+    detail: "On the development board, with the ticket's attachments",
+  },
+  writeBack: {
+    kind: "Helpdesk",
+    name: "Link the task on the ticket",
+    state: "waiting",
+    detail: "A reply written in the task then reaches the customer by email",
+  },
+} as const;
+
+export const medicalSalesApp = {
+  summary:
+    "Two phone screens from a medical-device sales representative's app: the day's call plan with each visit's time, doctor and status, and the barcode scanner reading a device label into the case log of a hospital visit.",
+  tabs: ["Home", "Plan", "Scan", "Profile"],
+  plan: {
+    tab: "Plan",
+    title: "Call plan",
+    month: "December",
+    week: ["30", "1", "2", "3", "4", "5", "6"],
+    today: "2",
+    day: "Wednesday 2 December",
+    newActivity: "New activity",
+    calls: [
+      {
+        time: "08:30",
+        kind: "Product demonstration",
+        contact: "Doctor Ilves",
+        place: "Lakeside Hospital, cardiology",
+        state: "completed",
+      },
+      {
+        time: "10:00",
+        kind: "Case support",
+        contact: "Doctor Saar",
+        place: "Lakeside Hospital, operating theatre",
+        state: "inProgress",
+      },
+      {
+        time: "13:30",
+        kind: "Visit",
+        contact: "Doctor Rebane",
+        place: "Old Town Clinic",
+        state: "planned",
+      },
+      {
+        time: "15:00",
+        kind: "Follow-up",
+        contact: "Doctor Kuusk",
+        place: "Riverside Hospital, vascular surgery",
+        state: "cancelled",
+      },
+    ],
+  },
+  callStates: {
+    completed: "Completed",
+    inProgress: "In progress",
+    planned: "Planned",
+    cancelled: "Cancelled",
+  },
+  scan: {
+    tab: "Scan",
+    title: "Scan a device",
+    hint: "Hold the label inside the frame",
+    read: "Label read",
+    fields: [
+      { label: "Product", value: "Coronary stent system" },
+      { label: "Product number", value: "04012345678901" },
+      { label: "Use by", value: "August 2027" },
+      { label: "Lot", value: "C24117" },
+    ],
+    caseLog: "Case log: Lakeside Hospital, 2 December",
+    add: "Add to case log",
+    again: "Scan again",
+  },
+} as const;
+
+export const facelessStudio = {
+  summary:
+    "A video studio's pipeline board: story videos move through story, voice, art, render and publish columns, and one video waits at the art approval gate, where rendering starts only after a person approves its drawings.",
+  appName: "Studio",
+  page: "Videos",
+  gate: "Approval gate",
+  videoStates: { working: "Working", waiting: "Waiting for approval", published: "Published" },
+  stages: [
+    {
+      name: "Story",
+      gated: true,
+      videos: [
+        { title: "The fox who borrowed the moon", series: "Bedtime fables", state: "working" },
+      ],
+    },
+    {
+      name: "Voice",
+      gated: false,
+      videos: [{ title: "The last tram home", series: "Night stories", state: "working" }],
+    },
+    {
+      name: "Art",
+      gated: true,
+      videos: [
+        { title: "The lighthouse keeper's cat", series: "Bedtime fables", state: "waiting" },
+      ],
+    },
+    {
+      name: "Render",
+      gated: false,
+      videos: [{ title: "Grandmother's clock", series: "Night stories", state: "working" }],
+    },
+    {
+      name: "Publish",
+      gated: false,
+      videos: [
+        { title: "The whale who sang off key", series: "Bedtime fables", state: "published" },
+        { title: "A kite over the harbour", series: "Night stories", state: "published" },
+      ],
+    },
+  ],
+  review: {
+    note: "The scene drawings are ready. Rendering starts once you approve them.",
+    cost: "Within this video's spending cap",
+    approve: "Approve drawings",
+    changes: "Ask for changes",
   },
 } as const;

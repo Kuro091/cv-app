@@ -94,14 +94,9 @@ export function PlatformPage({ study }: { study: CaseStudy }) {
       </header>
 
       <PlatformSection label="whatItDoes">
-        <p className="max-w-[65ch] text-lg leading-relaxed">{study.summary}</p>
+        <p className="mb-10 max-w-[65ch] text-lg leading-relaxed md:mb-12">{study.summary}</p>
+        <Interface />
       </PlatformSection>
-
-      {Interface ? (
-        <div className="pb-12 md:pb-16">
-          <Interface />
-        </div>
-      ) : null}
 
       <PlatformSection label="architecture">
         <ArchitectureView study={study} />

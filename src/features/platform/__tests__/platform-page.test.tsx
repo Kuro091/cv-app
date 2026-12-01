@@ -3,7 +3,6 @@ import { beforeAll, expect, test, vi } from "vite-plus/test";
 import { caseStudies } from "@/content/case-studies";
 import { site } from "@/content/site";
 import { renderInRouter } from "@/testing/render-in-router";
-import { interfaces } from "../interfaces/registry";
 import { PlatformPage } from "../platform-page";
 
 beforeAll(() => {
@@ -38,12 +37,14 @@ test.each(caseStudies)("the $slug platform shows its story and drawing", async (
 });
 
 test.each(caseStudies)(
-  "the $slug platform shows a recreated interface only when it has one",
+  "the $slug platform shows its recreated interface under what it does",
   async (study) => {
     await renderInRouter(<PlatformPage study={study} />);
 
-    const caption = screen.queryByText(site.labels.recreatedNote);
-    expect(caption !== null).toBe(study.slug in interfaces);
+    const whatItDoes = within(screen.getByRole("region", { name: site.labels.whatItDoes }));
+    expect(whatItDoes.getByRole("figure")).toContainElement(
+      whatItDoes.getByText(site.labels.recreatedNote),
+    );
   },
 );
 

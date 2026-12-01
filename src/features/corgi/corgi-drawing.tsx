@@ -119,7 +119,6 @@ function strideMotion(lead: 1 | -1) {
   );
 }
 
-// Napping stretches the front paws forward and the hind legs back, flat on the ground.
 const frontLegMotion = variants({ rotate: 0 }, { nap: { rotate: 72, transition: settle } });
 
 const hindLegMotion = variants(

@@ -56,5 +56,7 @@ export const site = siteSchema.parse({
     corgiName: "Station-master corgi",
     corgiBark: "Woof!",
     corgiTricks: "Press for a trick",
+    corgiSit: "Sits up",
+    corgiSpin: "Spins around",
   },
 });

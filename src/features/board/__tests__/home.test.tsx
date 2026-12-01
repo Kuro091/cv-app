@@ -81,12 +81,14 @@ test("has one menu sign per home section", async () => {
   }
 });
 
-test("jumping to a section from the menu sends the corgi trotting there", async () => {
+test("jumping to a section from the menu sends the corgi trotting off its first-screen spot", async () => {
   await renderInRouter(<HomePage />);
   const menu = within(screen.getByRole("navigation", { name: site.labels.sectionMenu }));
-  const corgi = screen.getByRole("button", { name: site.labels.corgiName });
+  const start = within(screen.getByRole("region", { name: site.labels.start }));
+  expect(start.getByRole("button", { name: site.labels.corgiName })).toBeInTheDocument();
 
   fireEvent.click(menu.getByRole("link", { name: site.labels.contact }));
 
-  expect(corgi).toHaveAttribute("data-state", "travelling");
+  expect(screen.queryByRole("button", { name: site.labels.corgiName })).not.toBeInTheDocument();
+  expect(document.querySelector("svg[data-pose='trot']")).not.toBeNull();
 });

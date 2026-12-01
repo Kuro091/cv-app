@@ -104,6 +104,14 @@ test.describe("with reduced motion", () => {
   });
 });
 
+const corgiName = "Station-master corgi";
+
+function overlaps(a: Box, b: Box) {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+type Box = { x: number; y: number; width: number; height: number };
+
 for (const viewport of [
   { width: 1440, height: 900 },
   { width: 1280, height: 800 },
@@ -116,33 +124,33 @@ for (const viewport of [
   }) => {
     await page.setViewportSize(viewport);
     await page.goto("/");
-    const corgi = page.getByRole("button", { name: "Station-master corgi" });
+    const start = page.getByRole("region", { name: "Start" });
+    const corgi = start.getByRole("button", { name: corgiName });
     await expect(corgi).toBeInViewport({ ratio: 1 });
 
     await corgi.click();
-    await expect(page.getByText("Woof!")).toBeVisible();
+    const bubble = page.getByText("Woof!").and(page.locator("[aria-hidden='true']"));
+    await expect(bubble).toBeVisible();
 
-    const covered = await page.evaluate(() => {
-      const overlaps = (a: DOMRect, b: DOMRect) =>
-        a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-      const corgiParts = [
-        document.querySelector("[data-state]"),
-        document.querySelector("[aria-live='polite'] > *"),
-      ].flatMap((part) => (part ? [part.getBoundingClientRect()] : []));
-      const start = document.querySelectorAll(
-        "#start p, #start a[href='/resume.pdf'], #start a[href^='mailto']",
-      );
-      return [...start].some((element) =>
-        corgiParts.some((part) => overlaps(part, element.getBoundingClientRect())),
-      );
-    });
-    expect(covered).toBe(false);
+    const corgiParts = await Promise.all([corgi.boundingBox(), bubble.boundingBox()]);
+    const taken = await Promise.all(
+      [
+        statementTiles(page),
+        start.getByRole("link", { name: "Book a call" }),
+        start.getByRole("link", { name: "Download résumé" }),
+      ].map((element) => element.boundingBox()),
+    );
+    for (const part of corgiParts) {
+      for (const box of taken) {
+        if (part && box) expect(overlaps(part, box)).toBe(false);
+      }
+    }
   });
 }
 
 test("Tab reaches the corgi and Enter makes it bark", async ({ page }) => {
   await page.goto("/");
-  const corgi = page.getByRole("button", { name: "Station-master corgi" });
+  const corgi = page.getByRole("button", { name: corgiName });
 
   for (let presses = 0; presses < 10; presses += 1) {
     await page.keyboard.press("Tab");
@@ -151,5 +159,25 @@ test("Tab reaches the corgi and Enter makes it bark", async ({ page }) => {
   await expect(corgi).toBeFocused();
   await page.keyboard.press("Enter");
 
-  await expect(page.getByText("Woof!")).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("Woof!");
 });
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`a menu jump sends the corgi to that section, where it stays (${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/");
+    const menu = page.getByRole("navigation", { name: "Sections" });
+
+    await menu.getByRole("link", { name: "Contact" }).click();
+
+    const contact = page.getByRole("region", { name: "Contact" });
+    await expect(contact.getByRole("button", { name: corgiName })).toBeInViewport({
+      timeout: 5000,
+    });
+    await expect(
+      page.getByRole("region", { name: "Start" }).getByRole("button", { name: corgiName }),
+    ).toHaveCount(0);
+  });
+}

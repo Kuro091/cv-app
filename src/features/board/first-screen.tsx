@@ -1,19 +1,16 @@
-import type { Ref } from "react";
 import { Link } from "@tanstack/react-router";
 import { StationButton } from "@/components/ui/station-button";
 import { caseStudies } from "@/content/case-studies";
 import { profile } from "@/content/profile";
 import { site } from "@/content/site";
-import { Corgi, type CorgiHandle } from "@/features/corgi/corgi";
+import { CorgiDock } from "@/features/corgi/corgi";
 import type { Section } from "@/features/navigation/sections";
 import { mainStack } from "./departure-row";
 import { FlapText } from "./flap-text";
 
 const [boarding] = caseStudies.filter((study) => study.status === "now");
 
-type Props = { section: Section; corgi: Ref<CorgiHandle> };
-
-export function FirstScreen({ section, corgi }: Props) {
+export function FirstScreen({ section }: { section: Section }) {
   return (
     <section
       id={section.id}
@@ -44,9 +41,7 @@ export function FirstScreen({ section, corgi }: Props) {
           <StationButton variant="outline" href="/resume.pdf" download>
             {site.labels.downloadResume}
           </StationButton>
-          <div className="ml-auto">
-            <Corgi size="large" ref={corgi} />
-          </div>
+          <CorgiDock section={section.id} className="ml-auto" />
         </div>
       </div>
 

@@ -54,6 +54,8 @@ const labelKeySchema = z.enum([
   "corgiName",
   "corgiBark",
   "corgiTricks",
+  "corgiSit",
+  "corgiSpin",
 ]);
 
 export type LabelKey = z.infer<typeof labelKeySchema>;

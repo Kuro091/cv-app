@@ -4,7 +4,7 @@ import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
 import type { Section } from "./sections";
 
-function MenuSign({ section }: { section: Section }) {
+function MenuSign({ section, onJump }: { section: Section; onJump: (sectionId: string) => void }) {
   const target = useRef<HTMLElement | null>(null);
   // Assigned before useInView's own effect runs, so the observer starts on the section at once.
   useEffect(() => {
@@ -17,6 +17,7 @@ function MenuSign({ section }: { section: Section }) {
       <a
         href={`#${section.id}`}
         aria-current={isCurrent ? "location" : undefined}
+        onClick={() => onJump(section.id)}
         className={cn(
           "group relative flex h-10 w-10 items-center justify-center rounded-sm font-sign text-xl tabular-nums transition-colors duration-(--motion-quick) ease-out md:w-14",
           isCurrent ? "bg-amber text-board" : "bg-flap text-dim hover:text-ink",
@@ -31,7 +32,9 @@ function MenuSign({ section }: { section: Section }) {
   );
 }
 
-export function SectionMenu({ sections }: { sections: readonly Section[] }) {
+type Props = { sections: readonly Section[]; onJump: (sectionId: string) => void };
+
+export function SectionMenu({ sections, onJump }: Props) {
   return (
     <nav
       aria-label={site.labels.sectionMenu}
@@ -39,7 +42,7 @@ export function SectionMenu({ sections }: { sections: readonly Section[] }) {
     >
       <ol className="flex justify-between gap-1 md:flex-col md:gap-2.5">
         {sections.map((section) => (
-          <MenuSign key={section.id} section={section} />
+          <MenuSign key={section.id} section={section} onJump={onJump} />
         ))}
       </ol>
     </nav>

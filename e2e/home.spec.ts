@@ -103,3 +103,53 @@ test.describe("with reduced motion", () => {
     expect(await tiles.textContent()).toBe(tilesAtRest);
   });
 });
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 1280, height: 800 },
+  { width: 1024, height: 768 },
+  { width: 768, height: 1024 },
+  { width: 390, height: 844 },
+]) {
+  test(`at ${viewport.width} the corgi and its bark never cover the statement or the station buttons`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    const corgi = page.getByRole("button", { name: "Station-master corgi" });
+    await expect(corgi).toBeInViewport({ ratio: 1 });
+
+    await corgi.click();
+    await expect(page.getByText("Woof!")).toBeVisible();
+
+    const covered = await page.evaluate(() => {
+      const overlaps = (a: DOMRect, b: DOMRect) =>
+        a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const corgiParts = [
+        document.querySelector("[data-state]"),
+        document.querySelector("[aria-live='polite'] > *"),
+      ].flatMap((part) => (part ? [part.getBoundingClientRect()] : []));
+      const start = document.querySelectorAll(
+        "#start p, #start a[href='/resume.pdf'], #start a[href^='mailto']",
+      );
+      return [...start].some((element) =>
+        corgiParts.some((part) => overlaps(part, element.getBoundingClientRect())),
+      );
+    });
+    expect(covered).toBe(false);
+  });
+}
+
+test("Tab reaches the corgi and Enter makes it bark", async ({ page }) => {
+  await page.goto("/");
+  const corgi = page.getByRole("button", { name: "Station-master corgi" });
+
+  for (let presses = 0; presses < 10; presses += 1) {
+    await page.keyboard.press("Tab");
+    if (await corgi.evaluate((button) => button === document.activeElement)) break;
+  }
+  await expect(corgi).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("Woof!")).toBeVisible();
+});

@@ -1,15 +1,19 @@
+import type { Ref } from "react";
 import { Link } from "@tanstack/react-router";
 import { StationButton } from "@/components/ui/station-button";
 import { caseStudies } from "@/content/case-studies";
 import { profile } from "@/content/profile";
 import { site } from "@/content/site";
+import { Corgi, type CorgiHandle } from "@/features/corgi/corgi";
 import type { Section } from "@/features/navigation/sections";
 import { mainStack } from "./departure-row";
 import { FlapText } from "./flap-text";
 
 const [boarding] = caseStudies.filter((study) => study.status === "now");
 
-export function FirstScreen({ section }: { section: Section }) {
+type Props = { section: Section; corgi: Ref<CorgiHandle> };
+
+export function FirstScreen({ section, corgi }: Props) {
   return (
     <section
       id={section.id}
@@ -33,13 +37,16 @@ export function FirstScreen({ section }: { section: Section }) {
         <p>
           <FlapText text={profile.statement} columns={17} size="large" tone="ink" animate />
         </p>
-        <div className="mt-5 flex flex-wrap gap-4">
+        <div className="mt-5 flex flex-wrap items-end gap-4">
           <StationButton variant="primary" href={site.bookingUrl}>
             {site.labels.bookCall}
           </StationButton>
           <StationButton variant="outline" href="/resume.pdf" download>
             {site.labels.downloadResume}
           </StationButton>
+          <div className="ml-auto">
+            <Corgi size="large" ref={corgi} />
+          </div>
         </div>
       </div>
 

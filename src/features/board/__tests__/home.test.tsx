@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { beforeAll, expect, test, vi } from "vite-plus/test";
 import { caseStudies } from "@/content/case-studies";
 import { roles } from "@/content/experience";
@@ -79,4 +79,14 @@ test("has one menu sign per home section", async () => {
       `#${section.id}`,
     );
   }
+});
+
+test("jumping to a section from the menu sends the corgi trotting there", async () => {
+  await renderInRouter(<HomePage />);
+  const menu = within(screen.getByRole("navigation", { name: site.labels.sectionMenu }));
+  const corgi = screen.getByRole("button", { name: site.labels.corgiName });
+
+  fireEvent.click(menu.getByRole("link", { name: site.labels.contact }));
+
+  expect(corgi).toHaveAttribute("data-state", "travelling");
 });

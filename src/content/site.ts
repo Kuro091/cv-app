@@ -53,5 +53,8 @@ export const site = siteSchema.parse({
     notFound: "No train leaves from this platform",
     platform: "Platform",
     recreatedNote: "Recreated illustration with sample data",
+    corgiName: "Station-master corgi",
+    corgiBark: "Woof!",
+    corgiTricks: "Press for a trick",
   },
 });

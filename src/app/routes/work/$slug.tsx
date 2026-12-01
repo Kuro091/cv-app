@@ -1,4 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { seo } from "@/app/seo";
 import { caseStudies } from "@/content/case-studies";
 import { site } from "@/content/site";
 
@@ -7,6 +8,14 @@ export const Route = createFileRoute("/work/$slug")({
     const study = caseStudies.find((candidate) => candidate.slug === params.slug);
     if (!study) throw notFound();
     return study;
+  },
+  head: ({ loaderData }) => {
+    if (!loaderData) return {};
+    return seo({
+      title: loaderData.title,
+      description: loaderData.summary,
+      path: `/work/${loaderData.slug}`,
+    });
   },
   component: Platform,
 });

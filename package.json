@@ -11,7 +11,8 @@
     "e2e": "playwright test",
     "fallow": "fallow dead-code && fallow architecture && fallow dupes --fail-on-issues && fallow health --max-cyclomatic 15 --max-cognitive 15",
     "pdf": "start-server-and-test 'vp preview --port 4174 --strictPort' http://localhost:4174 'node scripts/print-resume.ts http://localhost:4174 dist/client/resume.pdf'",
-    "deploy": "vp build && pnpm pdf && wrangler deploy"
+    "og": "start-server-and-test 'vp preview --port 4174 --strictPort' http://localhost:4174 'node scripts/capture-og.ts http://localhost:4174 dist/client/og.png'",
+    "deploy": "vp build && pnpm pdf && pnpm og && wrangler deploy"
   },
   "dependencies": {
     "@fontsource-variable/public-sans": "^5.3.0",

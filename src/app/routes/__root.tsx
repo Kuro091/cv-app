@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
-import { profile } from "@/content/profile";
 import stylesUrl from "@/styles.css?url";
 
 export const Route = createRootRoute({
@@ -8,7 +7,6 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: profile.name },
     ],
     links: [
       { rel: "stylesheet", href: stylesUrl },

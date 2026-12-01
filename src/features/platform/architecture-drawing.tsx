@@ -37,7 +37,7 @@ const edgeStrokes = {
 } satisfies Record<EdgeKind, { width: number; dash: string | undefined }>;
 
 // Both views share one frame size, so the scene replacing the drawing never moves the page.
-export const architectureFrame = "h-[34rem] rounded-md border-2 border-flap-edge md:h-[36rem]";
+export const architectureFrame = "h-[30rem] rounded-md border-2 border-flap-edge md:h-[36rem]";
 
 // In the scene, trains run on message and stream tracks; their rails are brighter than a request's.
 export const sceneTracks = {

@@ -44,6 +44,30 @@ test("an unknown platform shows the not found page", async ({ page }) => {
 const architectureSection = (page: Page) =>
   page.getByRole("region", { name: site.labels.architecture, exact: true });
 
+type Rect = { left: number; right: number; top: number; bottom: number };
+
+function plateLayout(scene: Element) {
+  const rect = (element: Element) => {
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    return { left, right, top, bottom };
+  };
+  const plates = [...scene.querySelectorAll("[data-testid=scene-labels] span")];
+  return {
+    frame: rect(scene),
+    plates: plates.map((plate) => ({ label: plate.textContent, ...rect(plate) })),
+  };
+}
+
+const isInside = (box: Rect, frame: Rect) =>
+  box.left >= frame.left &&
+  box.right <= frame.right &&
+  box.top >= frame.top &&
+  box.bottom <= frame.bottom;
+
+// Negative when the two overlap; otherwise the clear space between them on the axis that separates them.
+const gapBetween = (a: Rect, b: Rect) =>
+  Math.max(a.left - b.right, b.left - a.right, a.top - b.bottom, b.top - a.bottom);
+
 async function sceneInView(page: Page) {
   const section = architectureSection(page);
   await section.scrollIntoViewIfNeeded();
@@ -111,6 +135,30 @@ test.describe("with reduced motion", () => {
 
 test.describe("at 390 by 844", () => {
   test.use({ viewport: { width: 390, height: 844 } });
+
+  for (const study of caseStudies) {
+    test(`${study.slug} scene labels keep a clear gap and stay inside the frame`, async ({
+      page,
+    }) => {
+      await page.goto(`/work/${study.slug}`);
+      const scene = (await sceneInView(page)).getByTestId("architecture-scene");
+      await expect(scene.getByTestId("scene-labels").locator("span")).toHaveCount(
+        study.architecture.nodes.length,
+      );
+
+      await expect(async () => {
+        const { frame, plates } = await scene.evaluate(plateLayout);
+        for (const plate of plates) {
+          expect(isInside(plate, frame), plate.label).toBe(true);
+        }
+        for (const [index, a] of plates.entries()) {
+          for (const b of plates.slice(index + 1)) {
+            expect(gapBetween(a, b), `${a.label} and ${b.label}`).toBeGreaterThanOrEqual(8);
+          }
+        }
+      }).toPass({ timeout: 5_000 });
+    });
+  }
 
   test("the page never scrolls sideways around the architecture scene", async ({ page }) => {
     await page.goto(`/work/${caseStudies[0].slug}`);

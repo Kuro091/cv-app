@@ -10,9 +10,9 @@ import { layoutArchitecture, type ArchitectureLayout } from "./layout-architectu
 import { NodeModel, Track, Train, trackCurve, usePalette } from "./scene-parts";
 
 const POLAR = 1.05;
-// A tall canvas looks down a little more steeply and stretches the yard down the screen, so labels keep room.
+// A tall canvas looks down a little more steeply and spreads the yard wider, so neighbouring plates keep a gap.
 const STEEP_POLAR = 0.85;
-const DOWN_STRETCH = 1.4;
+const TALL_STRETCH = 1.5;
 // A wide canvas shows the yard turned a little, so buildings show their sides and rows their depth.
 const YARD_TURN = -0.45;
 const ORBIT_REACH = Math.PI / 4;
@@ -59,14 +59,16 @@ function Yard({ layout, progress, labels }: YardProps) {
   const swapAxes = tallCanvas && wideYard;
   const turn = swapAxes ? -Math.PI / 2 : tallCanvas ? 0 : YARD_TURN;
   const yard = useMemo(() => {
-    const columns = COLUMN_SPREAD * (swapAxes ? DOWN_STRETCH : 1);
-    const rows = ROW_SPREAD * (tallCanvas && !swapAxes ? DOWN_STRETCH : 1);
-    return spread(layout, columns, rows);
-  }, [layout, swapAxes, tallCanvas]);
+    const stretch = tallCanvas ? TALL_STRETCH : 1;
+    return spread(layout, COLUMN_SPREAD * stretch, ROW_SPREAD * stretch);
+  }, [layout, tallCanvas]);
   const tracks = useMemo(
     () => yard.edges.map((edge) => ({ edge, curve: trackCurve(edge.points) })),
     [yard],
   );
+  // Five plates side by side only fit across a phone when they are narrower.
+  const lanes = new Set(yard.nodes.map((node) => (swapAxes ? node.z : node.x)));
+  const narrowPlates = tallCanvas && lanes.size >= 5;
   const xs = yard.nodes.map((node) => node.x);
   const zs = yard.nodes.map((node) => node.z);
   const center: [number, number, number] = [
@@ -106,7 +108,13 @@ function Yard({ layout, progress, labels }: YardProps) {
           />
         ))}
         {yard.nodes.map((node) => (
-          <NodeModel key={node.id} node={node} palette={palette} labels={labels} />
+          <NodeModel
+            key={node.id}
+            node={node}
+            palette={palette}
+            labels={labels}
+            narrow={narrowPlates}
+          />
         ))}
       </group>
     </group>
@@ -157,7 +165,12 @@ export function ArchitectureScene({ architecture, title, progress }: Props) {
             />
           </Canvas>
         )}
-        <div ref={setLabels} aria-hidden="true" className="pointer-events-none absolute inset-0" />
+        <div
+          ref={setLabels}
+          data-testid="scene-labels"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+        />
       </div>
       <ArchitectureCaption layout={layout} view="scene" />
     </figure>

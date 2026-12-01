@@ -9,6 +9,7 @@ import {
   type Curve,
   type Group,
 } from "three";
+import { cn } from "@/lib/cn";
 import { sceneTracks } from "./architecture-drawing";
 import type { ArchitectureLayout } from "./layout-architecture";
 
@@ -188,10 +189,12 @@ export function NodeModel({
   node,
   palette,
   labels,
+  narrow,
 }: {
   node: PlacedNode;
   palette: Palette;
   labels: HTMLElement;
+  narrow: boolean;
 }) {
   const { Part, height } = parts[node.kind];
 
@@ -201,13 +204,20 @@ export function NodeModel({
       {/* The plate stands just above the roof, so the building stays in view below it. */}
       <Html
         position={[0, height, 0]}
-        style={{ transform: "translate(-50%, calc(-100% - 0.25rem))" }}
+        style={{ transform: "translate(-50%, -100%)" }}
         portal={{ current: labels }}
         pointerEvents="none"
         zIndexRange={[100, 0]}
-        className="w-max max-w-[4.75rem] rounded-sm border border-flap-edge bg-flap px-1 py-0.5 text-center font-sign text-xs leading-none text-ink uppercase md:max-w-36 md:px-1.5 md:text-sm md:leading-tight md:tracking-[0.04em]"
+        className="pb-1"
       >
-        {node.label}
+        <span
+          className={cn(
+            "block w-max rounded-sm border border-flap-edge bg-flap px-0.5 py-0.5 text-center font-sign text-xs leading-none text-ink uppercase md:max-w-36 md:px-1.5 md:text-sm md:leading-tight md:tracking-[0.04em]",
+            narrow ? "max-w-[3.75rem]" : "max-w-[4.375rem]",
+          )}
+        >
+          {node.label}
+        </span>
       </Html>
     </group>
   );

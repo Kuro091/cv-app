@@ -58,6 +58,39 @@ test.describe("at 390 by 844", () => {
   });
 });
 
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 360, height: 780 },
+]) {
+  test.describe(`bottom bar at ${viewport.width} by ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    for (const [sectionId, label] of [
+      ["earlier", "Earlier boards"],
+      ["side-projects", "Side projects"],
+    ]) {
+      test(`every sign stays inside the gutters while ${label} is current`, async ({ page }) => {
+        await page.goto("/");
+        const menu = page.getByRole("navigation", { name: "Sections" });
+
+        await page
+          .locator(`#${sectionId}`)
+          .evaluate((section) => section.scrollIntoView({ behavior: "instant" }));
+        await expect(menu.getByRole("link", { name: label })).toHaveAttribute(
+          "aria-current",
+          "location",
+        );
+
+        const lastSignRight = await menu
+          .getByRole("link")
+          .last()
+          .evaluate((sign) => sign.getBoundingClientRect().right);
+        expect(lastSignRight).toBeLessThanOrEqual(viewport.width - 16);
+      });
+    }
+  });
+}
+
 test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 

@@ -18,17 +18,12 @@ function MenuSign({ section }: { section: Section }) {
         href={`#${section.id}`}
         aria-current={isCurrent ? "location" : undefined}
         className={cn(
-          "group relative flex h-10 min-w-10 items-center justify-center rounded-sm px-2 font-sign text-xl tabular-nums transition-colors duration-(--motion-quick) ease-out md:h-10 md:w-14",
+          "group relative flex h-10 w-10 items-center justify-center rounded-sm font-sign text-xl tabular-nums transition-colors duration-(--motion-quick) ease-out md:w-14",
           isCurrent ? "bg-amber text-board" : "bg-flap text-dim hover:text-ink",
         )}
       >
         <span aria-hidden="true">{section.number}</span>
-        <span
-          className={cn(
-            "tracking-[0.08em] whitespace-nowrap uppercase md:pointer-events-none md:absolute md:right-full md:mr-3 md:rounded-sm md:bg-flap-edge md:px-3 md:py-1.5 md:text-lg md:text-ink md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-visible:opacity-100",
-            isCurrent ? "max-md:ml-2 max-md:text-base" : "max-md:sr-only",
-          )}
-        >
+        <span className="tracking-[0.08em] whitespace-nowrap uppercase max-md:sr-only md:pointer-events-none md:absolute md:right-full md:mr-3 md:rounded-sm md:bg-flap-edge md:px-3 md:py-1.5 md:text-lg md:text-ink md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-visible:opacity-100">
           {site.labels[section.label]}
         </span>
       </a>

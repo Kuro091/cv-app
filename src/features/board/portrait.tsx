@@ -14,7 +14,7 @@ export function Portrait({ className }: { className?: string }) {
   const reduceMotion = useReducedMotion();
   const [scope, animate] = useAnimate<HTMLDivElement>();
 
-  // The photo is in place before scripts run; with motion a blank flap covers it and falls away as the statement settles.
+  // Without scripts or with reduced motion the flaps rest open on the photo; otherwise they start closed (see the js class).
   useEffect(() => {
     if (reduceMotion) return;
     const flip = animate([
@@ -33,12 +33,7 @@ export function Portrait({ className }: { className?: string }) {
   }, [animate, reduceMotion]);
 
   return (
-    <div
-      className={cn(
-        "relative aspect-square rounded-sm bg-flap p-1.5 shadow-[inset_0_-2px_0_#000]",
-        className,
-      )}
-    >
+    <div className={cn("relative aspect-square rounded-sm bg-flap p-1.5 shadow-flap", className)}>
       <div
         ref={scope}
         className="relative size-full overflow-hidden rounded-xs perspective-midrange"
@@ -51,7 +46,10 @@ export function Portrait({ className }: { className?: string }) {
           className="size-full object-cover"
         />
         <div className={cn(half, "bottom-0 bg-flap")} />
-        <div data-testid="portrait-photo-bottom" className={cn(half, "bottom-0 origin-top")}>
+        <div
+          data-testid="portrait-photo-bottom"
+          className={cn(half, "bottom-0 origin-top motion-safe:in-[.js]:rotate-x-90")}
+        >
           <img
             src={profile.portrait}
             alt=""
@@ -63,8 +61,10 @@ export function Portrait({ className }: { className?: string }) {
         </div>
         <div
           data-testid="portrait-blank-top"
-          style={{ transform: "rotateX(-90deg)" }}
-          className={cn(half, "top-0 origin-bottom bg-flap-edge")}
+          className={cn(
+            half,
+            "top-0 origin-bottom -rotate-x-90 bg-flap-edge motion-safe:in-[.js]:rotate-x-0",
+          )}
         />
       </div>
       <span

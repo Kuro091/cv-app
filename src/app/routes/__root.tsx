@@ -13,6 +13,8 @@ export const Route = createRootRoute({
       { rel: "stylesheet", href: stylesUrl },
       { rel: "icon", href: "/favicon.ico" },
     ],
+    // Marks a page whose scripts run, before first paint, so a flap that will flip can start closed.
+    scripts: [{ children: "document.documentElement.classList.add('js')" }],
   }),
   shellComponent: RootDocument,
   notFoundComponent: NotFound,
@@ -37,7 +39,7 @@ function NotFound() {
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

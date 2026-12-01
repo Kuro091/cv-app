@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { contrastOverLineMap } from "./line-map-contrast";
+import { lowestTextContrastOverLineMap } from "./line-map-contrast";
 
 const statement = "I build systems that stay easy to change.";
 const tilesAtRest = "IBUILDSYSTEMSTHATSTAYEASYTOCHANGE.";
@@ -56,6 +56,18 @@ test.describe("at 390 by 844", () => {
       .locator(":scope > span > span")
       .evaluateAll((tiles) => new Set(tiles.map((tile) => tile.getBoundingClientRect().top)).size);
     expect(rowTops).toBeGreaterThanOrEqual(4);
+  });
+
+  test("the now boarding row sits fully above the bottom bar", async ({ page }) => {
+    await page.goto("/");
+    const [row, bar] = await Promise.all(
+      [
+        page.getByRole("link", { name: /Now boarding/i }),
+        page.getByRole("navigation", { name: "Sections" }),
+      ].map((element) => element.boundingBox()),
+    );
+
+    expect(row && bar && row.y + row.height <= bar.y).toBe(true);
   });
 });
 
@@ -196,18 +208,15 @@ for (const viewport of [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
 ]) {
-  test(`at ${viewport.width} the top line keeps 4.5:1 over the brightest train of the line map`, async ({
+  test(`at ${viewport.width} every text run on the first screen keeps 4.5:1 over the line map`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
     await page.goto("/");
     const start = page.getByRole("region", { name: "Start" });
 
-    const contrast = await contrastOverLineMap(
-      start.getByText("Hanoi, Viet Nam"),
-      start.getByTestId("line-map"),
-    );
-    expect(contrast).toBeGreaterThanOrEqual(4.5);
+    const lowest = await lowestTextContrastOverLineMap(start, start.getByTestId("line-map"));
+    expect(lowest.contrast, lowest.text).toBeGreaterThanOrEqual(4.5);
   });
 }
 

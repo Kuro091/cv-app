@@ -16,7 +16,6 @@ const plate = cva(
   },
 );
 
-// The platform number wears its line's color; an archived line keeps only its outline.
 const numberPlate = cva(
   "inline-flex min-w-8 items-center justify-center rounded-sm px-2 tabular-nums",
   {

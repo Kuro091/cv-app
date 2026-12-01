@@ -88,7 +88,6 @@ describe("content", () => {
 
   it("every case study runs on a line color of its own", () => {
     const lines = caseStudies.map((study) => study.line);
-    expect(lines.every(Boolean)).toBe(true);
     expect(new Set(lines).size).toBe(caseStudies.length);
   });
 

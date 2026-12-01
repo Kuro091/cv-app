@@ -64,16 +64,16 @@ function ArchitectureView({ study }: { study: CaseStudy }) {
   );
 }
 
-// Drawn on a 1440 by 260 strip behind the header; it bends between the title and the details row.
+// Drawn on a 1440 by 260 strip behind the header; its low run stays in the header's bottom padding, clear of the details row.
 const platformRoute: Omit<Route, "line"> = {
   points: [
-    [-40, 200],
-    [600, 200],
-    [740, 60],
+    [-40, 230],
+    [600, 230],
+    [770, 60],
     [1480, 60],
   ],
   stations: [
-    [300, 200],
+    [300, 230],
     [920, 60],
     [1200, 60],
   ],
@@ -111,7 +111,7 @@ export function PlatformPage({ study }: { study: CaseStudy }) {
               animate={false}
             />
           </h1>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 font-sign text-lg tracking-[0.06em] text-dim uppercase md:text-xl">
+          <div className="map-label flex w-fit flex-wrap items-center gap-x-6 gap-y-3 font-sign text-lg tracking-[0.06em] text-dim uppercase md:text-xl">
             <DomainLabel study={study} />
             <span className="tabular-nums">
               {yearSpan(study.period.start, study.period.end, site.labels.present)}

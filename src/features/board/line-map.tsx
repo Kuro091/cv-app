@@ -6,8 +6,8 @@ import { cn } from "@/lib/cn";
 type Point = [number, number];
 export type Route = { line: Line; points: Point[]; stations: Point[] };
 
-// The whole map is drawn at this opacity, so the dimmest text over its brightest train keeps 4.5:1.
-const MAP_OPACITY = 0.22;
+// Text over the map sits on a board-colored map-label, so this only keeps the map calm behind the flaps.
+const MAP_OPACITY = 0.4;
 const CORNER_RADIUS = 40;
 const TRAIN_LENGTH = 22;
 const TRAINS_PER_LINE = 2;
@@ -23,7 +23,6 @@ function toward(from: Point, to: Point, length: number): Point {
   return [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share];
 }
 
-// Straight runs joined by rounded bends, as on a metro map.
 function routePath(points: Point[]): string {
   const bends = points.slice(1, -1).map((corner, index) => {
     const before = points[index];
@@ -98,7 +97,7 @@ function RouteLine({ route, running }: { route: Route; running: boolean }) {
         fill="none"
         strokeWidth={3}
         strokeLinecap="round"
-        className="stroke-(--line) opacity-50"
+        className="stroke-(--line)"
       />
       {route.stations.map(([x, y]) => (
         <circle

@@ -32,6 +32,8 @@
   --font-sign: "Barlow Condensed", "Arial Narrow", sans-serif;
   --font-body: "Public Sans Variable", system-ui, sans-serif;
 
+  --shadow-flap: inset 0 -2px 0 #000;
+
   --motion-flip: 120ms;
   --motion-quick: 150ms;
 }
@@ -61,6 +63,13 @@
   html {
     color-scheme: light;
   }
+}
+
+/* Clears the line map from under bare text, as metro maps clear the ground under their labels. */
+@utility map-label {
+  border-radius: 2px;
+  background-color: var(--color-board);
+  box-shadow: 0 0 0 0.375rem var(--color-board);
 }
 
 @layer base {

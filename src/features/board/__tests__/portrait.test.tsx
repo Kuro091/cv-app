@@ -11,7 +11,7 @@ function photoShows() {
   const blankTop = screen.getByTestId("portrait-blank-top");
   const photoBottom = screen.getByTestId("portrait-photo-bottom");
   return (
-    blankTop.style.transform === "rotateX(-90deg)" &&
+    ["", "rotateX(-90deg)"].includes(blankTop.style.transform) &&
     ["", "none", "rotateX(0deg)"].includes(photoBottom.style.transform)
   );
 }

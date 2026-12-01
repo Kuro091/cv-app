@@ -12,6 +12,8 @@ beforeAll(() => {
     addEventListener: () => {},
     removeEventListener: () => {},
   }));
+  // Without WebGL the page keeps the architecture drawing these tests read.
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
 });
 
 test.each(caseStudies)("the $slug platform shows its story and drawing", async (study) => {

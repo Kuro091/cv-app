@@ -1,5 +1,5 @@
 import { access } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { caseStudies } from "../src/content/case-studies";
 import { site } from "../src/content/site";
 
@@ -41,24 +41,97 @@ test("an unknown platform shows the not found page", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: site.labels.notFound })).toBeVisible();
 });
 
+const architectureSection = (page: Page) =>
+  page.getByRole("region", { name: site.labels.architecture, exact: true });
+
+test("the architecture scene draws on a canvas once scrolled to", async ({ page }) => {
+  const [study] = caseStudies;
+  await page.goto(`/work/${study.slug}`);
+
+  const section = architectureSection(page);
+  await section.scrollIntoViewIfNeeded();
+
+  await expect(section.locator("canvas")).toBeVisible();
+  await expect(
+    section.getByRole("img", { name: `${site.labels.architectureDrawing}: ${study.title}` }),
+  ).toHaveCount(0);
+});
+
+test("keyboard focus passes over the architecture scene", async ({ page }) => {
+  await page.goto(`/work/${caseStudies[0].slug}`);
+  const scene = architectureSection(page).getByTestId("architecture-scene");
+  await expect(scene.locator("canvas")).toBeVisible();
+
+  await page.getByRole("link", { name: site.labels.home }).focus();
+  const backToDepartures = page.getByRole("link", { name: site.labels.backToDepartures });
+  await expect(async () => {
+    await page.keyboard.press("Tab");
+    expect(await scene.evaluate((element) => element.contains(document.activeElement))).toBe(false);
+    await expect(backToDepartures).toBeFocused({ timeout: 0 });
+  }).toPass({ timeout: 5_000 });
+});
+
+test.describe("with reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("the architecture scene still shows", async ({ page }) => {
+    await page.goto(`/work/${caseStudies[0].slug}`);
+
+    await expect(architectureSection(page).locator("canvas")).toBeVisible();
+  });
+});
+
 test.describe("at 390 by 844", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("the page never scrolls sideways; the drawing scrolls inside its frame by keyboard", async ({
-    page,
-  }) => {
-    const [study] = caseStudies;
-    await page.goto(`/work/${study.slug}`);
+  test("the page never scrolls sideways around the architecture scene", async ({ page }) => {
+    await page.goto(`/work/${caseStudies[0].slug}`);
+    await expect(architectureSection(page).locator("canvas")).toBeVisible();
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       390,
     );
-    const frame = page.getByRole("region", { name: `${site.labels.architecture}: ${study.title}` });
-    const overflows = await frame.evaluate((element) => element.scrollWidth > element.clientWidth);
-    expect(overflows).toBe(true);
+  });
+});
 
-    await frame.focus();
-    await page.keyboard.press("ArrowRight");
-    await expect.poll(() => frame.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+test.describe("without WebGL", { tag: "@no-webgl" }, () => {
+  test("the platform shows the architecture drawing in place of the scene", async ({ page }) => {
+    const [study] = caseStudies;
+    await page.goto(`/work/${study.slug}`);
+    expect(
+      await page.evaluate(() => document.createElement("canvas").getContext("webgl2")),
+    ).toBeNull();
+
+    const section = architectureSection(page);
+    await expect(
+      section.getByRole("img", { name: `${site.labels.architectureDrawing}: ${study.title}` }),
+    ).toBeVisible();
+    await expect(section.locator("canvas")).toHaveCount(0);
+  });
+
+  test.describe("at 390 by 844", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test("the page never scrolls sideways; the drawing scrolls inside its frame by keyboard", async ({
+      page,
+    }) => {
+      const [study] = caseStudies;
+      await page.goto(`/work/${study.slug}`);
+
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        390,
+      );
+      const frame = page.getByRole("region", {
+        name: `${site.labels.architecture}: ${study.title}`,
+      });
+      const overflows = await frame.evaluate(
+        (element) => element.scrollWidth > element.clientWidth,
+      );
+      expect(overflows).toBe(true);
+
+      await frame.focus();
+      await page.keyboard.press("ArrowRight");
+      await expect.poll(() => frame.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+    });
   });
 });

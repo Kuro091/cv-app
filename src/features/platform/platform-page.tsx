@@ -1,4 +1,5 @@
-import { useId, type ReactNode } from "react";
+import { lazy, Suspense, useId, useRef, type ReactNode } from "react";
+import { useScroll } from "motion/react";
 import { Link } from "@tanstack/react-router";
 import { Sign } from "@/components/ui/sign";
 import { StackTags } from "@/components/ui/stack-tags";
@@ -8,6 +9,11 @@ import { site } from "@/content/site";
 import { FlapText } from "@/features/board/flap-text";
 import { yearSpan } from "@/lib/year-span";
 import { ArchitectureDrawing } from "./architecture-drawing";
+import { useWebGL } from "./use-webgl";
+
+const ArchitectureScene = lazy(() =>
+  import("./architecture-scene").then((module) => ({ default: module.ArchitectureScene })),
+);
 
 function PlatformSection({ label, children }: { label: LabelKey; children: ReactNode }) {
   const headingId = useId();
@@ -22,6 +28,26 @@ function PlatformSection({ label, children }: { label: LabelKey; children: React
       </h2>
       {children}
     </section>
+  );
+}
+
+// The drawing is prerendered and stays as the fallback; the scene replaces it only on a client with WebGL.
+function ArchitectureView({ study }: { study: CaseStudy }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  const webGL = useWebGL();
+  const drawing = <ArchitectureDrawing architecture={study.architecture} title={study.title} />;
+
+  return (
+    <div ref={ref}>
+      {webGL ? (
+        <Suspense fallback={drawing}>
+          <ArchitectureScene architecture={study.architecture} progress={scrollYProgress} />
+        </Suspense>
+      ) : (
+        drawing
+      )}
+    </div>
   );
 }
 
@@ -63,7 +89,7 @@ export function PlatformPage({ study }: { study: CaseStudy }) {
       </PlatformSection>
 
       <PlatformSection label="architecture">
-        <ArchitectureDrawing architecture={study.architecture} title={study.title} />
+        <ArchitectureView study={study} />
       </PlatformSection>
 
       <PlatformSection label="decisions">

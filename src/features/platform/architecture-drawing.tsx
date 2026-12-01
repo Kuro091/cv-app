@@ -203,14 +203,28 @@ function Legend({ layout }: { layout: ArchitectureLayout }) {
   );
 }
 
+export function ArchitectureCaption({ layout }: { layout: ArchitectureLayout }) {
+  const connection = ({ from, to, kind }: ArchitectureLayout["edges"][number]) =>
+    `${placedNode(layout.nodes, from).label} → ${placedNode(layout.nodes, to).label}, ${site.labels[edgeLabels[kind]]}`;
+
+  return (
+    <figcaption>
+      <Legend layout={layout} />
+      <ul className="sr-only">
+        {layout.edges.map((edge) => (
+          <li key={`${edge.from}-${edge.to}-${edge.kind}`}>{connection(edge)}</li>
+        ))}
+      </ul>
+    </figcaption>
+  );
+}
+
 type Props = { architecture: Architecture; title: string };
 
 export function ArchitectureDrawing({ architecture, title }: Props) {
   const arrowId = useId();
   const layout = layoutArchitecture(architecture);
   const frame = bounds(layout);
-  const connection = ({ from, to, kind }: ArchitectureLayout["edges"][number]) =>
-    `${placedNode(layout.nodes, from).label} → ${placedNode(layout.nodes, to).label}, ${site.labels[edgeLabels[kind]]}`;
 
   return (
     <figure className="flex flex-col gap-5">
@@ -269,14 +283,7 @@ export function ArchitectureDrawing({ architecture, title }: Props) {
           ))}
         </svg>
       </section>
-      <figcaption>
-        <Legend layout={layout} />
-        <ul className="sr-only">
-          {layout.edges.map((edge) => (
-            <li key={`${edge.from}-${edge.to}-${edge.kind}`}>{connection(edge)}</li>
-          ))}
-        </ul>
-      </figcaption>
+      <ArchitectureCaption layout={layout} />
     </figure>
   );
 }

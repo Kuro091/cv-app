@@ -78,6 +78,25 @@ const architectureEdgeSchema = z.object({
   kind: z.enum(["request", "message", "stream"]),
 });
 
+const architectureSchema = z
+  .object({
+    nodes: z.array(architectureNodeSchema).min(6).max(14),
+    edges: z.array(architectureEdgeSchema),
+  })
+  .refine(
+    ({ nodes }) => new Set(nodes.map((node) => node.id)).size === nodes.length,
+    "Node ids are unique",
+  )
+  .refine(({ nodes, edges }) => {
+    const ids = new Set(nodes.map((node) => node.id));
+    return edges.every((edge) => ids.has(edge.from) && ids.has(edge.to));
+  }, "Every edge joins two existing nodes")
+  .refine(
+    ({ nodes, edges }) =>
+      nodes.every((node) => edges.some((edge) => edge.from === node.id || edge.to === node.id)),
+    "Every node is on an edge",
+  );
+
 export const caseStudySchema = z.object({
   slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
   title: text,
@@ -87,11 +106,11 @@ export const caseStudySchema = z.object({
   status: z.enum(["now", "live", "archived"]),
   share: text,
   stack: z.array(text).min(1),
-  decisions: z.array(z.object({ title: text, why: text })),
-  architecture: z.object({
-    nodes: z.array(architectureNodeSchema).min(1),
-    edges: z.array(architectureEdgeSchema),
-  }),
+  decisions: z
+    .array(z.object({ title: text, why: text }))
+    .min(3)
+    .max(5),
+  architecture: architectureSchema,
 });
 
 export type CaseStudy = z.infer<typeof caseStudySchema>;

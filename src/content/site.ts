@@ -27,5 +27,12 @@ export const site = siteSchema.parse({
     email: "Email",
     linkedin: "LinkedIn",
     github: "GitHub",
+    resume: "Résumé",
+    home: "Home",
+    experience: "Experience",
+    selectedSystems: "Selected systems",
+    certifications: "Certifications",
+    education: "Education",
+    languages: "Languages",
   },
 });

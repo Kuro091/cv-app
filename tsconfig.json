@@ -22,5 +22,5 @@
 
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src", "e2e", "*.config.ts"]
+  "include": ["src", "e2e", "scripts", "*.config.ts"]
 }

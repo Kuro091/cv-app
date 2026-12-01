@@ -25,6 +25,13 @@ const labelKeySchema = z.enum([
   "email",
   "linkedin",
   "github",
+  "resume",
+  "home",
+  "experience",
+  "selectedSystems",
+  "certifications",
+  "education",
+  "languages",
 ]);
 
 export type LabelKey = z.infer<typeof labelKeySchema>;

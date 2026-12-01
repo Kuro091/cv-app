@@ -25,6 +25,26 @@
   }
 }
 
+@page {
+  size: A4;
+  margin: 14mm 16mm;
+}
+
+@media print {
+  :root {
+    --color-board: #fff;
+    --color-ink: #000;
+    --color-dim: #4a4a4a;
+    --color-flap-edge: #c8c8c8;
+    /* Paper reads at a smaller size; rem-based type and spacing scale down with it. */
+    font-size: 12.5px;
+  }
+
+  html {
+    color-scheme: light;
+  }
+}
+
 @layer base {
   html {
     color-scheme: dark;

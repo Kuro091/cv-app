@@ -10,7 +10,8 @@
     "test": "vp test",
     "e2e": "playwright test",
     "fallow": "fallow dead-code && fallow architecture && fallow dupes --fail-on-issues && fallow health --max-cyclomatic 15 --max-cognitive 15",
-    "deploy": "vp build && wrangler deploy"
+    "pdf": "start-server-and-test 'vp preview --port 4174 --strictPort' http://localhost:4174 'node scripts/print-resume.ts http://localhost:4174 dist/client/resume.pdf'",
+    "deploy": "vp build && pnpm pdf && wrangler deploy"
   },
   "dependencies": {
     "@fontsource-variable/public-sans": "^5.3.0",
@@ -41,6 +42,7 @@
     "fallow": "^3.52.0",
     "jsdom": "^31.0.1",
     "msw": "^3.0.8",
+    "start-server-and-test": "^3.0.13",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "catalog:",

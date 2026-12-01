@@ -3,14 +3,9 @@ import { Sign } from "@/components/ui/sign";
 import type { CaseStudy } from "@/content/schema";
 import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
+import { yearSpan } from "@/lib/year-span";
 
 type Tone = CaseStudy["status"];
-
-export function yearSpan(start: string, end: string | null): string {
-  const startYear = start.slice(0, 4);
-  const endYear = end === null ? site.labels.present : end.slice(0, 4);
-  return startYear === endYear ? startYear : `${startYear} – ${endYear}`;
-}
 
 export function mainStack(stack: string[]): string {
   return stack.slice(0, 3).join(" · ");
@@ -65,7 +60,7 @@ export function DepartureRow({ study }: { study: CaseStudy }) {
   return (
     <BoardRowLink
       href={`/work/${study.slug}`}
-      period={yearSpan(study.period.start, study.period.end)}
+      period={yearSpan(study.period.start, study.period.end, site.labels.present)}
       title={study.title}
       detail={study.domain}
       stack={study.stack}

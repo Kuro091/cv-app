@@ -1,7 +1,9 @@
 import { certifications, education } from "@/content/credentials";
+import { site } from "@/content/site";
 import type { Section } from "@/features/navigation/sections";
+import { yearSpan } from "@/lib/year-span";
 import { BoardSection } from "./board-section";
-import { BoardRow, BoardRowLink, yearSpan } from "./departure-row";
+import { BoardRow, BoardRowLink } from "./departure-row";
 
 export function Credentials({ section }: { section: Section }) {
   return (
@@ -21,7 +23,7 @@ export function Credentials({ section }: { section: Section }) {
         {education.map((school) => (
           <li key={school.degree}>
             <BoardRow
-              period={yearSpan(String(school.start), String(school.end))}
+              period={yearSpan(String(school.start), String(school.end), site.labels.present)}
               title={school.degree}
               detail={school.school}
               tone="live"

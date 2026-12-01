@@ -1,1 +1,56 @@
 @import "tailwindcss";
+@import "@fontsource/barlow-condensed/600.css";
+@import "@fontsource-variable/public-sans/wght.css";
+
+/* static keeps every token on :root even before a utility uses it; scenes and flaps read them at runtime. */
+@theme static {
+  --color-board: #0f0f0e;
+  --color-flap: #1f1f1d;
+  --color-flap-edge: #2a2a27;
+  --color-ink: #f1ece0;
+  --color-amber: #f3a521;
+  --color-dim: #a39e92;
+  --color-signal-live: #5fb86a;
+
+  --font-sign: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Public Sans Variable", system-ui, sans-serif;
+
+  --motion-flip: 120ms;
+  --motion-quick: 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-flip: 0ms;
+    --motion-quick: 0ms;
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scrollbar-color: var(--color-flap-edge) var(--color-board);
+  }
+
+  body {
+    background-color: var(--color-board);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    caret-color: var(--color-amber);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--color-amber);
+    color: var(--color-board);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-amber);
+    outline-offset: 3px;
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+  }
+}

@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
   "entry": ["src/app/routes/**/*.tsx"],
-  "ignoreDependencies": ["class-variance-authority", "msw"],
+  "ignoreDependencies": ["msw"],
   "boundaries": {
     "zones": [
       {

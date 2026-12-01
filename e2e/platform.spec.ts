@@ -44,23 +44,49 @@ test("an unknown platform shows the not found page", async ({ page }) => {
 const architectureSection = (page: Page) =>
   page.getByRole("region", { name: site.labels.architecture, exact: true });
 
-test("the architecture scene draws on a canvas once scrolled to", async ({ page }) => {
-  const [study] = caseStudies;
-  await page.goto(`/work/${study.slug}`);
-
+async function sceneInView(page: Page) {
   const section = architectureSection(page);
   await section.scrollIntoViewIfNeeded();
-
   await expect(section.locator("canvas")).toBeVisible();
-  await expect(
-    section.getByRole("img", { name: `${site.labels.architectureDrawing}: ${study.title}` }),
-  ).toHaveCount(0);
+  return section;
+}
+
+test.describe("in a short window", () => {
+  test.use({ viewport: { width: 1280, height: 320 } });
+
+  test("the architecture scene loads only as its section nears the view, without moving the page", async ({
+    page,
+  }) => {
+    const [study] = caseStudies;
+    const sceneRequests: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes("architecture-scene")) sceneRequests.push(request.url());
+    });
+    await page.goto(`/work/${study.slug}`, { waitUntil: "networkidle" });
+
+    const section = architectureSection(page);
+    await expect(
+      section.getByRole("img", { name: `${site.labels.architectureDrawing}: ${study.title}` }),
+    ).toBeVisible();
+    expect(sceneRequests).toHaveLength(0);
+    const heightWithDrawing = (await section.boundingBox())?.height;
+
+    await sceneInView(page);
+
+    await expect(
+      section.getByRole("img", { name: `${site.labels.architectureScene}: ${study.title}` }),
+    ).toBeVisible();
+    await expect(
+      section.getByRole("img", { name: `${site.labels.architectureDrawing}: ${study.title}` }),
+    ).toHaveCount(0);
+    expect(sceneRequests).not.toHaveLength(0);
+    expect((await section.boundingBox())?.height).toBe(heightWithDrawing);
+  });
 });
 
 test("keyboard focus passes over the architecture scene", async ({ page }) => {
   await page.goto(`/work/${caseStudies[0].slug}`);
-  const scene = architectureSection(page).getByTestId("architecture-scene");
-  await expect(scene.locator("canvas")).toBeVisible();
+  const scene = (await sceneInView(page)).getByTestId("architecture-scene");
 
   await page.getByRole("link", { name: site.labels.home }).focus();
   const backToDepartures = page.getByRole("link", { name: site.labels.backToDepartures });
@@ -77,7 +103,7 @@ test.describe("with reduced motion", () => {
   test("the architecture scene still shows", async ({ page }) => {
     await page.goto(`/work/${caseStudies[0].slug}`);
 
-    await expect(architectureSection(page).locator("canvas")).toBeVisible();
+    await sceneInView(page);
   });
 });
 
@@ -86,7 +112,7 @@ test.describe("at 390 by 844", () => {
 
   test("the page never scrolls sideways around the architecture scene", async ({ page }) => {
     await page.goto(`/work/${caseStudies[0].slug}`);
-    await expect(architectureSection(page).locator("canvas")).toBeVisible();
+    await sceneInView(page);
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       390,
@@ -103,6 +129,7 @@ test.describe("without WebGL", { tag: "@no-webgl" }, () => {
     ).toBeNull();
 
     const section = architectureSection(page);
+    await section.scrollIntoViewIfNeeded();
     await expect(
       section.getByRole("img", { name: `${site.labels.architectureDrawing}: ${study.title}` }),
     ).toBeVisible();

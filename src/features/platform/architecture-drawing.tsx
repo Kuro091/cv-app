@@ -141,7 +141,7 @@ function trackPath(points: Point[]): string {
   return ends.map(([x, y], index) => `${index === 0 ? "M" : "L"}${x} ${y}`).join(" ");
 }
 
-function bounds({ nodes, edges }: ArchitectureLayout) {
+export function drawingBounds({ nodes, edges }: ArchitectureLayout) {
   const xs = [
     ...nodes.map((node) => node.x),
     ...edges.flatMap((edge) => edge.points.map(([x]) => x)),
@@ -224,7 +224,7 @@ type Props = { architecture: Architecture; title: string };
 export function ArchitectureDrawing({ architecture, title }: Props) {
   const arrowId = useId();
   const layout = layoutArchitecture(architecture);
-  const frame = bounds(layout);
+  const frame = drawingBounds(layout);
 
   return (
     <figure className="flex flex-col gap-5">

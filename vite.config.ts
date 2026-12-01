@@ -32,11 +32,14 @@ export default defineConfig({
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
   ],
-  resolve: { tsconfigPaths: true },
+  // Tests resolve the 3D packages' ES module builds; their CommonJS builds load the deprecated CommonJS three.
+  resolve: { tsconfigPaths: true, ...(process.env.VITEST && { mainFields: ["module"] }) },
   test: {
     include: ["src/**/*.test.{ts,tsx}"],
     environment: "jsdom",
     setupFiles: ["src/testing/setup-tests.ts"],
+    // Run through Vite rather than Node, so the module field above applies; none of these ship an exports map.
+    server: { deps: { inline: [/@react-three\//, "maath", "three-stdlib"] } },
   },
   staged: {
     "*": "vp check --fix",

@@ -1,18 +1,30 @@
-import { Edges, Html } from "@react-three/drei";
+import { Edges, Html, Instance, Instances, Line } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, type ReactNode } from "react";
-import { CurvePath, LineCurve3, MathUtils, Vector3, type Group } from "three";
+import {
+  CurvePath,
+  LineCurve3,
+  QuadraticBezierCurve3,
+  Vector3,
+  type Curve,
+  type Group,
+} from "three";
 import type { ArchitectureLayout } from "./layout-architecture";
 
 type PlacedNode = ArchitectureLayout["nodes"][number];
 type NodeKind = PlacedNode["kind"];
 type EdgeKind = ArchitectureLayout["edges"][number]["kind"];
 type Point = ArchitectureLayout["edges"][number]["points"][number];
+type Box = [number, number, number];
 
-const NODE_HALF_WIDTH = 1.2;
+const NODE_WIDTH = 3;
+const NODE_DEPTH = 1.6;
 const RAIL_HEIGHT = 0.06;
-const CAR_LENGTH = 0.55;
-const CAR_GAP = 0.68;
+const GAUGE = 0.18;
+const SLEEPER_STEP = 0.32;
+const CORNER_RADIUS = 0.7;
+const CAR_LENGTH = 0.8;
+const CAR_GAP = 0.95;
 
 // three.js cannot read CSS variables, so the board palette is copied from the tokens on :root.
 export function usePalette() {
@@ -38,8 +50,8 @@ function Body({
   color,
   edge,
 }: {
-  size: [number, number, number];
-  position: [number, number, number];
+  size: Box;
+  position: Box;
   color: string;
   edge?: string;
 }) {
@@ -56,12 +68,16 @@ function Platform({ palette }: { palette: Palette }) {
   return (
     <>
       <Body
-        size={[2.4, 0.3, 1.4]}
+        size={[NODE_WIDTH, 0.3, NODE_DEPTH]}
         position={[0, 0.15, 0]}
         color={palette.flap}
         edge={palette.dim}
       />
-      <Body size={[2.4, 0.06, 0.14]} position={[0, 0.33, 0.63]} color={palette.ink} />
+      <Body
+        size={[NODE_WIDTH, 0.06, 0.14]}
+        position={[0, 0.33, NODE_DEPTH / 2 - 0.07]}
+        color={palette.ink}
+      />
     </>
   );
 }
@@ -70,14 +86,14 @@ function Station({ palette }: { palette: Palette }) {
   return (
     <>
       <Body
-        size={[2.2, 0.9, 1.2]}
-        position={[0, 0.45, 0]}
+        size={[NODE_WIDTH - 0.2, 0.8, NODE_DEPTH - 0.2]}
+        position={[0, 0.4, 0]}
         color={palette.flap}
         edge={palette.ink}
       />
       <Body
-        size={[2.5, 0.12, 1.5]}
-        position={[0, 0.96, 0]}
+        size={[NODE_WIDTH + 0.1, 0.1, NODE_DEPTH + 0.1]}
+        position={[0, 0.85, 0]}
         color={palette.flapEdge}
         edge={palette.dim}
       />
@@ -89,15 +105,19 @@ function Station({ palette }: { palette: Palette }) {
 function Siding({ palette }: { palette: Palette }) {
   return (
     <>
-      <Body size={[2.4, 0.08, 1.2]} position={[0, 0.04, 0]} color={palette.flapEdge} />
+      <Body
+        size={[NODE_WIDTH, 0.08, NODE_DEPTH - 0.2]}
+        position={[0, 0.04, 0]}
+        color={palette.flapEdge}
+      />
       {[-0.3, 0.3].map((z) => (
-        <Body key={z} size={[2.4, 0.05, 0.06]} position={[0, 0.1, z]} color={palette.dim} />
+        <Body key={z} size={[NODE_WIDTH, 0.05, 0.06]} position={[0, 0.1, z]} color={palette.dim} />
       ))}
-      {[-0.78, 0, 0.78].map((x) => (
+      {[-0.95, 0, 0.95].map((x) => (
         <Body
           key={x}
-          size={[0.62, 0.38, 0.6]}
-          position={[x, 0.32, 0]}
+          size={[0.8, 0.4, 0.7]}
+          position={[x, 0.33, 0]}
           color={palette.flap}
           edge={palette.dim}
         />
@@ -110,15 +130,15 @@ function Depot({ palette }: { palette: Palette }) {
   return (
     <>
       <Body
-        size={[2.2, 0.7, 1.2]}
-        position={[0, 0.35, 0]}
+        size={[NODE_WIDTH - 0.2, 0.6, NODE_DEPTH - 0.2]}
+        position={[0, 0.3, 0]}
         color={palette.flap}
         edge={palette.ink}
       />
       {/* A three-sided cylinder lying along x, apex up, is a gable roof. */}
-      <mesh position={[0, 1.05, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.8, 0.8, 2.4, 3, 1, false, Math.PI / 2]} />
-        <meshLambertMaterial color={palette.flapEdge} />
+      <mesh position={[0, 0.98, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.75, 0.75, NODE_WIDTH, 3, 1, false, Math.PI / 2]} />
+        <meshLambertMaterial color={palette.flapEdge} flatShading />
         <Edges color={palette.dim} />
       </mesh>
     </>
@@ -128,22 +148,26 @@ function Depot({ palette }: { palette: Palette }) {
 function Signal({ palette }: { palette: Palette }) {
   return (
     <>
-      <Body size={[2.4, 0.06, 1.4]} position={[0, 0.03, 0]} color={palette.flapEdge} />
-      {[-1, 1].map((x) => (
-        <Body key={x} size={[0.1, 1.5, 0.1]} position={[x, 0.75, 0]} color={palette.dim} />
+      <Body
+        size={[NODE_WIDTH, 0.06, NODE_DEPTH]}
+        position={[0, 0.03, 0]}
+        color={palette.flapEdge}
+      />
+      {[-1.3, 1.3].map((x) => (
+        <Body key={x} size={[0.1, 1.2, 0.1]} position={[x, 0.6, 0]} color={palette.dim} />
       ))}
-      <Body size={[2.2, 0.14, 0.14]} position={[0, 1.5, 0]} color={palette.dim} />
-      {[-0.45, 0.45].map((x) => (
-        <group key={x} position={[x, 1.2, 0]}>
+      <Body size={[2.8, 0.12, 0.12]} position={[0, 1.2, 0]} color={palette.dim} />
+      {[-0.5, 0.5].map((x) => (
+        <group key={x} position={[x, 0.94, 0]}>
           <Body
-            size={[0.34, 0.46, 0.18]}
+            size={[0.34, 0.4, 0.18]}
             position={[0, 0, 0]}
             color={palette.flap}
             edge={palette.dim}
           />
-          <mesh position={[0, 0.08, 0.1]} rotation={[Math.PI / 2, 0, 0]}>
+          <mesh position={[0, 0.06, 0.1]} rotation={[Math.PI / 2, 0, 0]}>
             <cylinderGeometry args={[0.09, 0.09, 0.03, 8]} />
-            <meshBasicMaterial color={palette.dim} />
+            <meshLambertMaterial color={palette.dim} flatShading />
           </mesh>
         </group>
       ))}
@@ -152,11 +176,11 @@ function Signal({ palette }: { palette: Palette }) {
 }
 
 const parts = {
-  client: { Part: Platform, height: 0.4 },
-  service: { Part: Station, height: 1.05 },
+  client: { Part: Platform, height: 0.35 },
+  service: { Part: Station, height: 0.9 },
   queue: { Part: Siding, height: 0.55 },
-  store: { Part: Depot, height: 1.45 },
-  external: { Part: Signal, height: 1.6 },
+  store: { Part: Depot, height: 1.2 },
+  external: { Part: Signal, height: 1.25 },
 } satisfies Record<NodeKind, { Part: (props: { palette: Palette }) => ReactNode; height: number }>;
 
 export function NodeModel({
@@ -187,21 +211,56 @@ export function NodeModel({
   );
 }
 
+const atRailHeight = ([x, , z]: Point) => new Vector3(x, RAIL_HEIGHT, z);
+
+// Straight runs joined by rounded corners; a corner never takes more than half of either run.
 export function trackCurve(points: Point[]): CurvePath<Vector3> {
   const path = new CurvePath<Vector3>();
-  points.slice(1).forEach((point, index) => {
-    const [fromX, , fromZ] = points[index];
-    const [toX, , toZ] = point;
-    path.add(
-      new LineCurve3(new Vector3(fromX, RAIL_HEIGHT, fromZ), new Vector3(toX, RAIL_HEIGHT, toZ)),
+  const corners = points.map(atRailHeight);
+  const last = corners.reduce((from, corner, index) => {
+    const next = corners.at(index + 1);
+    if (index === 0 || !next) return from;
+    const previous = corners[index - 1];
+    const radius = Math.min(
+      CORNER_RADIUS,
+      corner.distanceTo(previous) / 2,
+      corner.distanceTo(next) / 2,
     );
-  });
+    const entry = corner.clone().addScaledVector(previous.clone().sub(corner).normalize(), radius);
+    const exit = corner.clone().addScaledVector(next.clone().sub(corner).normalize(), radius);
+    path.add(new LineCurve3(from, entry));
+    path.add(new QuadraticBezierCurve3(entry, corner, exit));
+    return exit;
+  }, corners[0]);
+  path.add(new LineCurve3(last, corners[corners.length - 1]));
   return path;
 }
 
-const trackRadius = { request: 0.03, message: 0.045, stream: 0.06 } satisfies Record<
+const heading = (tangent: Vector3) => Math.atan2(-tangent.z, tangent.x);
+
+function railsAndSleepers(curve: Curve<Vector3>) {
+  const length = curve.getLength();
+  const railSteps = Math.ceil(length / 0.15);
+  const rail = (side: number) =>
+    Array.from({ length: railSteps + 1 }, (_, step) => {
+      const u = step / railSteps;
+      const tangent = curve.getTangentAt(u);
+      const across = new Vector3(-tangent.z, 0, tangent.x).multiplyScalar((side * GAUGE) / 2);
+      return curve.getPointAt(u).add(across);
+    });
+  const sleeperCount = Math.floor(length / SLEEPER_STEP);
+  const sleepers = Array.from({ length: sleeperCount }, (_, index) => {
+    const u = (index + 0.5) / sleeperCount;
+    const position = curve.getPointAt(u).setY(RAIL_HEIGHT / 2);
+    return { position, angle: heading(curve.getTangentAt(u)) };
+  });
+  return { rails: [rail(-1), rail(1)], sleepers };
+}
+
+// Trains run on message and stream tracks; request tracks are quieter.
+const railTones = { request: "flapEdge", message: "dim", stream: "dim" } as const satisfies Record<
   EdgeKind,
-  number
+  keyof Palette
 >;
 
 export function Track({
@@ -209,27 +268,34 @@ export function Track({
   kind,
   palette,
 }: {
-  curve: CurvePath<Vector3>;
+  curve: Curve<Vector3>;
   kind: EdgeKind;
   palette: Palette;
 }) {
-  // Enough segments that a tube keeps its corners square.
-  const segments = Math.ceil(curve.getLength() * 12);
+  const { rails, sleepers } = useMemo(() => railsAndSleepers(curve), [curve]);
 
   return (
-    <mesh>
-      <tubeGeometry args={[curve, segments, trackRadius[kind], 6, false]} />
-      <meshLambertMaterial color={palette.dim} />
-    </mesh>
+    <>
+      {rails.map((rail, index) => (
+        <Line key={index} points={rail} color={palette[railTones[kind]]} lineWidth={1.5} />
+      ))}
+      <Instances limit={sleepers.length} frames={1}>
+        <boxGeometry args={[0.08, 0.04, GAUGE + 0.14]} />
+        <meshLambertMaterial color={palette.flapEdge} />
+        {sleepers.map(({ position, angle }, index) => (
+          <Instance key={index} position={position} rotation={[0, angle, 0]} />
+        ))}
+      </Instances>
+    </>
   );
 }
 
 // Trains leave one building's wall and stop at the next one's instead of running through their middles.
-function alongTrack(curve: CurvePath<Vector3>, progress: number, carsBehind: number): number {
+export function alongTrack(curve: Curve<Vector3>, progress: number, carsBehind: number): number {
   const length = curve.getLength();
-  const start = NODE_HALF_WIDTH / length;
+  const start = NODE_WIDTH / 2 / length;
   const end = 1 - start;
-  return MathUtils.clamp(start + (end - start) * progress - (carsBehind * CAR_GAP) / length, 0, 1);
+  return Math.max(0, start + (end - start) * progress - (carsBehind * CAR_GAP) / length);
 }
 
 function Car({
@@ -238,7 +304,7 @@ function Car({
   carsBehind,
   palette,
 }: {
-  curve: CurvePath<Vector3>;
+  curve: Curve<Vector3>;
   progress: () => number;
   carsBehind: number;
   palette: Palette;
@@ -249,22 +315,21 @@ function Car({
     const car = ref.current;
     if (!car) return;
     const t = alongTrack(curve, progress(), carsBehind);
-    const tangent = curve.getTangentAt(t);
     car.position.copy(curve.getPointAt(t));
-    car.rotation.y = Math.atan2(-tangent.z, tangent.x);
+    car.rotation.y = heading(curve.getTangentAt(t));
   });
 
   return (
     <group ref={ref}>
       <Body
-        size={[CAR_LENGTH, 0.24, 0.28]}
+        size={[CAR_LENGTH, 0.3, 0.34]}
         position={[0, 0.2, 0]}
         color={palette.ink}
         edge={palette.board}
       />
       {carsBehind === 0 && (
         <Body
-          size={[0.05, 0.1, 0.22]}
+          size={[0.05, 0.12, 0.24]}
           position={[CAR_LENGTH / 2 + 0.02, 0.22, 0]}
           color={palette.amber}
         />
@@ -281,7 +346,7 @@ export function Train({
   progress,
   palette,
 }: {
-  curve: CurvePath<Vector3>;
+  curve: Curve<Vector3>;
   kind: keyof typeof carsPerTrain;
   progress: () => number;
   palette: Palette;

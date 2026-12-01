@@ -1,17 +1,23 @@
 import { Bounds, OrbitControls } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 import { useMotionValueEvent, useReducedMotion, type MotionValue } from "motion/react";
-import { useMemo, useState } from "react";
-import { Vector3 } from "three";
+import { useLayoutEffect, useMemo, useState } from "react";
 import type { Architecture } from "@/content/schema";
-import { ArchitectureCaption } from "./architecture-drawing";
+import { site } from "@/content/site";
+import { ArchitectureCaption, drawingBounds } from "./architecture-drawing";
 import { layoutArchitecture, type ArchitectureLayout } from "./layout-architecture";
 import { NodeModel, Track, Train, trackCurve, usePalette } from "./scene-parts";
 
-const POLAR = 0.85;
-const AZIMUTH = 0;
+const POLAR = 1.05;
+// A tall canvas looks down more steeply, so what is stacked down the screen keeps room for its labels.
+const STEEP_POLAR = 0.65;
+// A wide canvas shows the yard turned a little, so buildings show their sides and rows their depth.
+const YARD_TURN = -0.45;
 const ORBIT_REACH = Math.PI / 4;
-const CAMERA_DISTANCE = 60;
+const CAMERA_DISTANCE = 80;
+// The drawing's layout is spaced for flat boxes; buildings seen from an angle need wider rows.
+const COLUMN_SPREAD = 1.5;
+const ROW_SPREAD = 1.8;
 // Trains stop halfway along their tracks when motion is reduced.
 const RESTING_PROGRESS = 0.5;
 // Bounds eases the camera into frame over this many seconds; framing should snap, not animate.
@@ -21,6 +27,16 @@ type EdgeKind = ArchitectureLayout["edges"][number]["kind"];
 
 const isTrainKind = (kind: EdgeKind): kind is "message" | "stream" =>
   kind === "message" || kind === "stream";
+
+function spread({ nodes, edges }: ArchitectureLayout): ArchitectureLayout {
+  return {
+    nodes: nodes.map((node) => ({ ...node, x: node.x * COLUMN_SPREAD, z: node.z * ROW_SPREAD })),
+    edges: edges.map((edge) => ({
+      ...edge,
+      points: edge.points.map(([x, y, z]) => [x * COLUMN_SPREAD, y, z * ROW_SPREAD]),
+    })),
+  };
+}
 
 type YardProps = {
   layout: ArchitectureLayout;
@@ -32,8 +48,8 @@ function Yard({ layout, progress, labels }: YardProps) {
   const palette = usePalette();
   const reduceMotion = useReducedMotion();
   const invalidate = useThree((state) => state.invalidate);
-  // A tall canvas turns the yard so its columns run down the screen.
-  const portrait = useThree((state) => state.size.width < state.size.height);
+  const tallCanvas = useThree((state) => state.size.width < state.size.height);
+  const camera = useThree((state) => state.camera);
   const tracks = useMemo(
     () => layout.edges.map((edge) => ({ edge, curve: trackCurve(edge.points) })),
     [layout],
@@ -45,14 +61,23 @@ function Yard({ layout, progress, labels }: YardProps) {
     0,
     -(Math.min(...zs) + Math.max(...zs)) / 2,
   ];
+  const wideYard = Math.max(...xs) - Math.min(...xs) > Math.max(...zs) - Math.min(...zs);
+  // A wide yard in a tall canvas swaps its axes: columns run down the screen, rows still left to right.
+  const swapAxes = tallCanvas && wideYard;
+  const turn = swapAxes ? -Math.PI / 2 : tallCanvas ? 0 : YARD_TURN;
   const trainProgress = () => (reduceMotion ? RESTING_PROGRESS : progress.get());
+
+  // Runs before Bounds frames the yard, which keeps the camera's direction.
+  useLayoutEffect(() => {
+    camera.position.setFromSphericalCoords(CAMERA_DISTANCE, tallCanvas ? STEEP_POLAR : POLAR, 0);
+  }, [camera, tallCanvas]);
 
   useMotionValueEvent(progress, "change", () => {
     if (!reduceMotion) invalidate();
   });
 
   return (
-    <group rotation={[0, portrait ? -Math.PI / 2 : 0, 0]}>
+    <group rotation={[0, turn, 0]} scale={[1, 1, swapAxes ? -1 : 1]}>
       <group position={center}>
         {tracks.map(({ edge, curve }) => (
           <Track
@@ -82,49 +107,53 @@ function Yard({ layout, progress, labels }: YardProps) {
   );
 }
 
-type Props = { architecture: Architecture; progress: MotionValue<number> };
+type Props = { architecture: Architecture; title: string; progress: MotionValue<number> };
 
-export function ArchitectureScene({ architecture, progress }: Props) {
+export function ArchitectureScene({ architecture, title, progress }: Props) {
   const layout = layoutArchitecture(architecture);
   const reduceMotion = useReducedMotion();
-  // Labels mount straight into the frame: drei re-creates them when the canvas connects its events, which can leave one empty.
-  const [frame, setFrame] = useState<HTMLDivElement | null>(null);
-  const camera = new Vector3().setFromSphericalCoords(CAMERA_DISTANCE, POLAR, AZIMUTH);
+  // Labels mount straight into their own layer: drei re-creates them when the canvas connects its events, which can leave one empty.
+  const [labels, setLabels] = useState<HTMLDivElement | null>(null);
 
   return (
     <figure className="flex flex-col gap-5">
+      {/* As tall as the drawing it replaces, so the swap does not move the page. */}
       <div
-        ref={setFrame}
         data-testid="architecture-scene"
-        className="relative isolate h-[30rem] overflow-hidden rounded-md border-2 border-flap-edge bg-board md:h-[32rem]"
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a canvas and its label layer cannot live in an img element
+        role="img"
+        aria-label={`${site.labels.architectureScene}: ${title}`}
+        style={{ height: drawingBounds(layout).height }}
+        className="relative isolate box-content overflow-hidden rounded-md border-2 border-flap-edge bg-board"
       >
         {/* Orbit controls claim every touch; vertical swipes stay with the page so it still scrolls. */}
-        {frame && (
+        {labels && (
           <Canvas
             orthographic
             flat
             frameloop="demand"
             dpr={[1, 2]}
-            camera={{ position: camera, zoom: 40, near: 0.1, far: 500 }}
+            camera={{ zoom: 40, near: 0.1, far: 500 }}
             className="touch-pan-y!"
           >
             <ambientLight intensity={1.4} />
             <directionalLight position={[-6, 10, 8]} intensity={1.6} />
-            <Bounds fit clip observe margin={1.1} maxDuration={SNAP}>
-              <Yard layout={layout} progress={progress} labels={frame} />
+            <Bounds fit clip observe margin={1.15} maxDuration={SNAP}>
+              <Yard layout={spread(layout)} progress={progress} labels={labels} />
             </Bounds>
             <OrbitControls
               makeDefault
               enableZoom={false}
               enablePan={false}
               enableDamping={!reduceMotion}
-              minPolarAngle={0.35}
-              maxPolarAngle={1.1}
-              minAzimuthAngle={AZIMUTH - ORBIT_REACH}
-              maxAzimuthAngle={AZIMUTH + ORBIT_REACH}
+              minPolarAngle={0.5}
+              maxPolarAngle={1.25}
+              minAzimuthAngle={-ORBIT_REACH}
+              maxAzimuthAngle={ORBIT_REACH}
             />
           </Canvas>
         )}
+        <div ref={setLabels} aria-hidden="true" className="pointer-events-none absolute inset-0" />
       </div>
       <ArchitectureCaption layout={layout} />
     </figure>

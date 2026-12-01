@@ -1,5 +1,5 @@
 import { lazy, Suspense, useId, useRef, type ReactNode } from "react";
-import { useScroll } from "motion/react";
+import { useInView, useScroll } from "motion/react";
 import { Link } from "@tanstack/react-router";
 import { Sign } from "@/components/ui/sign";
 import { StackTags } from "@/components/ui/stack-tags";
@@ -31,18 +31,24 @@ function PlatformSection({ label, children }: { label: LabelKey; children: React
   );
 }
 
-// The drawing is prerendered and stays as the fallback; the scene replaces it only on a client with WebGL.
+// The drawing is prerendered and stays as the fallback; the scene loads only on a client with WebGL,
+// once the section comes within half a screen of view.
 function ArchitectureView({ study }: { study: CaseStudy }) {
   const ref = useRef<HTMLDivElement>(null);
+  const nearby = useInView(ref, { once: true, margin: "50% 0px" });
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const webGL = useWebGL();
+  const webGL = useWebGL(nearby);
   const drawing = <ArchitectureDrawing architecture={study.architecture} title={study.title} />;
 
   return (
     <div ref={ref}>
       {webGL ? (
         <Suspense fallback={drawing}>
-          <ArchitectureScene architecture={study.architecture} progress={scrollYProgress} />
+          <ArchitectureScene
+            architecture={study.architecture}
+            title={study.title}
+            progress={scrollYProgress}
+          />
         </Suspense>
       ) : (
         drawing

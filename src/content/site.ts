@@ -37,6 +37,7 @@ export const site = siteSchema.parse({
     whatItDoes: "What it does",
     architecture: "Architecture",
     architectureDrawing: "Architecture drawing",
+    architectureScene: "Architecture model",
     decisions: "Decisions",
     share: "My part",
     stack: "Stack",

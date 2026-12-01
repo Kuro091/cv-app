@@ -35,6 +35,7 @@ const labelKeySchema = z.enum([
   "whatItDoes",
   "architecture",
   "architectureDrawing",
+  "architectureScene",
   "decisions",
   "share",
   "stack",

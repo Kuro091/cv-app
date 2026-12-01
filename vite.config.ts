@@ -24,7 +24,8 @@ export default defineConfig({
         enabled: true,
         crawlLinks: true,
         // Linked files such as the résumé PDF ship as they are; the crawler would rewrite them as text.
-        filter: ({ path }) => !/\.\w+$/.test(path),
+        // A link to a section of a page would render that page a second time over its own file.
+        filter: ({ path }) => !/\.\w+$/.test(path) && !path.includes("#"),
       },
     }),
     react(),

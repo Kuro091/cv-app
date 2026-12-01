@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vite-plus/test";
+import { caseStudies } from "@/content/case-studies";
+import { layoutArchitecture, placedNode } from "../layout-architecture";
+
+describe.each(caseStudies)("layoutArchitecture for $slug", ({ architecture }) => {
+  const layout = layoutArchitecture(architecture);
+  const placed = (id: string) => placedNode(layout.nodes, id);
+
+  it("returns the same layout for the same input", () => {
+    expect(layoutArchitecture(structuredClone(architecture))).toEqual(layout);
+  });
+
+  it("places every node once, on its own spot at track level", () => {
+    expect(layout.nodes.map((node) => node.id)).toEqual(architecture.nodes.map((node) => node.id));
+    const spots = new Set(layout.nodes.map((node) => `${node.x},${node.z}`));
+    expect(spots.size).toBe(layout.nodes.length);
+    for (const node of layout.nodes) expect(node.y).toBe(0);
+  });
+
+  it("puts every client left of each service it requests", () => {
+    const requests = architecture.edges.filter(
+      (edge) => placed(edge.from).kind === "client" && placed(edge.to).kind === "service",
+    );
+    for (const edge of requests) {
+      expect(placed(edge.from).x).toBeLessThan(placed(edge.to).x);
+    }
+  });
+
+  it("puts externals right of every other node", () => {
+    const externals = layout.nodes.filter((node) => node.kind === "external");
+    const others = layout.nodes.filter((node) => node.kind !== "external");
+    for (const external of externals) {
+      for (const other of others) expect(external.x).toBeGreaterThan(other.x);
+    }
+  });
+
+  it("puts queues and stores below a service they are joined to", () => {
+    const belowKinds = new Set(["queue", "store"]);
+    for (const node of layout.nodes.filter((candidate) => belowKinds.has(candidate.kind))) {
+      const services = architecture.edges
+        .filter((edge) => edge.from === node.id || edge.to === node.id)
+        .flatMap((edge) => [edge.from, edge.to])
+        .filter((id) => id !== node.id)
+        .map(placed)
+        .filter((neighbour) => neighbour.kind === "service");
+      expect(services.some((service) => service.x === node.x && service.z < node.z)).toBe(true);
+    }
+  });
+
+  it("routes every edge from its first node's side to its second along straight track pieces", () => {
+    for (const edge of layout.edges) {
+      const from = placed(edge.from);
+      const to = placed(edge.to);
+      const start = edge.points[0];
+      const end = edge.points[edge.points.length - 1];
+      expect(start[0]).toBe(from.x);
+      expect(Math.abs(start[2] - from.z)).toBeLessThan(0.5);
+      expect(end[0]).toBe(to.x);
+      expect(Math.abs(end[2] - to.z)).toBeLessThan(0.5);
+      for (const [index, point] of edge.points.slice(1).entries()) {
+        const previous = edge.points[index];
+        expect(point[1]).toBe(0);
+        expect(point[0] === previous[0] || point[2] === previous[2]).toBe(true);
+      }
+    }
+  });
+});

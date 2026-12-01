@@ -32,6 +32,22 @@ const labelKeySchema = z.enum([
   "certifications",
   "education",
   "languages",
+  "whatItDoes",
+  "architecture",
+  "architectureDrawing",
+  "decisions",
+  "share",
+  "stack",
+  "backToDepartures",
+  "nodeClient",
+  "nodeService",
+  "nodeQueue",
+  "nodeStore",
+  "nodeExternal",
+  "edgeRequest",
+  "edgeMessage",
+  "edgeStream",
+  "notFound",
 ]);
 
 export type LabelKey = z.infer<typeof labelKeySchema>;
@@ -96,6 +112,8 @@ const architectureSchema = z
       nodes.every((node) => edges.some((edge) => edge.from === node.id || edge.to === node.id)),
     "Every node is on an edge",
   );
+
+export type Architecture = z.infer<typeof architectureSchema>;
 
 export const caseStudySchema = z.object({
   slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),

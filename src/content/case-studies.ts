@@ -37,7 +37,7 @@ export const caseStudies = z.array(caseStudySchema).parse([
       },
       {
         title: "The map is a web component",
-        why: "The live map ships as one package, built both as a React library and as a custom element with its own shadow root. The tablet and the planners' web pages show the same map instead of two.",
+        why: "The live map ships as one package, built both as a React library and as a custom element with its own shadow root. The driver tablet, the construction office console and the customer self-service site all embed the same map.",
       },
       {
         title: "Positions travel on their own socket",
@@ -271,16 +271,18 @@ export const caseStudies = z.array(caseStudySchema).parse([
     title: "Faceless Studio",
     domain: "Video production",
     summary:
-      "An internal studio that produces narrated, cut-out animated story videos through an agent-driven pipeline, with approval gates where a person signs off. Durable workflows carry each video from script to voice to a lip-synced render.",
+      "An internal studio that produces narrated, cut-out animated story videos through a pipeline of text, image and voice models, with approval gates where a person signs off. Durable workflows carry each video from script to voice to a lip-synced render.",
     period: { start: "2026-11", end: null },
     status: "live",
     share: "Designed and built all of it.",
     stack: [
-      "Claude Agent SDK",
+      "OpenRouter",
+      "Vercel AI SDK",
       "Hatchet",
       "ElevenLabs",
       "Remotion",
-      "pgvector",
+      "Drizzle",
+      "PostgreSQL",
       "oRPC",
       "NestJS",
       "TanStack Router",

@@ -72,13 +72,13 @@ Found in the owner's repositories under `~/code`; commit shares counted across h
 2. **Construction office console** (same company; Nov 2026, about 99%). A TanStack Router/Query/Form/Table app embedded as a shadow-DOM web component inside a ten-year-old PHP ERP; types generated from OpenAPI; edit conflicts resolved with a "keep theirs / use mine" flow.
 3. **AI helpdesk and back-office automation** (same company and one other client; Apr – Nov 2026, all his). n8n workflows with a LangChain agent on Azure OpenAI and structured output: triage of ERP helpdesk tickets and chat messages into a task tracker; HR and invoicing syncs between business systems.
 4. **Sales app for medical-device sales representatives** (global medical-device company; Aug 2023 – Jun 2024, about 44%). React Native with Azure AD sign-in, push and over-the-air updates; NestJS GraphQL backend with Prisma and Kysely on PostgreSQL; Kubernetes on AWS; k6 load tests.
-5. **Faceless Studio** (own product, nameable; Nov 2026, all his). Agent-driven video pipeline: Claude Agent SDK, Hatchet durable workflows with approval gates, ElevenLabs voice, Remotion lip-sync rendering, pgvector, contract-first oRPC API, TanStack front end.
+5. **Faceless Studio** (own product, nameable; Nov 2026, all his). Video pipeline of text, image and voice models: OpenRouter through the Vercel AI SDK, Hatchet durable workflows with approval gates, ElevenLabs voice, Remotion lip-sync rendering, Drizzle on PostgreSQL, contract-first oRPC API, TanStack front end.
 
 Small tiles: cva-preview (published VS Code extension), claude-sounds (Tauri 2 / Rust menu-bar app), a GPS-video web component.
 
 Context he works inside, shown as contribution rather than ownership: the company's microservices (NestJS core API with CQRS, gRPC telematics hub, OIDC auth with WebAuthn and Estonian eID, state waste-registry integration) on Azure Kubernetes with Argo CD.
 
-Skills seen in the repositories and missing from the PDF: TypeScript, PHP, Python (ERP modules), Rust (Tauri); PWA offline sync, Web Components, gRPC, CQRS, OpenAPI, oRPC, WebAuthn, Drizzle, TypeORM, pgvector, Hatchet; Claude Agent SDK, Vercel AI SDK; Azure (AKS, Blob, Monitor, Entra), Argo CD, Helm, Traefik, Cloudflare; Playwright, Vitest, k6. Vue, Datadog and Supabase appear in no local repository; they come from older roles.
+Skills seen in the repositories and missing from the PDF: TypeScript, PHP, Python (ERP modules), Rust (Tauri); PWA offline sync, Web Components, gRPC, CQRS, OpenAPI, oRPC, WebAuthn, Drizzle, TypeORM, Hatchet; OpenRouter, Vercel AI SDK; Azure (AKS, Blob, Monitor, Entra), Argo CD, Helm, Traefik, Cloudflare; Playwright, Vitest, k6. Vue, Datadog and Supabase appear in no local repository; they come from older roles.
 
 Never on the site: anything from `~/code/_loose-from-WORKING` or the agency root folder (they hold secrets).
 

@@ -80,47 +80,22 @@ describe("content", () => {
   });
 });
 
-describe("case-study decisions and architecture", () => {
-  it.each(caseStudies)("$slug explains three to five decisions", ({ decisions }) => {
-    expect(decisions.length).toBeGreaterThanOrEqual(3);
-    expect(decisions.length).toBeLessThanOrEqual(5);
+describe("case-study architecture schema", () => {
+  const [study] = caseStudies;
+  const { nodes, edges } = study.architecture;
+
+  function issuesOf(architecture: unknown) {
+    const result = caseStudySchema.safeParse({ ...study, architecture });
+    return result.error?.issues.map((issue) => issue.message);
+  }
+
+  it("refuses an edge to a missing node", () => {
+    const dangling = [...edges, { from: nodes[0].id, to: "missing", kind: "request" }];
+    expect(issuesOf({ nodes, edges: dangling })).toEqual(["Every edge joins two existing nodes"]);
   });
 
-  it.each(caseStudies)("$slug draws six to fourteen uniquely named nodes", ({ architecture }) => {
-    const ids = architecture.nodes.map((node) => node.id);
-    expect(ids.length).toBeGreaterThanOrEqual(6);
-    expect(ids.length).toBeLessThanOrEqual(14);
-    expect(new Set(ids).size).toBe(ids.length);
-  });
-
-  it.each(caseStudies)(
-    "$slug joins only existing nodes and leaves none alone",
-    ({ architecture }) => {
-      const ids = architecture.nodes.map((node) => node.id);
-      const ends = architecture.edges.flatMap((edge) => [edge.from, edge.to]);
-      expect(ends.filter((end) => !ids.includes(end))).toEqual([]);
-      expect(ids.filter((id) => !ends.includes(id))).toEqual([]);
-    },
-  );
-
-  it("the schema refuses an edge to a missing node and a node on no edge", () => {
-    const [study] = caseStudies;
-    const { nodes, edges } = study.architecture;
-    const dangling = {
-      ...study,
-      architecture: {
-        nodes,
-        edges: [...edges, { from: nodes[0].id, to: "missing", kind: "request" }],
-      },
-    };
-    const lonely = {
-      ...study,
-      architecture: {
-        nodes: [...nodes, { id: "lonely", kind: "store", label: "Lonely store" }],
-        edges,
-      },
-    };
-    expect(caseStudySchema.safeParse(dangling).success).toBe(false);
-    expect(caseStudySchema.safeParse(lonely).success).toBe(false);
+  it("refuses a node on no edge", () => {
+    const lonely = [...nodes, { id: "lonely", kind: "store", label: "Lonely store" }];
+    expect(issuesOf({ nodes: lonely, edges })).toEqual(["Every node is on an edge"]);
   });
 });

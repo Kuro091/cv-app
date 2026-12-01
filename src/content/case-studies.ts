@@ -228,8 +228,8 @@ export const caseStudies = z.array(caseStudySchema).parse([
         why: "Leaderboards and sales summaries are grouped, filtered SQL that an ORM writes poorly, so they are built with Kysely on types generated from the same schema. They stay readable as SQL and still type-checked.",
       },
       {
-        title: "Two ways to sign in, one guard",
-        why: "The API accepts either a company sign-in token or its own token through one guard. Representatives use their company account, and accounts outside the company directory can still sign in with a password.",
+        title: "The admin panel is generated from the models",
+        why: "Operations staff manage every table through AdminJS on the same Prisma models the API uses, so the admin screens follow the schema instead of being built by hand.",
       },
       {
         title: "The API keeps nothing on its own disk",
@@ -251,7 +251,7 @@ export const caseStudies = z.array(caseStudySchema).parse([
         { id: "company-directory", kind: "external", label: "Company directory and calendar API" },
         { id: "sales-database", kind: "store", label: "Sales database" },
         { id: "photo-storage", kind: "store", label: "Case photo storage" },
-        { id: "admin-panel", kind: "service", label: "Admin and import panel" },
+        { id: "admin-panel", kind: "service", label: "Admin panel" },
       ],
       edges: [
         { from: "sales-app", to: "identity-provider", kind: "request" },

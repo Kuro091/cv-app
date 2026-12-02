@@ -6,7 +6,7 @@ import { sideProjects } from "@/content/side-projects";
 import { site } from "@/content/site";
 
 function span(start: string, end: string | null): string {
-  return `${start} to ${end ?? "present"}`;
+  return `${start} to ${end ?? site.labels.present}`;
 }
 
 function profileSection(): string[] {

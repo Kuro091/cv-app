@@ -9,7 +9,8 @@ export const Route = createFileRoute("/api/chat")({
       POST: async ({ request }) => {
         const body = chatRequest.safeParse(await request.json().catch(() => null));
         const visitorAddress = request.headers.get("cf-connecting-ip");
-        if (!body.success || visitorAddress === null) {
+        const unreadable = !body.success || visitorAddress === null;
+        if (unreadable) {
           return Response.json({ error: "invalid" }, { status: 400 });
         }
 

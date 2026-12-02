@@ -7,6 +7,7 @@
     "build": "vp build",
     "preview": "vp preview",
     "check": "vp check",
+    "worker-types": "wrangler types",
     "test": "vp test",
     "e2e": "playwright test",
     "fallow": "fallow dead-code && fallow architecture && fallow dupes --fail-on-issues && fallow health --max-cyclomatic 15 --max-cognitive 15",

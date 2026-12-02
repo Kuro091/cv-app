@@ -1,7 +1,16 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { caseStudies } from "@/content/case-studies";
 import { site } from "@/content/site";
 import { employerNames } from "@/testing/employer-names";
@@ -80,7 +89,18 @@ async function answerText(): Promise<string> {
   return new Response(await ask()).text();
 }
 
+function loggedFailures(): string {
+  return JSON.stringify(vi.mocked(console.error).mock.calls);
+}
+
 describe("answer", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("streams the reply text in order", async () => {
     server.use(
       http.post(MESSAGES_URL, () =>
@@ -140,6 +160,7 @@ describe("answer", () => {
     );
 
     expect(await answerText()).toBe(`Minh builds \n\n${site.labels.deskUnavailable}`);
+    expect(loggedFailures()).toContain("overloaded_error");
   });
 
   it.each([
@@ -161,14 +182,17 @@ describe("answer", () => {
       eventStream([{ type: "error", error: { type: "overloaded_error", message: "Overloaded" } }]),
     ],
     ["a network failure", 502, "unavailable", HttpResponse.error()],
-  ])("answers %s before any text with a %i status", async (_, status, error, response) => {
-    server.use(http.post(MESSAGES_URL, () => response));
+  ])("answers %s before any text with a %i status", async (_, status, error, apiResponse) => {
+    server.use(http.post(MESSAGES_URL, () => apiResponse));
 
     const failure: unknown = await ask().catch((caught: unknown) => caught);
-    const reply = failureResponse(failure);
+    const response = failureResponse(failure);
 
-    expect(reply.status).toBe(status);
-    expect(await reply.json()).toEqual({ error });
+    expect(response.status).toBe(status);
+    expect(await response.json()).toEqual({ error });
+    expect(loggedFailures()).toContain("Information desk failed before the reply");
+    expect(loggedFailures()).not.toContain(question[0].content);
+    expect(loggedFailures()).not.toContain("test-key");
   });
 });
 

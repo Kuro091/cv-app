@@ -21,6 +21,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run worker-types --check
       - run: pnpm exec vp check
       - run: pnpm exec vp test run
       - run: pnpm run fallow

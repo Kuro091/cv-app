@@ -18,7 +18,7 @@ export const site = siteSchema.parse({
     endOfTheLine: "End of the line",
     askPlaceholder: "Ask about my work",
     deskClosed: "The information desk is closed right now. Please email me instead.",
-    deskDeclined: "The information desk cannot help with that question. Please email me instead.",
+    deskDeclined: "The information desk cannot help with that question. Please email Minh instead.",
     deskUnavailable: "The information desk was cut off. Please try again in a moment.",
     sectionMenu: "Sections",
     now: "Now",

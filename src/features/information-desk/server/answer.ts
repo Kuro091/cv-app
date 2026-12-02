@@ -62,8 +62,9 @@ export async function answer({
       try {
         const message = await stream.finalMessage();
         if (message.stop_reason === "refusal") endWith(site.labels.deskDeclined);
-      } catch {
+      } catch (error) {
         if (stream.aborted) return;
+        logFailure("during the reply", error);
         endWith(site.labels.deskUnavailable);
       }
       controller.close();
@@ -82,7 +83,22 @@ const CLOSED_ERRORS = [
   Anthropic.PermissionDeniedError,
 ];
 
+// Status and error type only: visitors' messages, the key and headers never reach the logs.
+function logFailure(stage: string, error: unknown): void {
+  const cause =
+    error instanceof Anthropic.APIError
+      ? {
+          status: error.status,
+          type: error.type,
+          code: error.errorCode,
+          requestId: error.requestID,
+        }
+      : { kind: error instanceof Error ? error.name : typeof error };
+  console.error(`Information desk failed ${stage}`, cause);
+}
+
 export function failureResponse(error: unknown): Response {
+  logFailure("before the reply", error);
   if (CLOSED_ERRORS.some((closed) => error instanceof closed)) {
     return Response.json({ error: "closed" }, { status: 503 });
   }

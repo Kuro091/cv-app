@@ -85,6 +85,7 @@ test.describe("at 390 by 844", () => {
     const corgi = await page
       .getByRole("button", { name: "Station-master corgi menu" })
       .boundingBox();
+    if (!corgi) throw new Error("Expected the corgi in the window");
     const texts = await page
       .getByRole("link", { name: /Now boarding/i })
       .locator("span")
@@ -98,12 +99,11 @@ test.describe("at 390 by 844", () => {
       );
     for (const text of texts) {
       const covered =
-        corgi &&
         text.left < corgi.x + corgi.width &&
         corgi.x < text.right &&
         text.top < corgi.y + corgi.height &&
         corgi.y < text.bottom;
-      expect(covered).toBeFalsy();
+      expect(covered).toBe(false);
     }
   });
 });

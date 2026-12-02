@@ -6,7 +6,7 @@ import { claudeSounds, videoPlayer } from "@/content/interface-samples";
 import { sideProjects } from "@/content/side-projects";
 import { roles } from "@/content/experience";
 import { profile } from "@/content/profile";
-import { site } from "@/content/site";
+import { emailLink, site } from "@/content/site";
 import { homeSections } from "@/features/navigation/sections";
 import {
   scrollEverythingIntoView,
@@ -24,7 +24,7 @@ test("names him, gives his role and states how he builds", async () => {
   await renderInRouter(<HomePage />);
 
   expect(screen.getByRole("heading", { level: 1, name: profile.name })).toBeInTheDocument();
-  expect(screen.getByText(site.labels.role)).toBeInTheDocument();
+  expect(screen.getByText(profile.role)).toBeInTheDocument();
   expect(screen.getByText(profile.statement.join(" "))).toBeInTheDocument();
 });
 
@@ -33,7 +33,7 @@ test("offers an email and the résumé download", async () => {
 
   expect(screen.getAllByRole("link", { name: site.labels.emailMe })[0]).toHaveAttribute(
     "href",
-    site.emailUrl,
+    emailLink,
   );
   const resume = screen.getByRole("link", { name: site.labels.downloadResume });
   expect(resume).toHaveAttribute("href", "/resume.pdf");
@@ -194,7 +194,8 @@ test("each departure carries a small preview of its recreated interface and its 
     const preview = link.querySelector("[data-preview]");
     expect(preview).toHaveAttribute("aria-hidden", "true");
     expect(preview).toHaveAttribute("inert");
-    expect(preview?.querySelector("figcaption")).toHaveTextContent(site.labels.recreatedNote);
+    expect(preview?.querySelector("figure")).not.toBeNull();
+    expect(preview).toHaveTextContent(site.labels.recreatedNote);
     expect(link).toHaveAccessibleName(expect.stringContaining(caseStudies[index].title));
     expect(link).not.toHaveAccessibleName(expect.stringContaining(site.labels.recreatedNote));
   }
@@ -207,7 +208,7 @@ test("contact closes the board: availability, an email link, the end of the line
   expect(contact.getByText(profile.availability)).toBeInTheDocument();
   expect(contact.getByRole("link", { name: new RegExp(site.labels.emailMe) })).toHaveAttribute(
     "href",
-    site.emailUrl,
+    emailLink,
   );
   expect(
     contact.getByRole("heading", { level: 3, name: site.labels.endOfTheLine }),

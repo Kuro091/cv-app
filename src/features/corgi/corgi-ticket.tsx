@@ -22,7 +22,7 @@ import {
 } from "motion/react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import type { LabelKey } from "@/content/schema";
-import { site } from "@/content/site";
+import { emailLink, site } from "@/content/site";
 import { homeSections } from "@/features/navigation/sections";
 import { cn } from "@/lib/cn";
 import { MOUTH, TICKET_TUCK, TICKET_WIDTH, paperRoom } from "./corgi-yard";
@@ -39,7 +39,7 @@ const destinations: Destination[] = [
   { label: "departures", icon: IconTrain, section: departures.id },
   { label: "experience", icon: IconHistory, section: experience.id },
   { label: "resume", icon: IconFileText, page: "/resume" },
-  { label: "emailMe", icon: IconMail, href: site.emailUrl },
+  { label: "emailMe", icon: IconMail, href: emailLink },
   { label: "informationDesk", icon: IconInfoCircle, section: contact.id },
 ];
 

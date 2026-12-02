@@ -7,7 +7,6 @@ const year = z.int().positive();
 const labelKeySchema = z.enum([
   "start",
   "emailMe",
-  "role",
   "downloadResume",
   "informationDesk",
   "nowBoarding",
@@ -71,13 +70,13 @@ export const siteSchema = z.object({
   email: z.email(),
   linkedin: z.url(),
   github: z.url(),
-  emailUrl: z.url(),
   labels: z.record(labelKeySchema, text),
 });
 
 export const profileSchema = z.object({
   name: text,
   headline: text,
+  role: text,
   statement: z.array(text).min(1),
   portrait: text,
   location: text,

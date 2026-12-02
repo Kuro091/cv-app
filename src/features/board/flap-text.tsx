@@ -158,14 +158,20 @@ function FlippingTile({ char, size, clock }: FlippingTileProps) {
   const landing = useRef<HTMLSpanElement>(null);
 
   useMotionValueEvent(clock, "change", (at) => {
+    const isSettled = shownStep.current === steps;
+    if (isSettled) return;
     const step = Math.min(Math.floor(at), steps);
     const flaps = mountedFlaps({ letter, cover, upper, lower, falling, landing });
+    if (step === steps) {
+      shownStep.current = steps;
+      settle(flaps);
+      return;
+    }
     if (step !== shownStep.current) {
       shownStep.current = step;
-      if (step === steps) settle(flaps);
-      else showStep(flaps, faceAt(char, step), faceAt(char, step + 1));
+      showStep(flaps, faceAt(char, step), faceAt(char, step + 1));
     }
-    if (step < steps) turn(flaps, (at - step) * 2);
+    turn(flaps, (at - step) * 2);
   });
 
   // With scripts on, the letter waits blank for the first step; reduced motion shows it at once.

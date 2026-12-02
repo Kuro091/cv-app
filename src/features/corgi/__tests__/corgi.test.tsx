@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
-import { site } from "@/content/site";
+import { emailLink, site } from "@/content/site";
 import { HomePage } from "@/features/board/home-page";
 import {
   scrollEverythingIntoView,
@@ -48,7 +48,7 @@ const destinations = [
   [site.labels.departures, "/#departures"],
   [site.labels.experience, "/#experience"],
   [site.labels.resume, "/resume"],
-  [site.labels.emailMe, site.emailUrl],
+  [site.labels.emailMe, emailLink],
   [site.labels.informationDesk, "/#contact"],
 ];
 

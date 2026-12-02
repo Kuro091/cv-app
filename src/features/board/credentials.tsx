@@ -41,7 +41,7 @@ const cell = "flex items-center gap-5 border-b border-flap-edge px-3 py-5";
 export function Credentials({ section }: { section: Section }) {
   return (
     <BoardSection section={section} icon={IconCertificate}>
-      <ul className="grid border-t border-flap-edge md:grid-cols-2 md:gap-x-8">
+      <ul className="grid border-t border-flap-edge lg:grid-cols-2 lg:gap-x-8">
         {certifications.map((certification) => (
           <li key={certification.name}>
             {/* The badge sits beside its own name, so it adds nothing for a screen reader. */}

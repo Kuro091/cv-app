@@ -38,7 +38,7 @@ function EventChip({ label, chosen }: { label: string; chosen: boolean }) {
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-px",
+        "flex shrink-0 items-center gap-0.5 rounded-full border px-1 py-px",
         chosen
           ? "border-(--accent) bg-(--accent)/15 text-app-alert"
           : "border-app-line text-app-dim",
@@ -64,8 +64,8 @@ function ClaudeSoundsDrawing() {
           <WindowLights />
           {claudeSounds.appName}
         </p>
-        <div className="flex items-center gap-2 border-b border-app-line px-2.5 py-1.5">
-          <span className="flex shrink-0 items-center gap-1 rounded-full border border-app-line px-2 py-0.5 @max-xs:hidden">
+        <div className="flex items-center gap-1.5 border-b border-app-line px-2.5 py-1.5">
+          <span className="flex shrink-0 items-center gap-1 rounded-full border border-app-line px-1.5 py-0.5 @max-xs:hidden">
             <IconVolume aria-hidden="true" stroke={2} className="size-3.5" />
             {claudeSounds.muteAll}
           </span>
@@ -80,10 +80,10 @@ function ClaudeSoundsDrawing() {
               />
             ))}
           </span>
-          <span className="shrink-0 rounded-full bg-(--accent) px-2 py-0.5 font-semibold">
+          <span className="shrink-0 rounded-full bg-(--accent) px-1.5 py-0.5 font-semibold">
             {claudeSounds.addFromUrl}
           </span>
-          <span className="flex shrink-0 items-center gap-1 rounded-full border border-app-line px-2 py-0.5 @max-sm:hidden">
+          <span className="flex shrink-0 items-center gap-1 rounded-full border border-app-line px-1.5 py-0.5 @max-[21rem]:hidden">
             <IconSettings aria-hidden="true" stroke={2} className="size-3.5" />
             {claudeSounds.settings}
           </span>
@@ -102,19 +102,23 @@ function ClaudeSoundsDrawing() {
             </li>
           ))}
         </ul>
-        <ul className="mx-2.5 min-h-0 flex-1 overflow-hidden">
+        {/* Rows that do not fit whole wrap into a hidden second column. */}
+        <ul className="mx-2.5 flex min-h-0 flex-1 flex-col flex-wrap overflow-hidden">
           {clips.map((clip) => (
-            <li key={clip.name} className="flex items-center gap-2 border-b border-app-line py-1">
+            <li
+              key={clip.name}
+              className="flex w-full items-center gap-1.5 border-b border-app-line py-0.5"
+            >
               <span className="grid size-5 shrink-0 place-items-center rounded-full bg-(--accent)/15">
                 <IconPlayerPlayFilled aria-hidden="true" className="size-2.5 text-(--accent)" />
               </span>
               <span className="line-clamp-2 min-w-0 flex-1 leading-tight">{clip.name}</span>
-              <span className="flex gap-1 @max-xs:hidden">
+              <span className="flex gap-0.5 @max-xs:hidden">
                 {events.map((event) => (
                   <EventChip key={event} label={event} chosen={event === clip.plays} />
                 ))}
               </span>
-              <span className="relative h-1 w-10 shrink-0 rounded-full bg-app-line @max-md:hidden">
+              <span className="relative h-1 w-8 shrink-0 rounded-full bg-app-line @max-[21rem]:hidden">
                 <span className="absolute inset-y-0 left-0 w-1/2 rounded-full bg-(--accent)" />
                 <span className="absolute top-1/2 left-1/2 size-2.5 -translate-1/2 rounded-full border border-app-line bg-app" />
               </span>
@@ -215,7 +219,7 @@ export function SideProjects({ section }: { section: Section }) {
   return (
     <BoardSection section={section} icon={IconFlask}>
       {/* Each card's parts share rows with its neighbours, so headings line up under pictures of any caption. */}
-      <ul className="grid gap-12 md:grid-cols-3 md:gap-x-8 md:gap-y-4">
+      <ul className="grid gap-12 md:grid-cols-2 md:gap-x-8 md:gap-y-4 lg:grid-cols-3">
         {sideProjects.map((project) => (
           <li
             key={project.name}

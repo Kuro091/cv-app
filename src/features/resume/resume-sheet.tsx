@@ -5,7 +5,7 @@ import { certifications, education } from "@/content/credentials";
 import { roles } from "@/content/experience";
 import { profile } from "@/content/profile";
 import { sideProjects } from "@/content/side-projects";
-import { site } from "@/content/site";
+import { emailLink, site } from "@/content/site";
 import { yearSpan } from "@/lib/year-span";
 
 const linkStyle = "underline decoration-dim underline-offset-4 hover:decoration-ink";
@@ -72,7 +72,7 @@ function SheetHeader() {
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-dim">
         <li>{profile.location}</li>
         <li>
-          <a href={`mailto:${site.email}`} className={linkStyle}>
+          <a href={emailLink} className={linkStyle}>
             {site.email}
           </a>
         </li>

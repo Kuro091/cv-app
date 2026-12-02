@@ -44,11 +44,11 @@ export function BoardRow({
   preview,
 }: BoardRowProps) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 border-b border-flap-edge px-3 py-4 md:grid-cols-[10rem_minmax(0,1fr)_minmax(0,20rem)_7.5rem] md:py-5">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 border-b border-flap-edge px-3 py-4 md:py-5 lg:grid-cols-[10rem_minmax(0,1fr)_minmax(0,20rem)_7.5rem]">
       <span className="font-sign text-lg tracking-[0.06em] text-dim tabular-nums uppercase md:text-xl">
         {period}
       </span>
-      <span className="col-span-2 flex flex-col gap-1 md:col-span-1">
+      <span className="col-span-2 flex flex-col gap-1 lg:col-span-1">
         <span
           className={cn(
             "font-sign leading-tight tracking-[0.04em] uppercase",
@@ -60,10 +60,10 @@ export function BoardRow({
         </span>
         <span className="text-sm text-dim">{detail}</span>
       </span>
-      <span className="col-span-2 text-sm text-dim md:col-span-1">
+      <span className="col-span-2 text-sm text-dim lg:col-span-1">
         {stack ? mainStack(stack) : null}
       </span>
-      <span className="col-start-2 row-start-1 origin-center justify-self-end motion-safe:group-hover/row:animate-flap-tick motion-safe:group-focus-visible/row:animate-flap-tick md:col-start-4">
+      <span className="col-start-2 row-start-1 origin-center justify-self-end motion-safe:group-hover/row:animate-flap-tick motion-safe:group-focus-visible/row:animate-flap-tick lg:col-start-4">
         {status}
       </span>
       {preview}
@@ -89,10 +89,14 @@ function InterfacePreview({ study }: { study: CaseStudy }) {
       inert
       className="pointer-events-none invisible absolute right-3 bottom-[calc(100%-0.75rem)] z-20 w-[22rem] overflow-hidden border-2 border-t-4 border-flap-edge border-t-(--line) bg-board opacity-0 shadow-[0_18px_32px_-12px_rgb(0_0_0/0.8)] transition-[opacity,visibility,transform] duration-(--motion-quick) ease-out group-hover/row:visible group-hover/row:opacity-100 group-focus-visible/row:visible group-focus-visible/row:opacity-100 max-md:hidden motion-safe:translate-y-1 motion-safe:group-hover/row:translate-y-0 motion-safe:group-focus-visible/row:translate-y-0"
     >
-      {/* The picture is cut short so the caption below it shows, zoomed back up to a readable line. */}
-      <div className="w-[60rem] [zoom:0.36] [&_[role=img]]:max-h-[36rem] [&_[role=img]]:overflow-hidden [&_figcaption]:px-3 [&_figcaption]:pb-2 [&_figcaption]:[zoom:2.4] [&_figure]:gap-2">
-        <Interface />
+      <div className="max-h-52 overflow-hidden">
+        <div className="w-[60rem] [zoom:0.36] [&_figcaption]:hidden">
+          <Interface />
+        </div>
       </div>
+      <p className="border-t border-flap-edge px-3 py-1.5 text-xs text-dim">
+        {site.labels.recreatedNote}
+      </p>
     </div>
   );
 }

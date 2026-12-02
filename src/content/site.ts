@@ -5,11 +5,9 @@ export const site = siteSchema.parse({
   email: "lcminhhp@gmail.com",
   linkedin: "https://www.linkedin.com/in/lcminhhp",
   github: "https://github.com/Kuro091",
-  emailUrl: "mailto:lcminhhp@gmail.com",
   labels: {
     start: "Start",
     emailMe: "Email me",
-    role: "Senior full-stack engineer, AI automation",
     downloadResume: "Download résumé",
     informationDesk: "Information desk",
     nowBoarding: "Now boarding",
@@ -66,3 +64,5 @@ export const site = siteSchema.parse({
     corgiSpin: "Spins around",
   },
 });
+
+export const emailLink = `mailto:${site.email}`;

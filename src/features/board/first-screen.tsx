@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { StationButton } from "@/components/ui/station-button";
 import { caseStudies } from "@/content/case-studies";
 import { profile } from "@/content/profile";
-import { site } from "@/content/site";
+import { emailLink, site } from "@/content/site";
 import type { Section } from "@/features/navigation/sections";
 import { mainStack } from "./departure-row";
 import { FlapText } from "./flap-text";
@@ -24,7 +24,7 @@ export function FirstScreen({ section }: { section: Section }) {
           <FlapText lines={[profile.name]} columns={13} size="small" tone="ink" animate={false} />
         </h1>
         <p className="col-span-2 row-start-2 text-base text-dim md:col-span-1 md:text-lg">
-          {site.labels.role}
+          {profile.role}
         </p>
         <img
           src={profile.portrait}
@@ -47,7 +47,7 @@ export function FirstScreen({ section }: { section: Section }) {
           />
         </p>
         <div className="mt-2 flex flex-wrap items-end gap-4 short:mt-0">
-          <StationButton variant="primary" href={site.emailUrl}>
+          <StationButton variant="primary" href={emailLink}>
             {site.labels.emailMe}
           </StationButton>
           <StationButton variant="outline" href="/resume.pdf" download>
@@ -59,7 +59,7 @@ export function FirstScreen({ section }: { section: Section }) {
       <Link
         to="/work/$slug"
         params={{ slug: boarding.slug }}
-        className="grid gap-x-8 gap-y-1 border-t-2 border-flap-edge py-5 font-sign text-xl tracking-[0.06em] text-dim uppercase transition-colors duration-(--motion-quick) ease-out hover:text-ink md:grid-cols-[11rem_minmax(0,1fr)_auto] md:items-center md:py-7 md:text-[1.75rem] short:py-4"
+        className="grid gap-x-8 gap-y-1 border-t-2 border-flap-edge py-5 font-sign text-xl tracking-[0.06em] text-dim uppercase transition-colors duration-(--motion-quick) ease-out hover:text-ink lg:grid-cols-[11rem_minmax(0,1fr)_auto] lg:items-center md:py-7 md:text-[1.75rem] short:py-4"
       >
         <span className="text-amber">{site.labels.nowBoarding}</span>
         <span className="text-ink">{boarding.title}</span>

@@ -88,10 +88,7 @@ export function FirstScreen({ section }: { section: Section }) {
         className="absolute top-0 -left-40 -z-10 h-full w-[calc(100%+20rem)]"
       />
 
-      <div
-        data-corgi-avoid="if-room"
-        className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-4 pt-4 md:gap-x-6 md:gap-y-6 md:pt-5"
-      >
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-4 pt-4 md:gap-x-6 md:gap-y-6 md:pt-5">
         <p className="col-span-2 font-sign text-base tracking-[0.14em] text-dim uppercase md:col-span-1 md:text-lg">
           <span className="map-label">{profile.location}</span>
         </p>
@@ -102,10 +99,10 @@ export function FirstScreen({ section }: { section: Section }) {
       </div>
 
       <div className="flex flex-1 flex-col justify-center gap-6 py-4 md:gap-7 md:py-7 short:gap-5 short:py-3">
-        <p data-corgi-avoid="if-room">
+        <p>
           <FlapText text={profile.statement} columns={17} size="large" tone="ink" animate />
         </p>
-        <div data-corgi-avoid="if-room" className="mt-2 flex flex-wrap items-end gap-4 short:mt-0">
+        <div className="mt-2 flex flex-wrap items-end gap-4 short:mt-0">
           <StationButton variant="primary" href={site.bookingUrl}>
             {site.labels.bookCall}
           </StationButton>
@@ -120,13 +117,9 @@ export function FirstScreen({ section }: { section: Section }) {
         params={{ slug: boarding.slug }}
         className="grid gap-x-8 gap-y-1 border-t-2 border-flap-edge bg-board py-5 font-sign text-xl tracking-[0.06em] text-dim uppercase transition-colors duration-(--motion-quick) ease-out hover:text-ink md:grid-cols-[11rem_minmax(0,1fr)_auto] md:items-center md:py-7 md:text-[1.75rem] short:py-4"
       >
-        <span data-corgi-avoid="if-room" className="text-amber">
-          {site.labels.nowBoarding}
-        </span>
-        <span data-corgi-avoid="if-room" className="text-ink">
-          {boarding.title}
-        </span>
-        <span data-corgi-avoid="if-room">{mainStack(boarding.stack)}</span>
+        <span className="text-amber">{site.labels.nowBoarding}</span>
+        <span className="text-ink">{boarding.title}</span>
+        <span>{mainStack(boarding.stack)}</span>
       </Link>
     </section>
   );

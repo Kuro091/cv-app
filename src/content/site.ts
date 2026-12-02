@@ -59,7 +59,7 @@ export const site = siteSchema.parse({
     platform: "Platform",
     recreatedNote: "Recreated illustration with sample data",
     corgiName: "Station-master corgi menu",
-    corgiHint: "Opens a ticket of places to go. Drag it, or use the arrow keys, to move it.",
+    corgiHint: "Opens a ticket of places to go and a trick to ask for.",
     corgiMenu: "Menu",
     corgiTrick: "Do a trick",
     corgiBark: "Woof!",

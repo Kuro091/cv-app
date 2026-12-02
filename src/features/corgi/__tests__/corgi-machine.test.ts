@@ -17,31 +17,24 @@ const modes: CorgiMode[] = [
   "serving",
   "carried",
   "landing",
+  "looking",
   "travelling",
   "fetching",
   "waving",
 ];
-const moving = ["carried", "landing", "travelling"] as const;
-const settled = modes.filter((mode) => !moving.some((other) => other === mode));
-
-const corner = { side: "right", along: 1 } as const;
-const here = { x: 40, y: 60 };
+const away = ["carried", "landing", "looking", "travelling"] as const;
+const settled = modes.filter((mode) => !away.some((other) => other === mode));
 
 function at(mode: CorgiMode): CorgiState {
-  return { ...restingCorgi(corner), mode };
+  return { ...restingCorgi, mode };
 }
 
 function after(state: CorgiState, ...events: CorgiEvent[]) {
   return events.reduce(corgiReducer, state);
 }
 
-test("starts idle, parked at the remembered spot and sitting nowhere", () => {
-  expect(restingCorgi(corner)).toMatchObject({
-    mode: "idle",
-    spot: corner,
-    perch: null,
-    tricks: 0,
-  });
+test("starts idle at home, with no tricks done", () => {
+  expect(restingCorgi).toMatchObject({ mode: "idle", tricks: 0 });
 });
 
 describe("the ticket", () => {
@@ -59,7 +52,7 @@ describe("the ticket", () => {
     });
   });
 
-  test.each(moving)("a press while %s does nothing", (mode) => {
+  test.each(away)("a press while %s does nothing", (mode) => {
     const state = at(mode);
     expect(after(state, { type: "press" })).toBe(state);
   });
@@ -73,43 +66,11 @@ describe("the ticket", () => {
     expect(after(idle, { type: "close" })).toBe(idle);
   });
 
-  test("choosing a place to stay tears the ticket and leaves the corgi where it is", () => {
+  test("choosing a place tears the ticket and leaves the corgi at home", () => {
     expect(after(at("serving"), { type: "tear" })).toMatchObject({
       mode: "idle",
       ticketEnd: "torn",
-      perch: null,
     });
-  });
-
-  test("choosing a section tears the ticket and sends the corgi off to sit there", () => {
-    expect(
-      after(at("serving"), { type: "travel", to: "contact", from: here, byKeyboard: false }),
-    ).toMatchObject({
-      mode: "travelling",
-      ticketEnd: "torn",
-      perch: "contact",
-      from: here,
-    });
-  });
-
-  test("arriving settles it by that section", () => {
-    const arrived = after(
-      at("serving"),
-      { type: "travel", to: "contact", from: here, byKeyboard: false },
-      { type: "arrived" },
-    );
-    expect(arrived).toMatchObject({ mode: "idle", perch: "contact" });
-  });
-
-  test.each(["idle", "napping"] as const)("a stray travel while %s is ignored", (mode) => {
-    const state = at(mode);
-    expect(
-      after(
-        state,
-        { type: "travel", to: "contact", from: here, byKeyboard: false },
-        { type: "tear" },
-      ),
-    ).toBe(state);
   });
 });
 
@@ -122,7 +83,7 @@ describe("tricks", () => {
     expect(after(at("serving"), { type: "trick" }).ticketEnd).toBe("rolled");
   });
 
-  test.each(moving)("no trick while %s", (mode) => {
+  test.each(away)("no trick while %s", (mode) => {
     const state = at(mode);
     expect(after(state, { type: "trick" })).toBe(state);
   });
@@ -139,90 +100,39 @@ describe("carrying", () => {
     expect(after(at(mode), { type: "pickUp" }).mode).toBe("carried");
   });
 
-  test("dropping it on an edge parks it there and lands from where it was let go", () => {
-    const spot = { side: "left", along: 0.25 } as const;
-    const state = after(at("carried"), { type: "drop", to: spot, from: here, byKeyboard: false });
-
-    expect(state).toMatchObject({ mode: "landing", spot, perch: null, from: here });
-    expect(after(state, { type: "landed" }).mode).toBe("idle");
+  test("picking it up while serving rolls the ticket back in", () => {
+    expect(after(at("serving"), { type: "pickUp" }).ticketEnd).toBe("rolled");
   });
 
-  test("dropping it by a section seats it there and keeps its parking spot", () => {
-    const state = after(at("carried"), {
-      type: "drop",
-      to: "departures",
-      from: here,
-      byKeyboard: false,
-    });
+  test("after a drop it lands, looks around, trots home and rests there", () => {
+    const landing = after(at("carried"), { type: "drop", still: false });
+    const looking = after(landing, { type: "landed" });
+    const travelling = after(looking, { type: "lookDone" });
+    const home = after(travelling, { type: "arrived" });
 
-    expect(state).toMatchObject({ mode: "landing", spot: corner, perch: "departures" });
+    expect([landing, looking, travelling, home].map((state) => state.mode)).toEqual([
+      "landing",
+      "looking",
+      "travelling",
+      "idle",
+    ]);
   });
 
-  test("moving it by keyboard while serving puts the ticket away", () => {
-    const spot = { side: "left", along: 0 } as const;
-    expect(
-      after(at("serving"), { type: "drop", to: spot, from: here, byKeyboard: false }),
-    ).toMatchObject({
-      mode: "landing",
-      ticketEnd: "rolled",
-    });
+  test("with reduced motion a drop puts it straight back at home", () => {
+    expect(after(at("carried"), { type: "drop", still: true }).mode).toBe("idle");
   });
 
-  test("a seated corgi whose heading scrolls away comes back to its spot", () => {
-    const seated = { ...at("idle"), perch: "departures" };
-
-    expect(after(seated, { type: "unseat", from: here })).toMatchObject({
-      mode: "landing",
-      perch: null,
-      spot: corner,
-      from: here,
-    });
+  test.each(settled)("a stray drop while %s changes nothing", (mode) => {
+    const state = at(mode);
+    expect(after(state, { type: "drop", still: false })).toBe(state);
   });
 
-  test.each(moving)("a corgi that is %s is not unseated", (mode) => {
-    const state = { ...at(mode), perch: "departures" };
-    expect(after(state, { type: "unseat", from: here })).toBe(state);
-  });
-
-  test("a move made from the keyboard is remembered until it is next picked up", () => {
-    const moved = after(at("idle"), { type: "drop", to: corner, from: here, byKeyboard: true });
-
-    expect(moved.byKeyboard).toBe(true);
-    expect(after(moved, { type: "landed" }).byKeyboard).toBe(true);
-    expect(after(moved, { type: "pickUp" }).byKeyboard).toBe(false);
-  });
-
-  test("a section chosen from the keyboard is remembered for the arrival", () => {
-    const chosen = after(at("serving"), {
-      type: "travel",
-      to: "contact",
-      from: here,
-      byKeyboard: true,
-    });
-    expect(after(chosen, { type: "arrived" }).byKeyboard).toBe(true);
-  });
-
-  test("once focus is back on the corgi the keyboard move is forgotten, so a later page leaves focus be", () => {
-    const moved = after(at("idle"), { type: "drop", to: corner, from: here, byKeyboard: true });
-
-    expect(after(moved, { type: "landed" }, { type: "focusKept" }).byKeyboard).toBe(false);
-  });
-
-  test("a seat that never shows up parks it and forgets the seat", () => {
-    const sent = after(at("serving"), {
-      type: "travel",
-      to: "contact",
-      from: here,
-      byKeyboard: false,
-    });
-
-    expect(after(sent, { type: "seatMissing" })).toMatchObject({ mode: "idle", perch: null });
-  });
-
-  test("it cannot be moved while it trots somewhere", () => {
-    const state = at("travelling");
-    expect(after(state, { type: "drop", to: corner, from: here, byKeyboard: false })).toBe(state);
-  });
+  test.each(["landing", "looking", "travelling"] as const)(
+    "picked up again while %s, it is carried",
+    (mode) => {
+      expect(after(at(mode), { type: "pickUp" }).mode).toBe("carried");
+    },
+  );
 });
 
 describe("waving the visitor off", () => {
@@ -235,7 +145,7 @@ describe("waving the visitor off", () => {
     },
   );
 
-  test.each(["serving", "carried", "travelling", "trick"] as const)(
+  test.each(["serving", "trick", ...away] as const)(
     "a corgi that is %s does not stop to wave",
     (mode) => {
       const state = at(mode);
@@ -270,20 +180,17 @@ describe("fetching the résumé", () => {
     },
   );
 
-  test.each(["serving", "trick", ...moving] as const)(
-    "a download while %s is left alone",
-    (mode) => {
-      const state = at(mode);
-      expect(after(state, { type: "fetch" }, { type: "eyeDownload" })).toBe(state);
-    },
-  );
+  test.each(["serving", "trick", ...away] as const)("a download while %s is left alone", (mode) => {
+    const state = at(mode);
+    expect(after(state, { type: "fetch" }, { type: "eyeDownload" })).toBe(state);
+  });
 });
 
 test.each(["idle", "watching"] as const)("left alone while %s it naps", (mode) => {
   expect(after(at(mode), { type: "idleTimeout" }).mode).toBe("napping");
 });
 
-test.each(["petted", "trick", "serving", "napping", ...moving] as const)(
+test.each(["petted", "trick", "serving", "napping", ...away] as const)(
   "an idle timeout while %s changes nothing",
   (mode) => {
     const state = at(mode);
@@ -313,7 +220,7 @@ test("a pointer coming near is watched, and going away is idle again", () => {
   expect(after(at("watching"), { type: "pointerAway" }).mode).toBe("idle");
 });
 
-test.each(["trick", "serving", "fetching", ...moving] as const)(
+test.each(["trick", "serving", "fetching", ...away] as const)(
   "pointer movement does not interrupt %s",
   (mode) => {
     const state = at(mode);
@@ -329,8 +236,9 @@ test.each(["idle", "watching", "petted", "napping"] as const)(
       after(
         state,
         { type: "trickDone" },
-        { type: "arrived" },
         { type: "landed" },
+        { type: "lookDone" },
+        { type: "arrived" },
         { type: "fetchDone" },
       ),
     ).toBe(state);

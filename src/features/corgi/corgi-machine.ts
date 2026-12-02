@@ -8,28 +8,15 @@ export type CorgiMode =
   | "serving"
   | "carried"
   | "landing"
+  | "looking"
   | "travelling"
   | "fetching"
   | "waving";
 
-export type Point = { x: number; y: number };
-
-export type Side = "left" | "right";
-
-// Parked on one side of the window, a share of the way down the height it can use.
-export type Spot = { side: Side; along: number };
-
 export type CorgiState = {
   mode: CorgiMode;
-  spot: Spot;
-  // The section heading it sits by; while that heading is not on the page it waits at its spot.
-  perch: string | null;
-  // Where it was drawn, in the window, when it set off landing or travelling.
-  from: Point | null;
   tricks: number;
   ticketEnd: "rolled" | "torn";
-  // The latest move was made from the keyboard, so focus follows the corgi to where it lands, once.
-  byKeyboard: boolean;
 };
 
 export type CorgiEvent =
@@ -42,36 +29,24 @@ export type CorgiEvent =
   | { type: "press" }
   | { type: "close" }
   | { type: "tear" }
-  | { type: "travel"; to: string; from: Point; byKeyboard: boolean }
-  | { type: "arrived" }
-  | { type: "seatMissing" }
   | { type: "trick" }
   | { type: "trickDone" }
   | { type: "idleTimeout" }
   | { type: "pickUp" }
-  | { type: "drop"; to: Spot | string; from: Point; byKeyboard: boolean }
-  | { type: "unseat"; from: Point }
+  | { type: "drop"; still: boolean }
   | { type: "landed" }
-  | { type: "focusKept" }
+  | { type: "lookDone" }
+  | { type: "arrived" }
   | { type: "fetch" }
   | { type: "fetchDone" }
   | { type: "wave" }
   | { type: "waveDone" };
 
-export function restingCorgi(spot: Spot): CorgiState {
-  return {
-    mode: "idle",
-    spot,
-    perch: null,
-    from: null,
-    tricks: 0,
-    ticketEnd: "rolled",
-    byKeyboard: false,
-  };
-}
+export const restingCorgi: CorgiState = { mode: "idle", tricks: 0, ticketEnd: "rolled" };
 
-export const isMoving = (mode: CorgiMode) =>
-  mode === "carried" || mode === "landing" || mode === "travelling";
+// Carried or on its way back from a drop; in every other mode it rests at home.
+export const isAway = (mode: CorgiMode) =>
+  mode === "carried" || mode === "landing" || mode === "looking" || mode === "travelling";
 
 function closeTicket(state: CorgiState, ticketEnd: CorgiState["ticketEnd"]): CorgiState {
   return state.mode === "serving" ? { ...state, mode: "idle", ticketEnd } : state;
@@ -109,37 +84,22 @@ const handlers: Handlers = {
     }),
   press: (state) => {
     if (state.mode === "serving") return closeTicket(state, "rolled");
-    return isMoving(state.mode) ? state : { ...state, mode: "serving" };
+    return isAway(state.mode) ? state : { ...state, mode: "serving" };
   },
   close: (state) => closeTicket(state, "rolled"),
   tear: (state) => closeTicket(state, "torn"),
-  travel: (state, { to, from, byKeyboard }) =>
-    state.mode === "serving"
-      ? { ...state, mode: "travelling", ticketEnd: "torn", perch: to, from, byKeyboard }
-      : state,
   trick: (state) =>
-    isMoving(state.mode)
+    isAway(state.mode)
       ? state
       : { ...state, mode: "trick", tricks: state.tricks + 1, ticketEnd: "rolled" },
-  pickUp: (state) => ({ ...state, mode: "carried", ticketEnd: "rolled", byKeyboard: false }),
-  drop: (state, { to, from, byKeyboard }) => {
-    if (state.mode === "travelling") return state;
-    const place = typeof to === "string" ? { perch: to } : { spot: to, perch: null };
-    return { ...state, ...place, mode: "landing", from, byKeyboard, ticketEnd: "rolled" };
-  },
-  // Seated in a section the reader has scrolled past, it comes back to its spot so it stays in reach.
-  unseat: (state, { from }) =>
-    isMoving(state.mode)
-      ? state
-      : { ...state, mode: "landing", perch: null, from, byKeyboard: false },
+  pickUp: (state) => ({ ...state, mode: "carried", ticketEnd: "rolled" }),
+  // With reduced motion it skips the walk back and is simply home again.
+  drop: (state, { still }) => moveFrom(state, { carried: still ? "idle" : "landing" }),
+  landed: (state) => moveFrom(state, { landing: "looking" }),
+  lookDone: (state) => moveFrom(state, { looking: "travelling" }),
+  arrived: (state) => moveFrom(state, { travelling: "idle" }),
   idleTimeout: (state) => moveFrom(state, { idle: "napping", watching: "napping" }),
   trickDone: (state) => moveFrom(state, { trick: "idle" }),
-  arrived: (state) => moveFrom(state, { travelling: "idle" }),
-  // A seat given up on is forgotten, so a later page that has it does not seat the corgi unasked.
-  seatMissing: (state) =>
-    state.mode === "travelling" ? { ...state, mode: "idle", perch: null } : state,
-  landed: (state) => moveFrom(state, { landing: "idle" }),
-  focusKept: (state) => ({ ...state, byKeyboard: false }),
   fetchDone: (state) => moveFrom(state, { fetching: "idle" }),
   wave: (state) =>
     moveFrom(state, { idle: "waving", watching: "waving", petted: "waving", napping: "waving" }),

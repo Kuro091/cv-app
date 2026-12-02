@@ -15,7 +15,6 @@ beforeAll(stubMotionPreference);
 
 beforeEach(() => {
   preferReducedMotion(false);
-  localStorage.clear();
 });
 
 afterEach(() => {
@@ -114,94 +113,29 @@ test("a second press rolls the ticket back in", async () => {
   expect(corgiButton()).toHaveAttribute("aria-expanded", "false");
 });
 
-test("choosing Departures goes there, and the corgi trots off and sits by that heading", async () => {
+test("choosing Departures goes there, tears the ticket off and leaves the corgi at home", async () => {
   const user = userEvent.setup();
-  const { container, router } = await renderSite();
+  const { router } = await renderSite();
   await user.click(corgiButton());
 
   await user.click(ticket().getByRole("link", { name: site.labels.departures }));
 
   expect(router.state.location.hash).toBe("departures");
-  expect(container.querySelector("svg[data-pose='trot']")).not.toBeNull();
+  expect(corgiButton()).toHaveAttribute("data-state", "idle");
+  expect(corgiButton()).toHaveAttribute("aria-expanded", "false");
   const departures = within(screen.getByRole("region", { name: site.labels.departures }));
-  expect(
-    await departures.findByRole("button", { name: site.labels.corgiName }, { timeout: 5000 }),
-  ).toBeInTheDocument();
-});
-
-test("with reduced motion it reaches the heading without trotting", async () => {
-  preferReducedMotion(true);
-  const user = userEvent.setup();
-  const { container } = await renderSite();
-  await user.click(corgiButton());
-
-  await user.click(ticket().getByRole("link", { name: site.labels.informationDesk }));
-
-  expect(container.querySelector("svg[data-pose='trot']")).toBeNull();
-  const contact = within(screen.getByRole("region", { name: site.labels.contact }));
-  expect(await contact.findByRole("button", { name: site.labels.corgiName })).toBeInTheDocument();
-});
-
-test("a section chosen with the keyboard hands focus to the corgi once it sits there", async () => {
-  preferReducedMotion(true);
-  const user = userEvent.setup();
-  await renderSite();
-  await user.tab();
-  await user.keyboard("{Enter}");
-  await user.tab();
-  await user.tab();
-  expect(ticket().getByRole("link", { name: site.labels.earlierBoards })).toHaveFocus();
-
-  await user.keyboard("{Enter}");
-
-  const earlier = within(screen.getByRole("region", { name: site.labels.earlierBoards }));
-  expect(await earlier.findByRole("button", { name: site.labels.corgiName })).toHaveFocus();
-});
-
-test("moving a seated corgi with the arrow keys keeps it focused", async () => {
-  preferReducedMotion(true);
-  const user = userEvent.setup();
-  await renderSite();
-  await user.click(corgiButton());
-  await user.click(ticket().getByRole("link", { name: site.labels.departures }));
-  const departures = within(screen.getByRole("region", { name: site.labels.departures }));
-  const seated = await departures.findByRole("button", { name: site.labels.corgiName });
-  act(() => seated.focus());
-
-  await user.keyboard("{ArrowUp}");
-
   expect(departures.queryByRole("button", { name: site.labels.corgiName })).toBeNull();
+});
+
+test("arrow keys leave it at home", async () => {
+  const user = userEvent.setup();
+  await renderSite();
+  await user.tab();
+
+  await user.keyboard("{ArrowUp}{ArrowLeft}");
+
+  expect(corgiButton()).toHaveAttribute("data-state", "idle");
   expect(corgiButton()).toHaveFocus();
-});
-
-test("a pointer move into a seat does not take focus from the page", async () => {
-  preferReducedMotion(true);
-  const user = userEvent.setup();
-  await renderSite();
-  await user.click(corgiButton());
-
-  await user.click(ticket().getByRole("link", { name: site.labels.departures }));
-
-  const departures = within(screen.getByRole("region", { name: site.labels.departures }));
-  expect(await departures.findByRole("button", { name: site.labels.corgiName })).not.toHaveFocus();
-});
-
-test("sent to a section the page does not have, it gives up, parks and forgets it", async () => {
-  preferReducedMotion(true);
-  const user = userEvent.setup();
-  await renderInRouter(<Corgi />);
-  await user.click(corgiButton());
-
-  await user.click(ticket().getByRole("link", { name: site.labels.departures }));
-
-  expect(corgiButton()).toHaveAttribute("data-state", "travelling");
-  await waitFor(() => expect(corgiButton()).toHaveAttribute("data-state", "idle"), {
-    timeout: 5000,
-  });
-
-  await renderInRouter(<HomePage />);
-  const departures = within(screen.getByRole("region", { name: site.labels.departures }));
-  expect(departures.queryByRole("button", { name: site.labels.corgiName })).toBeNull();
 });
 
 test("the ticket unrolls from the mouth, and with reduced motion it is simply there", async () => {
@@ -287,37 +221,6 @@ test("it watches the résumé download and fetches it without holding up the dow
 
   expect(notPrevented).toBe(true);
   expect(pose()).toBe("fetch");
-});
-
-test("arrow keys move it to another spot, which it remembers for the next page", async () => {
-  localStorage.setItem("corgi-spot", JSON.stringify({ side: "left", along: 0.5 }));
-  const user = userEvent.setup();
-  await renderSite();
-  await user.tab();
-
-  await user.keyboard("{ArrowUp}");
-  expect(JSON.parse(localStorage.getItem("corgi-spot") ?? "null")).toMatchObject({ side: "left" });
-
-  await user.keyboard("{ArrowRight}");
-  expect(JSON.parse(localStorage.getItem("corgi-spot") ?? "null")).toMatchObject({
-    side: "right",
-  });
-});
-
-test("without storage it still shows up and can be moved", async () => {
-  vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-    throw new Error("Storage is blocked");
-  });
-  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-    throw new Error("Storage is blocked");
-  });
-  const user = userEvent.setup();
-  await renderSite();
-  await user.tab();
-
-  await user.keyboard("{ArrowLeft}");
-
-  expect(corgiButton()).toBeInTheDocument();
 });
 
 test("it waves the visitor off when the end of the line comes into view", async () => {

@@ -42,27 +42,20 @@ function PlatformSection({ label, id, flaps = true, children }: PlatformSectionP
       aria-labelledby={headingId}
       className="border-t-2 border-flap-edge py-12 md:py-16"
     >
-      {/* Sections without an address are told apart by their heading. */}
-      <div
-        data-corgi-seat
-        data-corgi-perch={id ?? label}
-        className="relative mb-6 pr-corgi md:mb-8"
+      <h2
+        {...(flaps ? flap : {})}
+        id={headingId}
+        className={cn(
+          "mb-6 flex items-center gap-4 font-sign text-3xl tracking-[0.08em] uppercase md:mb-8 md:text-4xl",
+          flaps && flapIn,
+        )}
       >
-        <h2
-          {...(flaps ? flap : {})}
-          id={headingId}
-          className={cn(
-            "flex items-center gap-4 font-sign text-3xl tracking-[0.08em] uppercase md:text-4xl",
-            flaps && flapIn,
-          )}
-        >
-          <span
-            aria-hidden="true"
-            className="size-4 shrink-0 rounded-full border-4 border-(--line)"
-          />
-          {site.labels[label]}
-        </h2>
-      </div>
+        <span
+          aria-hidden="true"
+          className="size-4 shrink-0 rounded-full border-4 border-(--line)"
+        />
+        {site.labels[label]}
+      </h2>
       {children}
     </section>
   );

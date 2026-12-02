@@ -1,6 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { caseStudies } from "../src/content/case-studies";
-import { profile } from "../src/content/profile";
 import { site } from "../src/content/site";
 
 const [study] = caseStudies;
@@ -22,11 +21,15 @@ async function boxOf(locator: Locator) {
 const overlaps = (a: Box, b: Box) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-async function expectInside(page: Page, box: Box) {
-  const { width, height } = await page.evaluate(() => ({
+async function windowSize(page: Page) {
+  return page.evaluate(() => ({
     width: document.documentElement.clientWidth,
     height: document.documentElement.clientHeight,
   }));
+}
+
+async function expectInside(page: Page, box: Box) {
+  const { width, height } = await windowSize(page);
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(width);
@@ -42,21 +45,17 @@ async function carry(page: Page, to: { x: number; y: number }) {
   await page.mouse.up();
 }
 
-async function settledBox(page: Page) {
-  await expect(corgi(page)).toHaveAttribute("data-state", /idle|watching|petted/);
-  return boxOf(corgi(page));
-}
-
-const statement = (page: Page) => page.locator("p", { hasText: profile.statement });
-
-// Where each element's text is drawn, not its whole row.
-function textBoxes(elements: Element[]) {
-  return elements.map((element) => {
-    const range = document.createRange();
-    range.selectNodeContents(element);
-    const { x, y, width, height } = range.getBoundingClientRect();
-    return { x, y, width, height };
-  });
+// Home is 8px in from the right edge and from the bottom, or from the top of a menu bar along the bottom.
+async function expectAtHome(page: Page, timeout = 5000) {
+  await expect(async () => {
+    const { width, height } = await windowSize(page);
+    const menu = page.getByRole("navigation", { name: site.labels.sectionMenu });
+    const bar = (await menu.count()) > 0 ? await boxOf(menu) : null;
+    const floor = bar && bar.y + bar.height >= height - 1 ? bar.y : height;
+    const box = await boxOf(corgi(page));
+    expect(Math.abs(box.x + box.width - (width - 8))).toBeLessThanOrEqual(1);
+    expect(Math.abs(box.y + box.height - (floor - 8))).toBeLessThanOrEqual(1);
+  }).toPass({ timeout });
 }
 
 for (const viewport of [
@@ -83,92 +82,59 @@ for (const viewport of [
         for (const element of taken) expect(overlaps(box, await boxOf(element))).toBe(false);
       });
     }
+  });
+}
 
-    test("on the first screen it keeps clear of the name, the statement, both actions and the now boarding row", async ({
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test.describe(`at home at ${viewport.width} by ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test("it rests in the bottom-right corner after load and halfway down the page", async ({
       page,
     }) => {
       await page.goto("/");
-      const nowBoarding = page.getByRole("link", { name: /Now boarding/i });
-      const taken = [
-        ...(await Promise.all(
-          [
-            page.getByRole("img", { name: profile.name }),
-            statement(page),
-            page.getByRole("link", { name: site.labels.bookCall }).first(),
-            page.getByRole("link", { name: site.labels.downloadResume }),
-          ].map(boxOf),
-        )),
-        ...(await nowBoarding.locator("span").evaluateAll(textBoxes)),
-      ];
+      await expectAtHome(page);
 
-      for (const box of taken) expect(overlaps(await boxOf(corgi(page)), box)).toBe(false);
+      await page.evaluate(() =>
+        window.scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: "instant" }),
+      );
+
+      await expectAtHome(page);
     });
 
-    test("dropped on the statement, it settles clear of it, inside the window", async ({
+    test("dragged to the top-left, it lands there, then comes back to the corner", async ({
       page,
     }) => {
       await page.goto("/");
-      const words = await boxOf(statement(page));
 
-      await carry(page, { x: words.x + words.width / 2, y: words.y + words.height / 2 });
+      await carry(page, { x: 80, y: 160 });
 
-      const box = await settledBox(page);
-      expect(overlaps(box, await boxOf(statement(page)))).toBe(false);
-      await expectInside(page, box);
+      const dropped = await boxOf(corgi(page));
+      expect(dropped.x).toBeLessThan(viewport.width / 2);
+      expect(dropped.y).toBeLessThan(viewport.height / 2);
+      await expect(corgi(page)).toHaveAttribute("data-state", "travelling", { timeout: 3000 });
+      await expectAtHome(page, 4000);
+      await expect(corgi(page)).toHaveAttribute("data-state", /idle|watching|petted/);
+    });
+
+    test("choosing a section on the ticket leaves it in the corner", async ({ page }) => {
+      await page.goto(platform);
+      await corgi(page).click();
+
+      await ticketLink(page, site.labels.departures).click();
+
+      await expect(page).toHaveURL("/#departures");
+      await expect(page.locator("[data-ticket-paper]")).toHaveCount(0);
+      await expectAtHome(page);
     });
   });
 }
 
 test.describe("on a platform page at 1440", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
-
-  test("dropped mid-page it settles beside the text, clear of the menu, and is remembered", async ({
-    page,
-  }) => {
-    await page.goto(platform);
-
-    await carry(page, { x: 700, y: 720 });
-
-    const box = await settledBox(page);
-    await expectInside(page, box);
-    const menu = await boxOf(page.getByRole("navigation", { name: site.labels.sectionMenu }));
-    expect(overlaps(box, menu)).toBe(false);
-    const text = await boxOf(page.getByRole("heading", { level: 2, name: site.labels.whatItDoes }));
-    expect(box.x).toBeGreaterThanOrEqual(text.x + text.width);
-
-    await page.goto("/resume");
-    await expect.poll(async () => (await boxOf(corgi(page))).y).toBeCloseTo(box.y, 0);
-  });
-
-  test("dropped on a section heading it sits there while the section is read, and comes back once it is passed", async ({
-    page,
-  }) => {
-    await page.goto(platform);
-    const heading = page.getByRole("heading", { level: 2, name: site.labels.whatItDoes });
-    const target = await boxOf(heading);
-
-    await carry(page, { x: target.x + 60, y: target.y + target.height / 2 });
-
-    const section = page.getByRole("region", { name: site.labels.whatItDoes });
-    const seated = section.getByRole("button", { name: site.labels.corgiName });
-    await expect(seated).toBeVisible();
-    await expect(corgi(page)).toHaveAttribute("data-state", "idle");
-
-    await heading.evaluate((element) =>
-      window.scrollBy({ top: element.getBoundingClientRect().bottom + 200, behavior: "instant" }),
-    );
-    await expect(heading).not.toBeInViewport();
-    await expect(section).toBeInViewport();
-    await page.waitForTimeout(300);
-    await expect(seated).toHaveCount(1);
-
-    await section.evaluate((element) =>
-      window.scrollBy({ top: element.getBoundingClientRect().bottom + 50, behavior: "instant" }),
-    );
-
-    await expect(seated).toHaveCount(0);
-    await expect(corgi(page)).toBeInViewport({ ratio: 1 });
-  });
 
   test("it can never be carried out of the window", async ({ page }) => {
     await page.goto(platform);
@@ -182,100 +148,21 @@ test.describe("on a platform page at 1440", () => {
     await page.mouse.up();
   });
 
-  test("after the window shrinks it is still inside it", async ({ page }) => {
+  test("after the window shrinks it is home in the new corner", async ({ page }) => {
     await page.goto(platform);
-    await carry(page, { x: 1300, y: 150 });
-    await settledBox(page);
+    await expectAtHome(page);
 
     await page.setViewportSize({ width: 800, height: 500 });
 
-    await expect
-      .poll(async () => {
-        const box = await boxOf(corgi(page));
-        return box.x + box.width <= 800 && box.y + box.height <= 500;
-      })
-      .toBe(true);
+    await expectAtHome(page);
   });
-});
-
-for (const width of [375, 390, 414]) {
-  test(`at ${width} a seated corgi never covers its heading's text`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 812 });
-    await page.goto("/");
-
-    for (const label of [
-      site.labels.departures,
-      site.labels.earlierBoards,
-      site.labels.sideProjects,
-      site.labels.credentials,
-      site.labels.contact,
-    ]) {
-      // Back at the top the last seat's section is out of view, so the corgi is parked and in reach.
-      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-      await expect(corgi(page)).toBeInViewport({ ratio: 1 });
-      await expect(corgi(page)).toHaveAttribute("data-state", "idle");
-      const heading = page.getByRole("heading", { level: 2, name: label });
-      await heading.evaluate((element) =>
-        element.scrollIntoView({ block: "center", behavior: "instant" }),
-      );
-      const target = await boxOf(heading);
-      await carry(page, { x: target.x + 40, y: target.y + target.height / 2 });
-      const seated = page
-        .getByRole("region", { name: label })
-        .getByRole("button", { name: site.labels.corgiName });
-      await expect(seated).toBeVisible();
-      await expect(corgi(page)).toHaveAttribute("data-state", "idle");
-
-      const [text] = await heading.evaluateAll(textBoxes);
-      expect(overlaps(await boxOf(seated), text), label).toBe(false);
-    }
-  });
-}
-
-test("keyboard moves keep focus on the corgi, also into and out of a seat", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-  await corgi(page).focus();
-  await page.keyboard.press("Enter");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await expect(ticketLink(page, site.labels.earlierBoards)).toBeFocused();
-
-  await page.keyboard.press("Enter");
-
-  const earlier = page.getByRole("region", { name: site.labels.earlierBoards });
-  await expect(earlier.getByRole("button", { name: site.labels.corgiName })).toBeFocused({
-    timeout: 6000,
-  });
-  await page.keyboard.press("ArrowUp");
-  await expect(earlier.getByRole("button", { name: site.labels.corgiName })).toHaveCount(0);
-  await expect(corgi(page)).toBeFocused();
-});
-
-test("at 1440 the open ticket stops short of the statement and the now boarding row", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-
-  await corgi(page).click();
-
-  const paper = page.locator("[data-ticket-paper]");
-  await expect(paper).toHaveCSS("clip-path", "none");
-  const words = await statement(page).locator("[aria-hidden='true'] > span").all();
-  const nowBoarding = await page
-    .getByRole("link", { name: /Now boarding/i })
-    .locator("span")
-    .evaluateAll(textBoxes);
-  const ticket = await boxOf(paper);
-  for (const word of words) expect(overlaps(ticket, await boxOf(word))).toBe(false);
-  for (const text of nowBoarding) expect(overlaps(ticket, text)).toBe(false);
 });
 
 for (const viewport of [
   { width: 1440, height: 900 },
   { width: 1280, height: 800 },
   { width: 1366, height: 720 },
+  { width: 390, height: 844 },
 ]) {
   test(`at ${viewport.width} by ${viewport.height} the open ticket shows every line without scrolling`, async ({
     page,
@@ -293,52 +180,6 @@ for (const viewport of [
     await expectInside(page, await boxOf(page.locator("[data-ticket-paper]")));
   });
 }
-
-test("a section chosen by keyboard does not pull focus to the corgi on the next page", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-  await corgi(page).focus();
-  await page.keyboard.press("Enter");
-  await page.keyboard.press("Tab");
-  await expect(ticketLink(page, site.labels.departures)).toBeFocused();
-  await page.keyboard.press("Enter");
-  const departures = page.getByRole("region", { name: site.labels.departures });
-  await expect(departures.getByRole("button", { name: site.labels.corgiName })).toBeFocused({
-    timeout: 6000,
-  });
-
-  await page.keyboard.press("Tab");
-  await expect(departures.getByRole("link").first()).toBeFocused();
-  await page.keyboard.press("Enter");
-
-  await expect(page).toHaveURL(new RegExp(`/work/${study.slug}$`));
-  await expect(page.getByRole("heading", { level: 1, name: study.title })).toBeVisible();
-  await page.waitForTimeout(300);
-  await expect(corgi(page)).not.toBeFocused();
-});
-
-test("arrow keys move it along its side, Shift takes larger steps, and left crosses over", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/resume");
-  await corgi(page).focus();
-  const start = await boxOf(corgi(page));
-
-  await page.keyboard.press("ArrowUp");
-  const step = start.y - (await settledBox(page)).y;
-  await page.keyboard.press("Shift+ArrowUp");
-  const largeStep = start.y - step - (await settledBox(page)).y;
-  await page.keyboard.press("ArrowLeft");
-  const crossed = await settledBox(page);
-
-  expect(step).toBeGreaterThan(20);
-  expect(largeStep).toBeGreaterThan(step * 2);
-  expect(crossed.x).toBeLessThan(start.x);
-  await expect(corgi(page)).toBeFocused();
-});
 
 test("Tab reaches the corgi; Enter feeds out the ticket and Escape puts it away", async ({
   page,
@@ -374,26 +215,18 @@ test("Do a trick on the ticket makes it bark", async ({ page }) => {
   await expect(page.getByRole("status")).toHaveText(site.labels.corgiBark);
 });
 
-for (const reducedMotion of ["no-preference", "reduce"] as const) {
-  test(`choosing Departures on the ticket of a platform page sends it to sit by that heading (${reducedMotion})`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion });
-    await page.goto(platform);
-    await corgi(page).click();
-
-    await ticketLink(page, site.labels.departures).click();
-
-    await expect(page).toHaveURL("/#departures");
-    const departures = page.getByRole("region", { name: site.labels.departures });
-    await expect(departures.getByRole("button", { name: site.labels.corgiName })).toBeInViewport({
-      timeout: 6000,
-    });
-  });
-}
-
 test.describe("with reduced motion", () => {
-  test.use({ reducedMotion: "reduce" });
+  test.use({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
+
+  test("a dropped corgi is straight back in the corner without trotting", async ({ page }) => {
+    await page.goto("/");
+
+    await carry(page, { x: 80, y: 160 });
+
+    await expect(corgi(page)).toHaveAttribute("data-state", /idle|watching|petted/);
+    await expect(corgi(page).locator("svg")).not.toHaveAttribute("data-pose", "trot");
+    await expectAtHome(page, 500);
+  });
 
   test("the ticket is out at once, with nothing sliding", async ({ page }) => {
     await page.goto("/");

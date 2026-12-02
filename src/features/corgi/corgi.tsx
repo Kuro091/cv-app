@@ -11,7 +11,6 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { createPortal } from "react-dom";
 import {
   AnimatePresence,
   MotionConfig,
@@ -26,7 +25,6 @@ import {
   useReducedMotion,
   useSpring,
 } from "motion/react";
-import { z } from "zod";
 import type { LabelKey } from "@/content/schema";
 import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
@@ -35,23 +33,12 @@ import {
   type CorgiEvent,
   type CorgiMode,
   type CorgiState,
-  type Point,
-  type Side,
-  type Spot,
   corgiReducer,
-  isMoving,
+  isAway,
   restingCorgi,
 } from "./corgi-machine";
 import { CorgiTicket } from "./corgi-ticket";
-import {
-  drawnAt,
-  measureYard,
-  nearestSpot,
-  spotAfterKey,
-  spotPoint,
-  ticketRoom,
-  windowReach,
-} from "./corgi-yard";
+import { type Point, homePoint, measureYard, ticketRoom, windowReach } from "./corgi-yard";
 
 const NAP_AFTER_MS = 20_000;
 const TRICK_MS = 1600;
@@ -61,27 +48,11 @@ const GLANCE_MS = 1800;
 const NEAR_PX = 240;
 const LOOK_RANGE_PX = 360;
 const TROT_PX_PER_SECOND = 700;
-// The seat counts as reached once it has held still this many frames, so a smooth scroll can finish first.
-const STEADY_FRAMES = 6;
-// A seat that never shows up, or never stops moving, is given up on after this long.
-const SEAT_DEADLINE_MS = 3000;
-const SPOT_KEY = "corgi-spot";
+// Long enough for the lifted pose to settle back onto its feet.
+const LAND_MS = 400;
+const LOOK_AROUND_MS = 1200;
 
-const land = { type: "spring", stiffness: 380, damping: 30 } as const;
-
-const corgiSize = "pointer-events-auto w-corgi";
-
-// Seated it sits at the end of a heading's row; parked it rides a layer over the whole window.
-const frames = {
-  seated: {
-    holder: "absolute right-0 bottom-0 z-30 print:hidden",
-    corgi: `relative ${corgiSize}`,
-  },
-  parked: {
-    holder: "pointer-events-none fixed inset-0 z-30 print:hidden",
-    corgi: `absolute top-0 left-0 ${corgiSize}`,
-  },
-};
+type Side = "left" | "right";
 
 const tricks = ["bark", "sit", "spin"] as const satisfies readonly CorgiPose[];
 
@@ -104,53 +75,31 @@ const poses: Record<Exclude<CorgiMode, "trick">, CorgiPose> = {
   serving: "bark",
   carried: "carried",
   landing: "stand",
+  looking: "alert",
   travelling: "trot",
   fetching: "fetch",
   waving: "wave",
 };
 
-// With reduced motion it goes straight to its seat instead of trotting there.
-function poseFor(mode: CorgiMode, trick: Trick, still: boolean): CorgiPose {
-  if (mode === "trick") return trick;
-  if (still && mode === "travelling") return "stand";
-  return poses[mode];
-}
+const poseFor = (mode: CorgiMode, trick: Trick): CorgiPose =>
+  mode === "trick" ? trick : poses[mode];
 
 const moments: Partial<
-  Record<CorgiMode, { ms: number; end: "trickDone" | "fetchDone" | "waveDone" }>
+  Record<
+    CorgiMode,
+    { ms: number; end: "trickDone" | "fetchDone" | "waveDone" | "landed" | "lookDone" }
+  >
 > = {
   trick: { ms: TRICK_MS, end: "trickDone" },
   fetching: { ms: FETCH_MS, end: "fetchDone" },
   waving: { ms: WAVE_MS, end: "waveDone" },
+  landing: { ms: LAND_MS, end: "landed" },
+  looking: { ms: LOOK_AROUND_MS, end: "lookDone" },
 };
 
 const inputEvents = ["pointermove", "pointerdown", "keydown", "scroll"] as const;
 
 type Send = (event: CorgiEvent) => void;
-
-const defaultSpot: Spot = { side: "right", along: 1 };
-
-const spotSchema = z.object({ side: z.enum(["left", "right"]), along: z.number().min(0).max(1) });
-
-// Storage can be missing or refuse access (private windows, blocked site data); the corgi then starts in its corner.
-function readSpot(): Spot {
-  try {
-    const saved = localStorage.getItem(SPOT_KEY);
-    if (!saved) return defaultSpot;
-    const spot = spotSchema.safeParse(JSON.parse(saved));
-    return spot.success ? spot.data : defaultSpot;
-  } catch {
-    return defaultSpot;
-  }
-}
-
-function saveSpot(spot: Spot) {
-  try {
-    localStorage.setItem(SPOT_KEY, JSON.stringify(spot));
-  } catch {
-    // Without storage the spot lasts until the page is left.
-  }
-}
 
 const noSubscription = () => () => {};
 
@@ -168,20 +117,13 @@ function subscribeToPage(onChange: () => void) {
   return () => observer.disconnect();
 }
 
-// Follows the page as routes swap it, so the corgi finds a new page's main column and seats.
-function usePageElement(selector: string | null) {
+// Follows the page as routes swap it.
+function usePageElement(selector: string) {
   return useSyncExternalStore(
     subscribeToPage,
-    () => (selector ? document.querySelector<HTMLElement>(selector) : null),
+    () => document.querySelector<HTMLElement>(selector),
     () => null,
   );
-}
-
-const seatOf = (perch: string) => `[data-corgi-seat][data-corgi-perch="${perch}"]`;
-
-function perchUnder({ x, y }: Point, corgi: HTMLElement) {
-  const under = document.elementsFromPoint(x, y).find((element) => !corgi.contains(element));
-  return under?.closest<HTMLElement>("[data-corgi-perch]")?.dataset.corgiPerch;
 }
 
 // Where the corgi should look, from -1 to 1 on each axis, and how far the point is from its head.
@@ -195,13 +137,6 @@ function gaze(point: Point, box: DOMRect, facing: Side) {
     y: clamp(-1, 1, dy / LOOK_RANGE_PX),
     distance: Math.hypot(dx, dy),
   };
-}
-
-// Puts the corgi at a point in the window, measured from the box that holds it.
-function jumpTo(point: Point, holder: HTMLElement, x: MotionValue<number>, y: MotionValue<number>) {
-  const origin = holder.getBoundingClientRect();
-  x.jump(point.x - origin.left);
-  y.jump(point.y - origin.top);
 }
 
 function useNapWhenLeftAlone(mode: CorgiMode, send: Send) {
@@ -222,11 +157,11 @@ function useNapWhenLeftAlone(mode: CorgiMode, send: Send) {
   }, [mode, send]);
 }
 
-type LookOptions = { facing: Side; still: boolean; napping: boolean };
+type LookOptions = { facing: Side; still: boolean; napping: boolean; lookingAround: boolean };
 
 function useLook(
   button: RefObject<HTMLButtonElement | null>,
-  { facing, still, napping }: LookOptions,
+  { facing, still, napping, lookingAround }: LookOptions,
   send: Send,
 ) {
   const lookX = useMotionValue(0);
@@ -258,10 +193,24 @@ function useLook(
     return () => clearTimeout(turnBack);
   }, [still, lookX, lookY]);
 
+  // Set down, it glances one way and then the other before heading home; reduced motion skips this.
+  useEffect(() => {
+    if (!lookingAround) return;
+    const timing = { duration: LOOK_AROUND_MS / 1000 };
+    const sweep = [
+      animate(lookX, [0, -1, 1, 0], timing),
+      animate(lookY, [0, -0.6, -0.6, 0], timing),
+    ];
+    return () => {
+      for (const part of sweep) part.stop();
+    };
+  }, [lookingAround, lookX, lookY]);
+
   // Resubscribing on falling asleep lets the next pointer move report nearness again, which wakes it.
+  // While it looks around, the pointer does not steer its eyes.
   useEffect(() => {
     const element = button.current;
-    if (still || !element) return;
+    if (still || lookingAround || !element) return;
     let pointer = { x: 0, y: 0 };
     let wasNear: boolean | undefined;
 
@@ -284,7 +233,7 @@ function useLook(
       window.removeEventListener("pointermove", follow);
       cancelFrame(measure);
     };
-  }, [button, still, napping, facing, send, lookX, lookY]);
+  }, [button, still, lookingAround, napping, facing, send, lookX, lookY]);
 
   return { look, aim };
 }
@@ -326,134 +275,54 @@ function useFetchDownloads(send: Send, aim: (target: Element) => void) {
 }
 
 type PlacementOptions = {
-  state: CorgiState;
+  mode: CorgiMode;
   send: Send;
-  seated: boolean;
-  page: HTMLElement | null;
-  still: boolean;
-  holder: RefObject<HTMLDivElement | null>;
   corgi: RefObject<HTMLDivElement | null>;
 };
 
-// Keeps the corgi at its place, glides it there after a drop and trots it to a chosen seat.
-function usePlacement({ state, send, seated, page, still, holder, corgi }: PlacementOptions) {
+// Keeps the corgi at home, and trots it back there after a drop.
+function usePlacement({ mode, send, corgi }: PlacementOptions) {
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  const [trotHeading, setTrotHeading] = useState<Side | null>(null);
-  const { mode, spot, from, perch } = state;
-  const isParked = !seated && !isMoving(mode);
-  // It faces into the page: left from a seat or the right side, right from the left side.
-  const facing: Side = trotHeading ?? (seated || spot.side === "right" ? "left" : "right");
+  // A new page can bring or take away the navigation home keeps clear of.
+  const page = usePageElement("main");
+  const isHome = !isAway(mode);
+  const isTravelling = mode === "travelling";
 
   useLayoutEffect(() => {
     const element = corgi.current;
-    if (!isParked || !element) return;
-    const park = () => {
-      const point = spotPoint(spot, measureYard(element, page));
+    if (!isHome || !element) return;
+    const goHome = () => {
+      const point = homePoint(measureYard(element));
       x.jump(point.x);
       y.jump(point.y);
     };
-    park();
-    window.addEventListener("resize", park);
-    return () => window.removeEventListener("resize", park);
-  }, [corgi, isParked, spot, page, x, y]);
+    goHome();
+    window.addEventListener("resize", goHome);
+    return () => window.removeEventListener("resize", goHome);
+  }, [corgi, isHome, page, x, y]);
 
-  useLayoutEffect(() => {
-    const element = corgi.current;
-    const holderElement = holder.current;
-    if (mode !== "landing" || !from || !element || !holderElement) return;
-    jumpTo(from, holderElement, x, y);
-    // Seated, it rests where its seat puts it; parked, at its spot, clear of what it must not cover.
-    const target = seated ? { x: 0, y: 0 } : spotPoint(spot, measureYard(element, page));
-    if (still) {
-      x.jump(target.x);
-      y.jump(target.y);
-      send({ type: "landed" });
-      return;
-    }
-    let isCancelled = false;
-    const glide = [animate(x, target.x, land), animate(y, target.y, land)];
-    void Promise.all(glide).then(() => {
-      if (!isCancelled) send({ type: "landed" });
-    });
-    return () => {
-      isCancelled = true;
-      for (const part of glide) part.stop();
-    };
-  }, [corgi, holder, mode, from, seated, spot, page, still, send, x, y]);
-
-  useLayoutEffect(() => {
-    const element = corgi.current;
-    const holderElement = holder.current;
-    if (mode !== "travelling" || !from || !perch || !element || !holderElement) return;
-    jumpTo(from, holderElement, x, y);
-    const origin = holderElement.getBoundingClientRect();
-    let isCancelled = false;
-    let trot: ReturnType<typeof animate>[] = [];
-    let last = "";
-    let steady = 0;
-    const startedAt = performance.now();
-
-    const watchSeat = () => {
-      // Arriving without a seat parks it at its spot.
-      if (performance.now() - startedAt > SEAT_DEADLINE_MS) {
-        cancelFrame(watchSeat);
-        send({ type: "seatMissing" });
-        return;
-      }
-      const seat = document.querySelector(seatOf(perch));
-      if (!seat) return;
-      const box = seat.getBoundingClientRect();
-      const target = {
-        x: box.right - element.offsetWidth - origin.left,
-        y: box.bottom - element.offsetHeight - origin.top,
-      };
-      const where = `${target.x},${target.y}`;
-      steady = where === last ? steady + 1 : 0;
-      last = where;
-      if (steady < STEADY_FRAMES && !still) return;
-      cancelFrame(watchSeat);
-      if (still) {
-        send({ type: "arrived" });
-        return;
-      }
-      const distance = Math.hypot(target.x - x.get(), target.y - y.get());
-      const timing = {
-        duration: clamp(0.45, 1.6, distance / TROT_PX_PER_SECOND),
-        ease: "easeInOut",
-      } as const;
-      setTrotHeading(target.x > x.get() ? "right" : "left");
-      trot = [animate(x, target.x, timing), animate(y, target.y, timing)];
-      void Promise.all(trot).then(() => {
-        if (!isCancelled) send({ type: "arrived" });
-      });
-    };
-
-    frame.read(watchSeat, true);
-    return () => {
-      isCancelled = true;
-      cancelFrame(watchSeat);
-      for (const part of trot) part.stop();
-    };
-  }, [corgi, holder, mode, from, perch, still, send, x, y]);
-
-  return { x, y, facing };
-}
-
-function useComeBackOutOfSight(
-  seated: boolean,
-  corgi: RefObject<HTMLDivElement | null>,
-  send: Send,
-) {
   useEffect(() => {
     const element = corgi.current;
-    const section = element?.closest("section");
-    if (!seated || !element || !section) return;
-    // Inside the section means it crosses the reading area, not a sliver behind a bar at an edge.
-    return inView(section, () => () => send({ type: "unseat", from: drawnAt(element) }), {
-      margin: "-10% 0px -10% 0px",
+    if (!isTravelling || !element) return;
+    const target = homePoint(measureYard(element));
+    const distance = Math.hypot(target.x - x.get(), target.y - y.get());
+    const timing = {
+      duration: clamp(0.45, 1.6, distance / TROT_PX_PER_SECOND),
+      ease: "easeInOut",
+    } as const;
+    let isCancelled = false;
+    const trot = [animate(x, target.x, timing), animate(y, target.y, timing)];
+    void Promise.all(trot).then(() => {
+      if (!isCancelled) send({ type: "arrived" });
     });
-  }, [seated, corgi, send]);
+    return () => {
+      isCancelled = true;
+      for (const part of trot) part.stop();
+    };
+  }, [corgi, isTravelling, send, x, y]);
+
+  return { x, y };
 }
 
 // The page's closing board waves the visitor off each time it comes into view.
@@ -463,22 +332,6 @@ function useWaveOff(send: Send) {
     if (!board) return;
     return inView(board, () => send({ type: "wave" }), { amount: 0.5 });
   }, [board, send]);
-}
-
-// Moving into or out of a seat puts the corgi in a new place on the page, which drops focus;
-// after a keyboard move it takes focus back, but never from anything else that holds it.
-// Once it has come to rest the move is done with, so a later page change leaves focus where it falls.
-function useKeepFocus(
-  { byKeyboard, mode }: CorgiState,
-  button: RefObject<HTMLButtonElement | null>,
-  send: Send,
-) {
-  const atRest = !isMoving(mode);
-  useLayoutEffect(() => {
-    if (!byKeyboard) return;
-    if (document.activeElement === document.body) button.current?.focus();
-    if (atRest) send({ type: "focusKept" });
-  }, [byKeyboard, atRest, button, send]);
 }
 
 function usePutAwayOnPressElsewhere(
@@ -515,14 +368,6 @@ function followInWindow(
   return point;
 }
 
-// Let go over a section it sits by that heading; anywhere else it settles at the nearest clear spot.
-function dropAt(pointer: Point, element: HTMLElement, page: HTMLElement | null): CorgiEvent {
-  const from = drawnAt(element);
-  const seat = perchUnder({ x: pointer.x - scrollX, y: pointer.y - scrollY }, element);
-  const to = seat ?? nearestSpot(from, measureYard(element, page));
-  return { type: "drop", to, from, byKeyboard: false };
-}
-
 type Refs = {
   holder: RefObject<HTMLDivElement | null>;
   corgi: RefObject<HTMLDivElement | null>;
@@ -538,30 +383,16 @@ function mounted({ holder, corgi, button }: Refs) {
 }
 
 type ControlOptions = {
-  state: CorgiState;
+  mode: CorgiMode;
   send: Send;
-  seated: boolean;
-  page: HTMLElement | null;
+  still: boolean;
   refs: Refs;
   x: MotionValue<number>;
   y: MotionValue<number>;
-  facing: Side;
 };
 
-function useControls({ state, send, seated, page, refs, x, y, facing }: ControlOptions) {
-  const [ticket, setTicket] = useState({ opensUp: false, shift: 0, room: 0 });
-  const { mode, spot } = state;
-
-  function moveByKey(event: ReactKeyboardEvent) {
-    const { corgi } = mounted(refs);
-    const yard = measureYard(corgi, page);
-    const from = drawnAt(corgi);
-    const current = seated ? nearestSpot(from, yard) : spot;
-    const next = spotAfterKey(event.key, event.shiftKey, current, yard);
-    if (!next) return;
-    event.preventDefault();
-    send({ type: "drop", to: next, from, byKeyboard: true });
-  }
+function useControls({ mode, send, still, refs, x, y }: ControlOptions) {
+  const [ticket, setTicket] = useState({ opensUp: false, room: 0 });
 
   function putAwayOnEscape(event: ReactKeyboardEvent) {
     if (event.key !== "Escape" || mode !== "serving") return;
@@ -572,14 +403,13 @@ function useControls({ state, send, seated, page, refs, x, y, facing }: ControlO
   function press() {
     if (mode !== "serving") {
       const { button, corgi } = mounted(refs);
-      setTicket(ticketRoom(button.getBoundingClientRect(), facing, measureYard(corgi, page)));
+      setTicket(ticketRoom(button.getBoundingClientRect(), measureYard(corgi)));
     }
     send({ type: "press" });
   }
 
-  function choose(section: string | null, byKeyboard: boolean) {
-    if (!section) return send({ type: "tear" });
-    send({ type: "travel", to: section, from: drawnAt(mounted(refs).corgi), byKeyboard });
+  function choose() {
+    send({ type: "tear" });
   }
 
   function doTrick() {
@@ -601,22 +431,11 @@ function useControls({ state, send, seated, page, refs, x, y, facing }: ControlO
     send({ type: "pickUp" });
   }
 
-  function drop(_: unknown, { point }: { point: Point }) {
-    send(dropAt(point, mounted(refs).corgi, page));
+  function drop() {
+    send({ type: "drop", still });
   }
 
-  return {
-    ticket,
-    moveByKey,
-    putAwayOnEscape,
-    press,
-    choose,
-    doTrick,
-    pet,
-    keepInWindow,
-    pickUp,
-    drop,
-  };
+  return { ticket, putAwayOnEscape, press, choose, doTrick, pet, keepInWindow, pickUp, drop };
 }
 
 type ButtonProps = {
@@ -641,7 +460,6 @@ function CorgiButton({ ref, mode, pose, look, facing, hintId, ticketId, controls
       aria-expanded={mode === "serving"}
       aria-controls={ticketId}
       onClick={controls.press}
-      onKeyDown={controls.moveByKey}
       onPointerEnter={controls.pet}
       onPointerLeave={controls.pet}
       className="group relative z-10 block w-full cursor-grab rounded-md data-[state=carried]:cursor-grabbing"
@@ -662,7 +480,7 @@ function CorgiButton({ ref, mode, pose, look, facing, hintId, ticketId, controls
 }
 
 // Each trick is announced in a fresh node so a repeat is read again; a bark also shows a bubble.
-function TrickNews({ mode, count, facing }: { mode: CorgiMode; count: number; facing: Side }) {
+function TrickNews({ mode, count }: { mode: CorgiMode; count: number }) {
   const trick = mode === "trick" ? latestTrick(count) : undefined;
   return (
     <>
@@ -675,12 +493,7 @@ function TrickNews({ mode, count, facing }: { mode: CorgiMode; count: number; fa
           initial={{ opacity: 0, scale: 0.6 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ type: "spring", stiffness: 420, damping: 20 }}
-          className={cn(
-            "absolute bottom-full block rounded-md bg-ink px-3 py-1 font-sign text-lg tracking-[0.08em] whitespace-nowrap text-board uppercase after:absolute after:top-full after:border-x-[6px] after:border-t-[8px] after:border-x-transparent after:border-t-ink",
-            facing === "left"
-              ? "left-0 origin-bottom-left after:left-4"
-              : "right-0 origin-bottom-right after:right-4",
-          )}
+          className="absolute bottom-full left-0 block origin-bottom-left rounded-md bg-ink px-3 py-1 font-sign text-lg tracking-[0.08em] whitespace-nowrap text-board uppercase after:absolute after:top-full after:left-4 after:border-x-[6px] after:border-t-[8px] after:border-x-transparent after:border-t-ink"
         >
           {site.labels.corgiBark}
         </motion.span>
@@ -689,14 +502,9 @@ function TrickNews({ mode, count, facing }: { mode: CorgiMode; count: number; fa
   );
 }
 
-type BodyProps = {
-  state: CorgiState;
-  send: Send;
-  seated: boolean;
-  page: HTMLElement | null;
-};
+type BodyProps = { state: CorgiState; send: Send };
 
-function CorgiBody({ state, send, seated, page }: BodyProps) {
+function CorgiBody({ state, send }: BodyProps) {
   const still = useReducedMotion() === true;
   const holder = useRef<HTMLDivElement>(null);
   const corgi = useRef<HTMLDivElement>(null);
@@ -705,18 +513,21 @@ function CorgiBody({ state, send, seated, page }: BodyProps) {
   const ticketId = useId();
   const hintId = useId();
   const { mode } = state;
-  const { x, y, facing } = usePlacement({ state, send, seated, page, still, holder, corgi });
-  const { look, aim } = useLook(button, { facing, still, napping: mode === "napping" }, send);
-  const controls = useControls({ state, send, seated, page, refs, x, y, facing });
-  const frame = seated ? frames.seated : frames.parked;
+  // Home is the right-hand corner, so it trots back facing right and otherwise faces into the page.
+  const facing: Side = mode === "travelling" ? "right" : "left";
+  const { x, y } = usePlacement({ mode, send, corgi });
+  const { look, aim } = useLook(
+    button,
+    { facing, still, napping: mode === "napping", lookingAround: mode === "looking" },
+    send,
+  );
+  const controls = useControls({ mode, send, still, refs, x, y });
 
   useFetchDownloads(send, aim);
   usePutAwayOnPressElsewhere(mode, corgi, send);
-  useKeepFocus(state, button, send);
-  useComeBackOutOfSight(seated, corgi, send);
 
   return (
-    <div ref={holder} className={frame.holder}>
+    <div ref={holder} className="pointer-events-none fixed inset-0 z-30 print:hidden">
       <MotionConfig reducedMotion="user">
         <motion.div
           ref={corgi}
@@ -727,12 +538,12 @@ function CorgiBody({ state, send, seated, page }: BodyProps) {
           onDragEnd={controls.drop}
           onKeyDown={controls.putAwayOnEscape}
           style={{ x, y }}
-          className={frame.corgi}
+          className="pointer-events-auto absolute top-0 left-0 w-corgi"
         >
           <CorgiButton
             ref={button}
             mode={mode}
-            pose={poseFor(mode, latestTrick(state.tricks), still)}
+            pose={poseFor(mode, latestTrick(state.tricks))}
             look={look}
             facing={facing}
             hintId={hintId}
@@ -743,7 +554,6 @@ function CorgiBody({ state, send, seated, page }: BodyProps) {
             {mode === "serving" ? (
               <CorgiTicket
                 id={ticketId}
-                facing={facing}
                 {...controls.ticket}
                 onChoose={controls.choose}
                 onTrick={controls.doTrick}
@@ -753,22 +563,18 @@ function CorgiBody({ state, send, seated, page }: BodyProps) {
           <span id={hintId} hidden>
             {site.labels.corgiHint}
           </span>
-          <TrickNews mode={mode} count={state.tricks} facing={facing} />
+          <TrickNews mode={mode} count={state.tricks} />
         </motion.div>
       </MotionConfig>
     </div>
   );
 }
 
-// One corgi for the whole site: parked at a spot in the window, or sitting by a section heading.
+// One corgi for the whole site, at home in the window's bottom-right corner.
 export function Corgi() {
   const isClient = useIsClient();
-  const [state, send] = useReducer(corgiReducer, undefined, () => restingCorgi(readSpot()));
-  const page = usePageElement("main");
-  const seat = usePageElement(
-    state.perch !== null && state.mode !== "travelling" ? seatOf(state.perch) : null,
-  );
-  const { mode, spot } = state;
+  const [state, send] = useReducer(corgiReducer, restingCorgi);
+  const { mode } = state;
 
   useNapWhenLeftAlone(mode, send);
   useWaveOff(send);
@@ -780,9 +586,6 @@ export function Corgi() {
     return () => clearTimeout(done);
   }, [mode, state.tricks]);
 
-  useEffect(() => saveSpot(spot), [spot]);
-
   if (!isClient) return null;
-  const body = <CorgiBody state={state} send={send} seated={seat !== null} page={page} />;
-  return seat ? createPortal(body, seat) : body;
+  return <CorgiBody state={state} send={send} />;
 }

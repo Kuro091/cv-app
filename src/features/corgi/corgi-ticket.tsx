@@ -25,7 +25,6 @@ import type { LabelKey } from "@/content/schema";
 import { site } from "@/content/site";
 import { homeSections } from "@/features/navigation/sections";
 import { cn } from "@/lib/cn";
-import type { Side } from "./corgi-machine";
 import { MOUTH, TICKET_TUCK, TICKET_WIDTH } from "./corgi-yard";
 
 const [, departures, earlier, , , contact] = homeSections;
@@ -68,31 +67,25 @@ function DestinationLink({
   onChoose,
 }: {
   destination: Destination;
-  onChoose: (section: string | null, byKeyboard: boolean) => void;
+  onChoose: () => void;
 }) {
   const text = <Line icon={destination.icon}>{site.labels[destination.label]}</Line>;
   if ("section" in destination) {
     return (
-      <Link
-        to="/"
-        hash={destination.section}
-        // A click made with Enter has no click count.
-        onClick={(event) => onChoose(destination.section, event.detail === 0)}
-        className={line}
-      >
+      <Link to="/" hash={destination.section} onClick={onChoose} className={line}>
         {text}
       </Link>
     );
   }
   if ("page" in destination) {
     return (
-      <Link to={destination.page} onClick={() => onChoose(null, false)} className={line}>
+      <Link to={destination.page} onClick={onChoose} className={line}>
         {text}
       </Link>
     );
   }
   return (
-    <a href={destination.href} onClick={() => onChoose(null, false)} className={line}>
+    <a href={destination.href} onClick={onChoose} className={line}>
       {text}
     </a>
   );
@@ -104,17 +97,15 @@ const tear = { duration: 0.34, ease: [0.5, 0, 0.9, 0.6] } as const;
 
 type Props = {
   id: string;
-  facing: Side;
   opensUp: boolean;
-  shift: number;
   room: number;
-  onChoose: (section: string | null, byKeyboard: boolean) => void;
+  onChoose: () => void;
   onTrick: () => void;
 };
 
 // The paper comes out of the mouth: as it slides, only what has passed the mouth shows.
 // It goes back in the same way, or, once a place is chosen, tears off and falls.
-function useFeed({ opensUp, facing }: { opensUp: boolean; facing: Side }) {
+function useFeed(opensUp: boolean) {
   const still = useReducedMotion() === true;
   const [isPresent, safeToRemove] = usePresence();
   const ending: unknown = usePresenceData();
@@ -143,27 +134,22 @@ function useFeed({ opensUp, facing }: { opensUp: boolean; facing: Side }) {
       return () => back.stop();
     }
     void Promise.all([
-      animateParts(
-        "[data-ticket-body]",
-        { y: 56, rotate: facing === "left" ? -9 : 9, opacity: 0 },
-        tear,
-      ),
+      animateParts("[data-ticket-body]", { y: 56, rotate: -9, opacity: 0 }, tear),
       animateParts("[data-ticket-stub]", { opacity: 0 }, { duration: 0.12, delay: 0.14 }),
     ]).then(safeToRemove);
-  }, [still, isPresent, safeToRemove, ending, facing, fed, animateParts]);
+  }, [still, isPresent, safeToRemove, ending, fed, animateParts]);
 
   return { scope, clipPath, y };
 }
 
-export function CorgiTicket({ id, facing, opensUp, shift, room, onChoose, onTrick }: Props) {
-  const { scope, clipPath, y } = useFeed({ opensUp, facing });
+export function CorgiTicket({ id, opensUp, room, onChoose, onTrick }: Props) {
+  const { scope, clipPath, y } = useFeed(opensUp);
 
-  const tuck = -TICKET_TUCK;
   // A zero-sized anchor at the mouth; a top margin in percent is a share of the drawing's width.
   return (
     <div
       className="absolute top-0 size-0"
-      style={{ left: `${MOUTH.across[facing] * 100}%`, marginTop: `${MOUTH.down * 100}%` }}
+      style={{ left: `${MOUTH.across * 100}%`, marginTop: `${MOUTH.down * 100}%` }}
     >
       <motion.div
         ref={scope}
@@ -174,8 +160,8 @@ export function CorgiTicket({ id, facing, opensUp, shift, room, onChoose, onTric
           y,
           maxHeight: room,
           width: TICKET_WIDTH,
-          ...(facing === "left" ? { right: tuck } : { left: tuck }),
-          ...(opensUp ? { bottom: shift } : { top: shift }),
+          right: -TICKET_TUCK,
+          ...(opensUp ? { bottom: 0 } : { top: 0 }),
         }}
         className={cn("absolute flex flex-col text-corgi-ink", opensUp && "flex-col-reverse")}
       >

@@ -7,4 +7,8 @@
   // Pages are served at the addresses their canonical links name, without a trailing slash.
   "assets": { "html_handling": "drop-trailing-slash" },
   "routes": [{ "pattern": "minhlc.me", "custom_domain": true }],
+  "ratelimits": [
+    { "name": "CHAT_LIMITER", "namespace_id": "1001", "simple": { "limit": 6, "period": 60 } },
+  ],
+  "secrets": { "required": ["ANTHROPIC_API_KEY"] },
 }

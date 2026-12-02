@@ -17,6 +17,8 @@ const labelKeySchema = z.enum([
   "endOfTheLine",
   "askPlaceholder",
   "deskClosed",
+  "deskDeclined",
+  "deskUnavailable",
   "sectionMenu",
   "now",
   "live",

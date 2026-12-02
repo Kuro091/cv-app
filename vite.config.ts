@@ -9,13 +9,16 @@ const GENERATED_FILES = [
   "dist/**",
   ".wrangler/**",
   "src/app/routeTree.gen.ts",
+  "worker-configuration.d.ts",
   "playwright-report/**",
   "test-results/**",
 ];
 
+const SERVER_TESTS = "src/**/server/**/*.test.ts";
+
 export default defineConfig({
   plugins: [
-    // Unit tests run in jsdom; the Workers runtime plugin breaks the test runner's worker startup.
+    // Unit tests run outside the Workers runtime; its plugin breaks the test runner's worker startup.
     !process.env.VITEST && cloudflare({ viteEnvironment: { name: "ssr" } }),
     tanstackStart({
       srcDirectory: "src",
@@ -35,11 +38,22 @@ export default defineConfig({
   // Tests resolve the 3D packages' ES module builds; their CommonJS builds load the deprecated CommonJS three.
   resolve: { tsconfigPaths: true, ...(process.env.VITEST && { mainFields: ["module"] }) },
   test: {
-    include: ["src/**/*.test.{ts,tsx}"],
-    environment: "jsdom",
-    setupFiles: ["src/testing/setup-tests.ts"],
     // Run through Vite rather than Node, so the module field above applies; none of these ship an exports map.
     server: { deps: { inline: [/@react-three\//, "maath", "three-stdlib"] } },
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "browser",
+          include: ["src/**/*.test.{ts,tsx}"],
+          exclude: [SERVER_TESTS],
+          environment: "jsdom",
+          setupFiles: ["src/testing/setup-tests.ts"],
+        },
+      },
+      // Worker code has no DOM, and the Anthropic client refuses to start where it finds one.
+      { extends: true, test: { name: "server", include: [SERVER_TESTS], environment: "node" } },
+    ],
   },
   staged: {
     "*": "vp check --fix",

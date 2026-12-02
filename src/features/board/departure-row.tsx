@@ -84,10 +84,9 @@ function InterfacePreview({ study }: { study: CaseStudy }) {
   return (
     <div
       data-preview
-      data-line={study.line}
       aria-hidden="true"
       inert
-      className="pointer-events-none invisible absolute right-3 bottom-[calc(100%-0.75rem)] z-20 w-[22rem] overflow-hidden border-2 border-t-4 border-flap-edge border-t-(--line) bg-board opacity-0 shadow-[0_18px_32px_-12px_rgb(0_0_0/0.8)] transition-[opacity,visibility,transform] duration-(--motion-quick) ease-out group-hover/row:visible group-hover/row:opacity-100 group-focus-visible/row:visible group-focus-visible/row:opacity-100 max-md:hidden motion-safe:translate-y-1 motion-safe:group-hover/row:translate-y-0 motion-safe:group-focus-visible/row:translate-y-0"
+      className="pointer-events-none invisible absolute right-3 bottom-[calc(100%-0.75rem)] z-20 w-[22rem] overflow-hidden border-2 border-flap-edge bg-board opacity-0 shadow-[0_18px_32px_-12px_rgb(0_0_0/0.8)] transition-[opacity,visibility,transform] duration-(--motion-quick) ease-out group-hover/row:visible group-hover/row:opacity-100 group-focus-visible/row:visible group-focus-visible/row:opacity-100 max-md:hidden motion-safe:translate-y-1 motion-safe:group-hover/row:translate-y-0 motion-safe:group-focus-visible/row:translate-y-0"
     >
       <div className="max-h-52 overflow-hidden">
         <div className="w-[60rem] [zoom:0.36] [&_figcaption]:hidden">

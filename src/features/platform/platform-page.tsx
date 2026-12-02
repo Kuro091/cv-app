@@ -10,7 +10,6 @@ import { site } from "@/content/site";
 import { DomainLabel } from "@/features/board/domain-label";
 import { FlapText } from "@/features/board/flap-text";
 import { flapIn, useFlapIn } from "@/features/board/flap-in";
-import { LineMap, type Route } from "@/features/board/line-map";
 import { SectionMenu, besideSectionMenu } from "@/features/navigation/section-menu";
 import { platformSections } from "@/features/navigation/sections";
 import { cn } from "@/lib/cn";
@@ -101,21 +100,6 @@ function ArchitectureView({ study, highlighted }: { study: CaseStudy; highlighte
   );
 }
 
-// Drawn on a 1440 by 260 strip behind the header; its low run stays in the header's bottom padding, clear of the details row.
-const platformRoute: Omit<Route, "line"> = {
-  points: [
-    [-40, 230],
-    [600, 230],
-    [770, 60],
-    [1480, 60],
-  ],
-  stations: [
-    [300, 230],
-    [920, 60],
-    [1200, 60],
-  ],
-};
-
 function neighboursOf(study: CaseStudy) {
   const index = caseStudies.findIndex((candidate) => candidate.slug === study.slug);
   const count = caseStudies.length;
@@ -185,15 +169,8 @@ export function PlatformPage({ study }: { study: CaseStudy }) {
   return (
     <>
       <SectionMenu sections={platformSections} />
-      {/* The header's line runs the full window width; the page clips it at the window's edges. */}
-      <main data-line={study.line} className={cn("overflow-x-clip", besideSectionMenu)}>
-        <header className="relative isolate flex flex-col gap-6 py-12 md:py-20">
-          <LineMap
-            routes={[{ line: study.line, ...platformRoute }]}
-            width={1440}
-            height={260}
-            className="absolute top-0 -left-(--gutter) -z-10 h-full w-screen"
-          />
+      <main data-line={study.line} className={besideSectionMenu}>
+        <header className="flex flex-col gap-6 py-12 md:py-20">
           <h1>
             <FlapText
               lines={[study.title]}
@@ -203,7 +180,7 @@ export function PlatformPage({ study }: { study: CaseStudy }) {
               animate={false}
             />
           </h1>
-          <div className="map-label flex w-fit flex-wrap items-center gap-x-6 gap-y-3 font-sign text-lg tracking-[0.06em] text-dim uppercase md:text-xl">
+          <div className="flex w-fit flex-wrap items-center gap-x-6 gap-y-3 font-sign text-lg tracking-[0.06em] text-dim uppercase md:text-xl">
             <DomainLabel study={study} />
             <span className="tabular-nums">
               {yearSpan(study.period.start, study.period.end, site.labels.present)}

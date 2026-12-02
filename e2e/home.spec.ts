@@ -154,12 +154,6 @@ test("the portrait is a plain photo with nothing laid over it", async ({ page })
   expect(onTop).toBe(true);
 });
 
-test("the first screen stands on a plain board with no line map", async ({ page }) => {
-  await page.goto("/");
-
-  await expect(page.getByRole("region", { name: "Start" }).getByTestId("line-map")).toHaveCount(0);
-});
-
 test("with scripts on, the statement waits on blank flaps until they turn to its text", async ({
   page,
 }) => {

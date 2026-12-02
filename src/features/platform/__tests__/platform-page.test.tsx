@@ -71,16 +71,6 @@ test("the drawing scrolls inside a frame that takes focus and names the study", 
   expect(frame).toHaveAttribute("tabindex", "0");
 });
 
-test.each(caseStudies)("only the $slug line runs behind the platform header", async (study) => {
-  await renderInRouter(<PlatformPage study={study} />);
-
-  const map = screen.getByTestId("line-map");
-  const lines = Array.from(map.querySelectorAll("[data-line]"), (line) =>
-    line.getAttribute("data-line"),
-  );
-  expect(lines).toEqual([study.line]);
-});
-
 test("the section menu lists the platform's sections", async () => {
   await renderInRouter(<PlatformPage study={caseStudies[0]} />);
   const menu = within(screen.getByRole("navigation", { name: site.labels.sectionMenu }));

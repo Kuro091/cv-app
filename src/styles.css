@@ -109,13 +109,6 @@
   }
 }
 
-/* Clears the line map from under bare text, as metro maps clear the ground under their labels. */
-@utility map-label {
-  border-radius: 2px;
-  background-color: var(--color-board);
-  box-shadow: 0 0 0 0.375rem var(--color-board);
-}
-
 @layer base {
   html {
     color-scheme: dark;

@@ -124,13 +124,6 @@ test("the first screen shows his portrait, named for him", async () => {
   expect(start.getByRole("img", { name: profile.name })).toHaveAttribute("src", profile.portrait);
 });
 
-test("the first screen stands on a plain board, with no line map behind it", async () => {
-  await renderInRouter(<HomePage />);
-  const start = within(screen.getByRole("region", { name: site.labels.start }));
-
-  expect(start.queryByTestId("line-map")).toBeNull();
-});
-
 const boardHeadings = () =>
   homeSections
     .slice(1)

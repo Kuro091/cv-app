@@ -31,4 +31,3 @@ function sightEverything(isIntersecting: boolean) {
 }
 
 export const scrollEverythingIntoView = () => sightEverything(true);
-export const scrollEverythingOutOfView = () => sightEverything(false);

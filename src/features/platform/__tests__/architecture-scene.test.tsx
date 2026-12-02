@@ -65,7 +65,7 @@ test("without WebGL the platform keeps the architecture drawing and no canvas", 
   expect(screen.queryByRole("img", { name: sceneName })).toBeNull();
 });
 
-test("with WebGL the scene loads once the section nears the view, and the drawing stays until the scene has drawn", async () => {
+test("with WebGL the scene loads once the section nears the view, with the corgi on a track, and the drawing stays until the scene has drawn", async () => {
   stubWebGL();
 
   await renderInRouter(<PlatformPage study={study} />);
@@ -73,6 +73,7 @@ test("with WebGL the scene loads once the section nears the view, and the drawin
 
   const scene = await screen.findByTestId("architecture-scene", {}, { timeout: 15_000 });
   expect(scene).toHaveAccessibleName(sceneName);
+  expect(scene).toHaveAttribute("data-corgi", "on-track");
   expect(scene).not.toHaveAttribute("data-drawn");
   expect(screen.getByRole("img", { name: drawingName })).toBeVisible();
 }, 20_000);

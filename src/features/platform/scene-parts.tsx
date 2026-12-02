@@ -1,12 +1,16 @@
-import { Edges, Html, Line } from "@react-three/drei";
+import { Edges, Html, Line, useCursor } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useMemo, useRef, type ReactNode } from "react";
+import { useReducedMotion, type MotionValue } from "motion/react";
+import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Color,
   CurvePath,
   LineCurve3,
+  MathUtils,
+  MeshLambertMaterial,
   QuadraticBezierCurve3,
   Vector3,
+  type Camera,
   type Curve,
   type Group,
 } from "three";
@@ -47,6 +51,13 @@ export function usePalette() {
       ink: read("--color-ink"),
       dim: read("--color-dim"),
       line: read("--line"),
+      corgi: {
+        coat: read("--color-corgi-coat"),
+        cream: read("--color-corgi-cream"),
+        ink: read("--color-corgi-ink"),
+        cap: read("--color-corgi-cap"),
+        tongue: read("--color-corgi-tongue"),
+      },
     };
   }, [canvas]);
 }
@@ -423,4 +434,197 @@ export function Train({ cars, ...car }: TrainProps) {
   return Array.from({ length: cars }, (_, carsBehind) => (
     <Car key={carsBehind} carsBehind={carsBehind} {...car} />
   ));
+}
+
+// The station-master corgi is drawn in body lengths and shrunk to sit smaller than the buildings.
+const CORGI_SCALE = 0.7;
+// A yard seen from far off, as on a phone, still draws the corgi at least this many pixels to a body length.
+const CORGI_LEAST_PIXELS = 13;
+// In cars ahead of where a train's lead car would be.
+const CORGI_LEAD = 1;
+const STRIDE = 0.3;
+const STRIDE_SWING = 0.7;
+const TROT_BOB = 0.04;
+const HEAD_REACH = 1.2;
+const LOOK_UP = 0.35;
+const WAG_SPEED = 18;
+const WAG_SWING = 0.6;
+const TURN_RATE = 12;
+// A demand-driven canvas can sit idle for seconds; one long step would snap the head round at once.
+const LONGEST_STEP = 1 / 30;
+const SETTLED = 0.001;
+const LOOK_AHEAD = 0.001;
+const LEGS = [
+  { x: 0.3, z: 0.14, lead: 1 },
+  { x: -0.3, z: -0.14, lead: 1 },
+  { x: 0.3, z: -0.14, lead: -1 },
+  { x: -0.3, z: 0.14, lead: -1 },
+];
+const ahead = new Vector3();
+const view = new Vector3();
+
+// Pixels to one of the corgi's body lengths: it shrinks with the yard, down to a floor.
+export const corgiPixels = (zoom: number) => Math.max(CORGI_SCALE * zoom, CORGI_LEAST_PIXELS);
+
+// Around its feet on screen, in body lengths, whichever way it faces.
+export const CORGI_BOUNDS = { left: -0.85, right: 0.85, bottom: -0.4, top: 1.2 };
+
+// Where along its track the corgi stands, ahead of the trains but never past the far wall.
+export const corgiAlong = (curve: Curve<Vector3>, progress: number) =>
+  Math.min(alongTrack(curve, progress, -CORGI_LEAD), alongTrack(curve, 1, 0));
+
+const towards = (from: number, to: number, step: number) =>
+  MathUtils.damp(from, to, TURN_RATE, step);
+
+// How far the head turns from the body's heading to face the camera, as far as a neck allows.
+function headTowardViewer(camera: Camera, bodyHeading: number): number {
+  camera.getWorldDirection(view);
+  const turn = Math.atan2(view.z, -view.x) - bodyHeading;
+  return MathUtils.clamp(Math.atan2(Math.sin(turn), Math.cos(turn)), -HEAD_REACH, HEAD_REACH);
+}
+
+// Turns the head a step toward where it aims; true while it has further to turn.
+function turnHead(head: Group, look: number, lift: number, step: number): boolean {
+  head.rotation.y = towards(head.rotation.y, look, step);
+  head.rotation.z = towards(head.rotation.z, lift, step);
+  return Math.abs(head.rotation.y - look) >= SETTLED || Math.abs(head.rotation.z - lift) >= SETTLED;
+}
+
+type CorgiGuideProps = {
+  curve: Curve<Vector3>;
+  progress: MotionValue<number>;
+  // Where it waits when motion is reduced.
+  rest: number;
+  zoom: number;
+  palette: Palette;
+};
+
+export function CorgiGuide({ curve, progress, rest, zoom, palette }: CorgiGuideProps) {
+  const still = useReducedMotion();
+  const canvas = useThree((state) => state.gl.domElement);
+  const [petted, setPetted] = useState(false);
+  const wagging = petted && !still;
+  const lift = petted ? LOOK_UP : 0;
+  const body = useRef<Group>(null);
+  const trot = useRef<Group>(null);
+  const legs = useRef<Group>(null);
+  const head = useRef<Group>(null);
+  const tail = useRef<Group>(null);
+  // The board's cursor is the orbit grab, set on the frame around the canvas; the pointer shows on the canvas itself.
+  useCursor(petted, "pointer", "", canvas);
+  const paint = useMemo(() => {
+    const flat = (color: string) => new MeshLambertMaterial({ color, flatShading: true });
+    const { coat, cream, ink, cap, tongue } = palette.corgi;
+    return {
+      coat: flat(coat),
+      cream: flat(cream),
+      ink: flat(ink),
+      cap: flat(cap),
+      tongue: flat(tongue),
+    };
+  }, [palette]);
+
+  useFrame(() => {
+    if (!body.current || !trot.current || !legs.current) return;
+    const t = corgiAlong(curve, still ? rest : progress.get());
+    curve.getPointAt(t, body.current.position);
+    curve.getPointAt(Math.min(1, t + LOOK_AHEAD), ahead);
+    body.current.rotation.y = heading(ahead.sub(body.current.position));
+
+    const stride = still ? 0 : Math.sin(((t * curve.getLength()) / STRIDE) * Math.PI * 2);
+    trot.current.position.y = Math.abs(stride) * TROT_BOB;
+    // An index loop, so a frame allocates nothing.
+    for (let index = 0; index < LEGS.length; index++) {
+      legs.current.children[index].rotation.z = LEGS[index].lead * stride * STRIDE_SWING;
+    }
+  });
+
+  useFrame((state, delta) => {
+    if (!body.current || !head.current || !tail.current) return;
+    const look = petted ? headTowardViewer(state.camera, body.current.rotation.y) : 0;
+    const step = still ? Infinity : Math.min(delta, LONGEST_STEP);
+    const turning = turnHead(head.current, look, lift, step);
+    tail.current.rotation.x = wagging
+      ? Math.sin(state.clock.elapsedTime * WAG_SPEED) * WAG_SWING
+      : 0;
+    if (wagging || turning) state.invalidate();
+  });
+
+  return (
+    <group
+      ref={body}
+      onPointerOver={(event) => {
+        event.stopPropagation();
+        setPetted(true);
+      }}
+      onPointerOut={() => setPetted(false)}
+    >
+      <group ref={trot} scale={corgiPixels(zoom) / zoom}>
+        {/* An unseen box round the whole dog, so a small figure is still easy to point at. */}
+        <mesh position={[0.1, 0.6, 0]} visible={false}>
+          <boxGeometry args={[1.8, 1.3, 0.8]} />
+        </mesh>
+        <mesh position={[0, 0.45, 0]} material={paint.coat}>
+          <boxGeometry args={[0.95, 0.38, 0.44]} />
+        </mesh>
+        <mesh position={[0.4, 0.42, 0]} material={paint.cream}>
+          <boxGeometry args={[0.2, 0.3, 0.46]} />
+        </mesh>
+        <group ref={legs}>
+          {LEGS.map(({ x, z }) => (
+            <group key={`${x} ${z}`} position={[x, 0.32, z]}>
+              <mesh position={[0, -0.14, 0]} material={paint.cream}>
+                <boxGeometry args={[0.13, 0.28, 0.13]} />
+              </mesh>
+            </group>
+          ))}
+        </group>
+        <group ref={tail} position={[-0.47, 0.55, 0]}>
+          <mesh position={[-0.1, 0.12, 0]} rotation={[0, 0, 0.8]} material={paint.coat}>
+            <coneGeometry args={[0.09, 0.3, 5]} />
+          </mesh>
+        </group>
+        <group ref={head} position={[0.4, 0.62, 0]}>
+          <mesh position={[0.18, 0.12, 0]} material={paint.coat}>
+            <sphereGeometry args={[0.24, 6, 4]} />
+          </mesh>
+          <mesh position={[0.4, 0.04, 0]} material={paint.cream}>
+            <boxGeometry args={[0.22, 0.14, 0.2]} />
+          </mesh>
+          <mesh position={[0.52, 0.09, 0]} material={paint.ink}>
+            <boxGeometry args={[0.06, 0.06, 0.08]} />
+          </mesh>
+          <mesh position={[0.44, -0.06, 0]} material={paint.tongue} visible={petted}>
+            <boxGeometry args={[0.05, 0.08, 0.06]} />
+          </mesh>
+          {[-1, 1].map((side) => (
+            <Fragment key={side}>
+              <mesh position={[0.4, 0.17, side * 0.09]} material={paint.ink}>
+                <boxGeometry args={[0.04, 0.06, 0.05]} />
+              </mesh>
+              <mesh
+                position={[0.12, 0.42, side * 0.15]}
+                rotation={[side * 0.25, 0, 0]}
+                material={paint.coat}
+              >
+                <coneGeometry args={[0.1, 0.34, 4]} />
+              </mesh>
+            </Fragment>
+          ))}
+          <mesh position={[0.18, 0.37, 0]} material={paint.cap}>
+            <cylinderGeometry args={[0.11, 0.11, 0.09, 8]} />
+          </mesh>
+          <mesh position={[0.18, 0.33, 0]} material={paint.ink}>
+            <cylinderGeometry args={[0.115, 0.115, 0.03, 8]} />
+          </mesh>
+          <mesh position={[0.28, 0.33, 0]} material={paint.ink}>
+            <boxGeometry args={[0.1, 0.02, 0.18]} />
+          </mesh>
+          <mesh position={[0.29, 0.38, 0]} material={paint.cream}>
+            <boxGeometry args={[0.02, 0.04, 0.04]} />
+          </mesh>
+        </group>
+      </group>
+    </group>
+  );
 }

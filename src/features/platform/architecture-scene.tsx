@@ -2,7 +2,7 @@ import { OrbitControls, OrthographicCamera } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { clamp, useMotionValueEvent, useReducedMotion, type MotionValue } from "motion/react";
 import { Fragment, use, useMemo, useRef, useState } from "react";
-import { Vector3 } from "three";
+import { Vector3, type Curve } from "three";
 import type { Architecture } from "@/content/schema";
 import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
@@ -16,6 +16,8 @@ import {
 } from "./architecture-drawing";
 import { layoutArchitecture, type ArchitectureLayout } from "./layout-architecture";
 import {
+  CORGI_BOUNDS,
+  CorgiGuide,
   NODE_DEPTH,
   NODE_WIDTH,
   NodeModel,
@@ -23,6 +25,8 @@ import {
   Slab,
   Track,
   Train,
+  corgiAlong,
+  corgiPixels,
   nodeHeight,
   plateAnchor,
   plateLettering,
@@ -220,12 +224,15 @@ function grownYard(layout: ArchitectureLayout, size: Size, pose: Pose) {
   );
 }
 
+const placedPlates = (yard: ArchitectureLayout, pose: Pose, zoom: number) =>
+  plateExtents(yard, pose).map((plate) => placed(plate, zoom));
+
 const gapBetween = (a: Box, b: Box) =>
   Math.max(a.left - b.right, b.left - a.right, a.bottom - b.top, b.bottom - a.top);
 
 // How far plates keep clear of each other, and of buildings not their own, beyond what each needs, in pixels.
 function clearance(yard: ArchitectureLayout, zoom: number, pose: Pose) {
-  const plates = plateExtents(yard, pose).map((plate) => placed(plate, zoom));
+  const plates = placedPlates(yard, pose, zoom);
   const buildings = yard.nodes.map((node) =>
     pixelBounds(
       corners(node, [0, nodeHeight(node.kind)]).map((at) => pointExtent(project(at, pose.azimuth))),
@@ -297,6 +304,7 @@ export function frameYard(layout: ArchitectureLayout, size: Size, lettering: Let
     if (roomier(candidate.clearance, framing.clearance) > 0) framing = candidate;
   }
   const { pose, yard, zoom, center } = framing;
+  const plates = placedPlates(yard, pose, zoom);
   const below = platesBelow(yard, pose);
   // The slab reaches far enough forward to carry the plates hanging below the front row.
   const hang = Math.max(
@@ -328,19 +336,60 @@ export function frameYard(layout: ArchitectureLayout, size: Size, lettering: Let
     azimuth: pose.azimuth,
     plateWidth: pose.plateWidth,
     platesBelow: below,
+    plates,
     slabFront: hang / (zoom * Math.cos(POLAR)),
     clearance: framing.clearance,
   };
 }
 
+// The corgi guides visitors along the first track from a screen to the service behind it.
+export function corgiTrackOf({ nodes, edges }: ArchitectureLayout): number {
+  const kinds = new Map(nodes.map((node) => [node.id, node.kind]));
+  return edges.findIndex(
+    (edge) => kinds.get(edge.from) === "client" && kinds.get(edge.to) === "service",
+  );
+}
+
+type Frame = ReturnType<typeof frameYard>;
+
+const CORGI_STEP = 0.05;
+// Halfway first, then a step further out each way, short of either end.
+const CORGI_STOPS = Array.from(
+  { length: 19 },
+  (_, index) => 0.5 + Math.ceil(index / 2) * CORGI_STEP * (index % 2 === 1 ? -1 : 1),
+);
+
+// With motion reduced the corgi waits at the stop nearest halfway that name plates cover least; room below zero is covered.
+export function corgiRest({ plates, zoom, azimuth }: Frame, curve: Curve<Vector3>) {
+  const pixels = corgiPixels(zoom);
+  const roomAt = (stop: number) => {
+    const { x, y, z } = curve.getPointAt(corgiAlong(curve, stop));
+    const corgi = placed(
+      {
+        at: project([x, y, z], azimuth),
+        left: CORGI_BOUNDS.left * pixels,
+        right: CORGI_BOUNDS.right * pixels,
+        bottom: CORGI_BOUNDS.bottom * pixels,
+        top: CORGI_BOUNDS.top * pixels,
+      },
+      zoom,
+    );
+    return Math.min(0, ...plates.map((plate) => gapBetween(plate, corgi)));
+  };
+  const rooms = CORGI_STOPS.map(roomAt);
+  const room = Math.max(...rooms);
+  return { stop: CORGI_STOPS[rooms.indexOf(room)], room };
+}
+
 type YardProps = {
   layout: ArchitectureLayout;
+  corgiTrack: number;
   progress: MotionValue<number>;
   highlighted: string[];
   labels: HTMLElement;
 };
 
-function Yard({ layout, progress, highlighted, labels }: YardProps) {
+function Yard({ layout, corgiTrack, progress, highlighted, labels }: YardProps) {
   const palette = usePalette();
   const reduceMotion = useReducedMotion();
   const invalidate = useThree((state) => state.invalidate);
@@ -384,7 +433,7 @@ function Yard({ layout, progress, highlighted, labels }: YardProps) {
       />
       <group position={frame.offset}>
         <Slab nodes={frame.yard.nodes} front={frame.slabFront} palette={palette} />
-        {tracks.map(({ edge, curve }) => {
+        {tracks.map(({ edge, curve }, index) => {
           const tone = highlightTone(highlighted, edge.from, edge.to);
           const tones = toned(palette, tone);
           const { cars, dash } = sceneTracks[edge.kind];
@@ -399,6 +448,15 @@ function Yard({ layout, progress, highlighted, labels }: YardProps) {
                 color={tones.track}
                 palette={palette}
               />
+              {index === corgiTrack && (
+                <CorgiGuide
+                  curve={curve}
+                  progress={progress}
+                  rest={corgiRest(frame, curve).stop}
+                  zoom={frame.zoom}
+                  palette={palette}
+                />
+              )}
             </Fragment>
           );
         })}
@@ -450,6 +508,7 @@ export function ArchitectureScene({
   use(document.fonts.ready);
   // One layout for the scene's life, so the yard is framed once per canvas size, not on every render.
   const layout = useMemo(() => layoutArchitecture(architecture), [architecture]);
+  const corgiTrack = corgiTrackOf(layout);
   const reduceMotion = useReducedMotion();
   const trainRuns = highlighted.length > 0 && !reduceMotion;
   // Labels mount straight into their own layer: drei re-creates them when the canvas connects its events, which can leave one empty.
@@ -460,6 +519,7 @@ export function ArchitectureScene({
       <div
         data-testid="architecture-scene"
         data-drawn={drawn || undefined}
+        data-corgi={corgiTrack >= 0 ? "on-track" : undefined}
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a canvas and its label layer cannot live in an img element
         role="img"
         aria-label={`${site.labels.architectureScene}: ${title}`}
@@ -480,7 +540,13 @@ export function ArchitectureScene({
             <FirstFrame onDrawn={onDrawn} />
             <ambientLight intensity={1.1} />
             <directionalLight position={[-4, 14, 6]} intensity={2.4} />
-            <Yard layout={layout} progress={progress} highlighted={highlighted} labels={labels} />
+            <Yard
+              layout={layout}
+              corgiTrack={corgiTrack}
+              progress={progress}
+              highlighted={highlighted}
+              labels={labels}
+            />
           </Canvas>
         )}
         <div

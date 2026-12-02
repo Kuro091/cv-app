@@ -323,7 +323,7 @@ test.describe("at 390 by 844", () => {
 });
 
 test.describe("without WebGL", { tag: "@no-webgl" }, () => {
-  test("hovering a decision signal lights its nodes in the drawing and dims the rest", async ({
+  test("hovering a decision lights its nodes in the drawing and dims the rest", async ({
     page,
   }) => {
     const [study] = caseStudies;

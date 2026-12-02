@@ -1,5 +1,5 @@
 import { SectionMenu, besideSectionMenu } from "@/features/navigation/section-menu";
-import { homeSections } from "@/features/navigation/sections";
+import { homeSections, mainContentId } from "@/features/navigation/sections";
 import { cn } from "@/lib/cn";
 import { Contact } from "./contact";
 import { Credentials } from "./credentials";
@@ -14,7 +14,7 @@ export function HomePage() {
   return (
     <>
       <SectionMenu sections={homeSections} />
-      <main className={cn("overflow-x-clip", besideSectionMenu)}>
+      <main id={mainContentId} className={cn("overflow-x-clip", besideSectionMenu)}>
         <FirstScreen section={start} />
         <Departures section={departures} />
         <Experience section={experience} />

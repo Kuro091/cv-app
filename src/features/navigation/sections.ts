@@ -2,6 +2,8 @@ import type { LabelKey } from "@/content/schema";
 
 export type Section = { id: string; label: LabelKey };
 
+export const mainContentId = "content";
+
 export const homeSections = [
   { id: "start", label: "start" },
   { id: "departures", label: "departures" },

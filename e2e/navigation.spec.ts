@@ -67,6 +67,28 @@ for (const width of [1440, 390]) {
   });
 }
 
+for (const width of [1440, 390]) {
+  for (const path of pages) {
+    test(`at ${width} wide on ${path} the first Tab shows the skip link clear of the corgi, and Enter moves focus into the main content`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      const skip = page.getByRole("link", { name: site.labels.skipToContent });
+
+      await page.keyboard.press("Tab");
+      await expect(skip).toBeFocused();
+      await expect(skip).toBeInViewport();
+      const corgi = await boxOf(page.getByRole("button", { name: site.labels.corgiName }));
+      expect(overlaps(await boxOf(skip), corgi)).toBe(false);
+
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Tab");
+      await expect(page.locator("main :focus")).toHaveCount(1);
+    });
+  }
+}
+
 test("the station bar stays clear of the section menu and the corgi", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");

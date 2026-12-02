@@ -138,6 +138,7 @@ export const constructionConsole = {
     mine: "5.8 t",
     changedBy: "The driver set it to 6.2 t at 10:42",
     keepTheirs: "Keep theirs",
+    // Not named useMine: the React Compiler reads a use-prefixed property as a hook and skips the component.
     takeMine: "Use mine",
   },
 } as const;

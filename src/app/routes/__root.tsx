@@ -4,6 +4,7 @@ import { site } from "@/content/site";
 import { Corgi } from "@/features/corgi/corgi";
 import { InformationDesk } from "@/features/information-desk/desk-panel";
 import { besideSectionMenu } from "@/features/navigation/section-menu";
+import { mainContentId } from "@/features/navigation/sections";
 import { StationBar } from "@/features/navigation/station-bar";
 import { cn } from "@/lib/cn";
 import stylesUrl from "@/styles.css?url";
@@ -40,6 +41,7 @@ export const Route = createRootRoute({
 function NotFound() {
   return (
     <main
+      id={mainContentId}
       className={cn(
         "flex min-h-[calc(100svh-var(--spacing-station-bar))] flex-col justify-center gap-8",
         besideSectionMenu,
@@ -67,6 +69,12 @@ function RootDocument({ children }: { children: ReactNode }) {
       </head>
       {/* On a phone the last content scrolls up clear of the corgi resting in the corner. */}
       <body className="max-md:pb-corgi-room print:pb-0">
+        <a
+          href={`#${mainContentId}`}
+          className="fixed top-3 left-3 z-40 rounded-md border-2 border-flap-edge bg-flap px-4 py-2 font-sign text-lg tracking-[0.1em] text-ink uppercase shadow-flap not-focus:sr-only print:hidden"
+        >
+          {site.labels.skipToContent}
+        </a>
         <InformationDesk>
           <StationBar />
           <Corgi />

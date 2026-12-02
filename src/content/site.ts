@@ -68,6 +68,7 @@ export const site = siteSchema.parse({
     corgiBark: "Woof!",
     corgiSit: "Sits up",
     corgiSpin: "Spins around",
+    skipToContent: "Skip to content",
   },
 });
 

@@ -7,6 +7,7 @@ import { profile } from "@/content/profile";
 import { sideProjects } from "@/content/side-projects";
 import { emailLink, site } from "@/content/site";
 import { besideSectionMenu } from "@/features/navigation/section-menu";
+import { mainContentId } from "@/features/navigation/sections";
 import { cn } from "@/lib/cn";
 import { yearSpan } from "@/lib/year-span";
 
@@ -203,7 +204,7 @@ function Credentials() {
 export function ResumeSheet() {
   return (
     // The sheet shares the station bar's column, so the two stay centred on one axis.
-    <main className={cn(besideSectionMenu, "print:p-0")}>
+    <main id={mainContentId} className={cn(besideSectionMenu, "print:p-0")}>
       <div className="mx-auto flex max-w-4xl flex-col gap-10 py-10 md:py-14 print:max-w-none print:gap-5 print:py-0">
         <SheetHeader />
         <Experience />

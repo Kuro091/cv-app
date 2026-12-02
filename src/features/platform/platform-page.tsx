@@ -11,7 +11,7 @@ import { DomainLabel } from "@/features/board/domain-label";
 import { FlapText } from "@/features/board/flap-text";
 import { flapIn, useFlapIn } from "@/features/board/flap-in";
 import { SectionMenu, besideSectionMenu } from "@/features/navigation/section-menu";
-import { platformSections } from "@/features/navigation/sections";
+import { mainContentId, platformSections } from "@/features/navigation/sections";
 import { cn } from "@/lib/cn";
 import { yearSpan } from "@/lib/year-span";
 import { ArchitectureDrawing, crossFade } from "./architecture-drawing";
@@ -169,7 +169,7 @@ export function PlatformPage({ study }: { study: CaseStudy }) {
   return (
     <>
       <SectionMenu sections={platformSections} />
-      <main data-line={study.line} className={besideSectionMenu}>
+      <main id={mainContentId} data-line={study.line} className={besideSectionMenu}>
         <header className="flex flex-col gap-6 py-12 md:py-20">
           <h1>
             <FlapText

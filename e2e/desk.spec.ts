@@ -81,7 +81,7 @@ test("the board behind the open desk does not scroll under the wheel", async ({ 
   await expect(questionBox(page)).toBeFocused();
 
   await page.mouse.move(300, 450);
-  // Marks the html once the wheel has reached the page and two frames have painted after it.
+  // Scrolling would start within two frames of the wheel reaching the page, so that is when the position is read.
   await page.evaluate(() => {
     const mark = () => document.documentElement.setAttribute("data-wheeled", "");
     addEventListener("wheel", () => requestAnimationFrame(() => requestAnimationFrame(mark)), {

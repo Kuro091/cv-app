@@ -93,7 +93,7 @@ export function failureResponse(error: unknown): Response {
   throw error;
 }
 
-// wrangler.jsonc no longer declares the key, so the generated worker types leave it out; `wrangler secret put` sets it.
+// The key is a wrangler secret, set at deploy time, so the generated worker types leave it out.
 type DeskEnv = { CHAT_LIMITER: RateLimit; ANTHROPIC_API_KEY?: string };
 
 export async function respond(

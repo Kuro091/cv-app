@@ -1,8 +1,10 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
+import { features } from "@/content/features";
 import { emailLink, site } from "@/content/site";
 import { HomePage } from "@/features/board/home-page";
+import { FeatureFlags } from "@/features/flags/feature-flags";
 import {
   scrollEverythingIntoView,
   stubIntersectionObserver,
@@ -22,12 +24,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// The ticket's places depend on the information desk, so these tests pin it off; the desk's own tests cover it on.
 function renderSite() {
   return renderInRouter(
-    <>
+    <FeatureFlags value={{ ...features, informationDesk: false }}>
       <Corgi />
       <HomePage />
-    </>,
+    </FeatureFlags>,
   );
 }
 
@@ -216,9 +219,17 @@ test("it watches the résumé download and fetches it without holding up the dow
   expect(corgiButton()).toHaveAttribute("data-state", "eyeing");
   expect(pose()).toBe("alert");
 
-  const notPrevented = fireEvent.click(download);
+  // The window hears the click last: it records whether the page held the download up, then stops jsdom from navigating.
+  const heldUp: boolean[] = [];
+  const stopNavigation = (event: Event) => {
+    heldUp.push(event.defaultPrevented);
+    event.preventDefault();
+  };
+  window.addEventListener("click", stopNavigation);
+  fireEvent.click(download);
+  window.removeEventListener("click", stopNavigation);
 
-  expect(notPrevented).toBe(true);
+  expect(heldUp).toEqual([false]);
   expect(pose()).toBe("fetch");
 });
 

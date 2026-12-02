@@ -52,7 +52,6 @@ function answerWith(reply: () => Response) {
   return sent;
 }
 
-// The pages as the root lays them out, with the information desk switched on or off.
 function renderSite(deskOn: boolean, page: ReactNode = <StationBar />) {
   return renderInRouter(
     <FeatureFlags value={{ ...features, informationDesk: deskOn }}>

@@ -273,12 +273,18 @@ describe("respond", () => {
         throw new Error("The limiter was asked while the desk is switched off");
       },
     },
+    get ANTHROPIC_API_KEY(): string {
+      throw new Error("The key was read while the desk is switched off");
+    },
   };
 
   it("answers 404 while the desk is switched off, before reading the request or calling anyone", async () => {
-    const response = await respond(post({ messages: question }), { open: false, env: untouchable });
+    const request = post({ messages: question });
+
+    const response = await respond(request, { open: false, env: untouchable });
 
     expect(response.status).toBe(404);
+    expect(request.bodyUsed).toBe(false);
   });
 
   it("refuses an unreadable request while the desk is on", async () => {

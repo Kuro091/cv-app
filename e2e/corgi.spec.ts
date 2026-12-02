@@ -111,12 +111,13 @@ for (const viewport of [
       await page.goto("/");
 
       await carry(page, { x: 80, y: 160 });
+      const releasedAt = Date.now();
 
       const dropped = await boxOf(corgi(page));
       expect(dropped.x).toBeLessThan(viewport.width / 2);
       expect(dropped.y).toBeLessThan(viewport.height / 2);
-      await expect(corgi(page)).toHaveAttribute("data-state", "travelling", { timeout: 3000 });
-      await expectAtHome(page, 4000);
+      await expect(corgi(page)).toHaveAttribute("data-state", "travelling");
+      await expectAtHome(page, 4000 - (Date.now() - releasedAt));
       await expect(corgi(page)).toHaveAttribute("data-state", /idle|watching|petted/);
     });
 
@@ -221,11 +222,19 @@ test.describe("with reduced motion", () => {
   test("a dropped corgi is straight back in the corner without trotting", async ({ page }) => {
     await page.goto("/");
 
+    // Every state the corgi passes through is logged on the body.
+    await corgi(page).evaluate((button) => {
+      new MutationObserver(() => {
+        document.body.dataset.corgiStates = `${document.body.dataset.corgiStates ?? ""} ${button.dataset.state}`;
+      }).observe(button, { attributeFilter: ["data-state"] });
+    });
+
     await carry(page, { x: 80, y: 160 });
 
-    await expect(corgi(page)).toHaveAttribute("data-state", /idle|watching|petted/);
-    await expect(corgi(page).locator("svg")).not.toHaveAttribute("data-pose", "trot");
     await expectAtHome(page, 500);
+    const body = page.locator("body");
+    await expect(body).toHaveAttribute("data-corgi-states", /carried/);
+    await expect(body).not.toHaveAttribute("data-corgi-states", /landing|looking|travelling/);
   });
 
   test("the ticket is out at once, with nothing sliding", async ({ page }) => {

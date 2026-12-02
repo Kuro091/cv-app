@@ -22,8 +22,7 @@ export const TICKET_HEIGHT = 270;
 // The paper's corner tucks this far into the mouth.
 export const TICKET_TUCK = 12;
 
-// Home is the bottom-right corner, lifted clear of navigation there; a window too short to clear
-// it still keeps the corgi inside. Whole pixels keep the drawing's lines crisp.
+// Lifted clear of navigation in its corner; whole pixels keep the drawing's lines crisp.
 export function homePoint({ width, height, corgi, always }: Yard): Point {
   const x = width - corgi.width - EDGE;
   const beside = always
@@ -39,8 +38,7 @@ export function homePoint({ width, height, corgi, always }: Yard): Point {
   return { x, y: Math.round(Math.max(EDGE, y)) };
 }
 
-// The paper comes out toward the roomier half of the window. It stops short of navigation when the
-// whole ticket fits before it, and otherwise lies over it.
+// Lies over navigation rather than scroll when the whole ticket does not fit before it.
 export function ticketRoom(drawing: Box, yard: Yard) {
   const width = drawing.right - drawing.left;
   const mouth = { x: drawing.left + width * MOUTH.across, y: drawing.top + width * MOUTH.down };

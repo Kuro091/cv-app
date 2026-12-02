@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import type { Section } from "./sections";
 
 // Pages with the menu keep their content and station bar clear of its column on the right, which
-// also fits the parked corgi; --gutter lets a full-bleed backdrop reach back to the window's left edge.
+// also fits the corgi's home; --gutter lets a full-bleed backdrop reach back to the window's left edge.
 export const besideSectionMenu =
   "pr-4 pl-(--gutter) [--gutter:--spacing(4)] md:pr-[calc(var(--spacing-corgi)+--spacing(4))] md:[--gutter:--spacing(10)] lg:[--gutter:--spacing(16)]";
 

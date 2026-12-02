@@ -85,16 +85,12 @@ const poseFor = (mode: CorgiMode, trick: Trick): CorgiPose =>
   mode === "trick" ? trick : poses[mode];
 
 const moments: Partial<
-  Record<
-    CorgiMode,
-    { ms: number; end: "trickDone" | "fetchDone" | "waveDone" | "landed" | "lookDone" }
-  >
+  Record<CorgiMode, { ms: number; end: "trickDone" | "fetchDone" | "waveDone" | "landed" }>
 > = {
   trick: { ms: TRICK_MS, end: "trickDone" },
   fetching: { ms: FETCH_MS, end: "fetchDone" },
   waving: { ms: WAVE_MS, end: "waveDone" },
   landing: { ms: LAND_MS, end: "landed" },
-  looking: { ms: LOOK_AROUND_MS, end: "lookDone" },
 };
 
 const inputEvents = ["pointermove", "pointerdown", "keydown", "scroll"] as const;
@@ -157,13 +153,15 @@ function useNapWhenLeftAlone(mode: CorgiMode, send: Send) {
   }, [mode, send]);
 }
 
-type LookOptions = { facing: Side; still: boolean; napping: boolean; lookingAround: boolean };
+type LookOptions = { mode: CorgiMode; facing: Side; still: boolean };
 
 function useLook(
   button: RefObject<HTMLButtonElement | null>,
-  { facing, still, napping, lookingAround }: LookOptions,
+  { mode, facing, still }: LookOptions,
   send: Send,
 ) {
+  const napping = mode === "napping";
+  const lookingAround = mode === "looking";
   const lookX = useMotionValue(0);
   const lookY = useMotionValue(0);
   const look = {
@@ -181,7 +179,7 @@ function useLook(
     lookY.set(look.y);
   }
 
-  // On arriving somewhere it first looks ahead and up, toward the page.
+  // Fresh on the page, it first looks ahead and up toward the content.
   useEffect(() => {
     if (still) return;
     lookX.set(-1);
@@ -197,14 +195,19 @@ function useLook(
   useEffect(() => {
     if (!lookingAround) return;
     const timing = { duration: LOOK_AROUND_MS / 1000 };
+    let isCancelled = false;
     const sweep = [
       animate(lookX, [0, -1, 1, 0], timing),
       animate(lookY, [0, -0.6, -0.6, 0], timing),
     ];
+    void Promise.all(sweep).then(() => {
+      if (!isCancelled) send({ type: "lookDone" });
+    });
     return () => {
+      isCancelled = true;
       for (const part of sweep) part.stop();
     };
-  }, [lookingAround, lookX, lookY]);
+  }, [lookingAround, send, lookX, lookY]);
 
   // Resubscribing on falling asleep lets the next pointer move report nearness again, which wakes it.
   // While it looks around, the pointer does not steer its eyes.
@@ -516,11 +519,7 @@ function CorgiBody({ state, send }: BodyProps) {
   // Home is the right-hand corner, so it trots back facing right and otherwise faces into the page.
   const facing: Side = mode === "travelling" ? "right" : "left";
   const { x, y } = usePlacement({ mode, send, corgi });
-  const { look, aim } = useLook(
-    button,
-    { facing, still, napping: mode === "napping", lookingAround: mode === "looking" },
-    send,
-  );
+  const { look, aim } = useLook(button, { mode, facing, still }, send);
   const controls = useControls({ mode, send, still, refs, x, y });
 
   useFetchDownloads(send, aim);

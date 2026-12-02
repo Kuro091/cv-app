@@ -40,7 +40,7 @@
   --ease-flap: cubic-bezier(0.16, 1, 0.3, 1);
 
   --spacing-station-bar: 2.75rem;
-  /* The corgi's width; from md up the section menu's column is this plus 0.5rem either side, so it parks there. */
+  /* The corgi's width; from md up the section menu's column is this plus 0.5rem either side, so the corgi's home sits there. */
   --spacing-corgi: 5rem;
 
   /* A flap swinging down from its hinge into place, and the quick half-turn a row's number plate ticks over. */

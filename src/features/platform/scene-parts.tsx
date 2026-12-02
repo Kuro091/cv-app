@@ -111,19 +111,22 @@ function Body({ size, position, side, top = side, outline }: BodyProps) {
   );
 }
 
-export function slabBounds(nodes: PlacedNode[]) {
+// The slab runs a margin round the buildings, or further forward where plates hang below the front row.
+export function slabBounds(nodes: PlacedNode[], frontReach = 0) {
   const xs = nodes.map((node) => node.x);
   const zs = nodes.map((node) => node.z);
   return {
     left: Math.min(...xs) - NODE_WIDTH / 2 - SLAB_MARGIN,
     right: Math.max(...xs) + NODE_WIDTH / 2 + SLAB_MARGIN,
     back: Math.min(...zs) - NODE_DEPTH / 2 - SLAB_MARGIN,
-    front: Math.max(...zs) + NODE_DEPTH / 2 + SLAB_MARGIN,
+    front: Math.max(...zs) + NODE_DEPTH / 2 + Math.max(SLAB_MARGIN, frontReach),
   };
 }
 
-export function Slab({ nodes, palette }: { nodes: PlacedNode[]; palette: Palette }) {
-  const { left, right, back, front } = slabBounds(nodes);
+type SlabProps = { nodes: PlacedNode[]; front: number; palette: Palette };
+
+export function Slab({ nodes, front: frontReach, palette }: SlabProps) {
+  const { left, right, back, front } = slabBounds(nodes, frontReach);
 
   return (
     <Body
@@ -258,9 +261,10 @@ export function plateLettering(labels: HTMLElement): Lettering {
   if (!context) throw new Error("Plates are measured on a 2D canvas");
   const style = getComputedStyle(labels);
   context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  context.letterSpacing = style.letterSpacing;
+  // Letter spacing is added by hand; not every canvas applies its own.
+  const tracking = Number.parseFloat(style.letterSpacing);
   return {
-    width: (text) => context.measureText(text.toUpperCase()).width,
+    width: (text) => context.measureText(text.toUpperCase()).width + tracking * text.length,
     lineHeight: Number.parseFloat(style.lineHeight),
   };
 }

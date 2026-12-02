@@ -17,6 +17,11 @@ const sceneName = `${site.labels.architectureScene}: ${study.title}`;
 beforeEach(() => {
   stubMotionPreference();
   stubIntersectionObserver();
+  // jsdom has no font loading; the scene waits for fonts before it measures its plates.
+  Object.defineProperty(document, "fonts", {
+    configurable: true,
+    value: { ready: Promise.resolve() },
+  });
   // jsdom has no ResizeObserver; a canvas that is never measured never starts a WebGL renderer.
   vi.stubGlobal(
     "ResizeObserver",

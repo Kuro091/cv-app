@@ -1,7 +1,7 @@
 import { OrbitControls, OrthographicCamera } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { clamp, useMotionValueEvent, useReducedMotion, type MotionValue } from "motion/react";
-import { Fragment, useMemo, useRef, useState } from "react";
+import { Fragment, use, useMemo, useRef, useState } from "react";
 import { Vector3 } from "three";
 import type { Architecture } from "@/content/schema";
 import { site } from "@/content/site";
@@ -18,13 +18,13 @@ import { layoutArchitecture, type ArchitectureLayout } from "./layout-architectu
 import {
   NODE_DEPTH,
   NODE_WIDTH,
-  plateAnchor,
   NodeModel,
   SLAB_HEIGHT,
   Slab,
   Track,
   Train,
   nodeHeight,
+  plateAnchor,
   plateLettering,
   plateSize,
   type Lettering,
@@ -47,18 +47,20 @@ const CAMERA_DISTANCE = 80;
 const NEAR_SQUARE = 1.3;
 // The drawing's layout is spaced for flat boxes; buildings seen from an angle need at least this much more room.
 const LEAST_SPREAD: Spread = { column: 1.5, row: 1.8 };
-const MOST_GROWTH = 4;
+// The yard fills its frame by its own shape first; only crowded plates stretch it further.
+const GROWTHS = [1.5, 4];
 // Where plates crowd, the buildings spread further apart, in these steps.
 const ROOMS = [1, 1.25, 1.5, 2];
 // Trains stop halfway along their tracks when motion is reduced.
 const RESTING_PROGRESS = 0.5;
 const RUN_SECONDS = 2.4;
-const PLATE_RANGE = [80, 160] as const;
+const PLATE_RANGE = [76, 160] as const;
 const PLATE_SHARE = 0.6;
 const FIT_MARGIN = 1.03;
 const SEARCH_STEPS = 30;
 // Plates aim wider apart than the 8px the page keeps, so rounding on screen never closes the gap.
-const PLATE_GAP = 12;
+const PLATE_GAP = 10;
+const BUILDING_GAP = 2;
 // Within this share of the best zoom, the frame counts as filled.
 const FILLED = 0.99;
 
@@ -90,6 +92,14 @@ function project([x, y, z]: Point, azimuth: number): [number, number] {
 
 type Extent = { at: [number, number]; left: number; right: number; bottom: number; top: number };
 
+const pointExtent = (at: [number, number]): Extent => ({
+  at,
+  left: 0,
+  right: 0,
+  bottom: 0,
+  top: 0,
+});
+
 // Staggered plates alternate lane by lane: one above its roof, the next below its building's front.
 function platesBelow(yard: ArchitectureLayout, { stagger }: Pose): Set<string> {
   if (!stagger) return new Set();
@@ -116,31 +126,26 @@ function plateExtents(yard: ArchitectureLayout, pose: Pose): Extent[] {
   });
 }
 
+const corners = (node: ArchitectureLayout["nodes"][number]): Point[] =>
+  [-1, 1].flatMap((side) =>
+    [-1, 1].flatMap((end) =>
+      [0, nodeHeight(node.kind)].map((y): Point => [
+        node.x + (side * NODE_WIDTH) / 2,
+        y,
+        node.z + (end * NODE_DEPTH) / 2,
+      ]),
+    ),
+  );
+
 // The slab, every roof and every name plate; plates keep their pixel size whatever the zoom.
 function extentsOf(yard: ArchitectureLayout, pose: Pose): Extent[] {
   const { azimuth } = pose;
-  const point = (at: Point): Extent => ({
-    at: project(at, azimuth),
-    left: 0,
-    right: 0,
-    bottom: 0,
-    top: 0,
-  });
+  const point = (at: Point) => pointExtent(project(at, azimuth));
   const slab = slabBounds(yard.nodes);
   const slabCorners = [slab.left, slab.right].flatMap((x) =>
     [slab.back, slab.front].flatMap((z) => [0, -SLAB_HEIGHT].map((y) => point([x, y, z]))),
   );
-  const roofs = yard.nodes.flatMap((node) =>
-    [-1, 1].flatMap((side) =>
-      [-1, 1].map((end) =>
-        point([
-          node.x + (side * NODE_WIDTH) / 2,
-          nodeHeight(node.kind),
-          node.z + (end * NODE_DEPTH) / 2,
-        ]),
-      ),
-    ),
-  );
+  const roofs = yard.nodes.flatMap((node) => corners(node).map(point));
   return [...slabCorners, ...roofs, ...plateExtents(yard, pose)];
 }
 
@@ -192,6 +197,7 @@ type Pose = {
   swap: boolean;
   azimuth: number;
   stagger: boolean;
+  growth: number;
   room: number;
   plateWidth: number;
   lettering: Lettering;
@@ -211,21 +217,44 @@ function filledYard(layout: ArchitectureLayout, size: Size, pose: Pose) {
     framed(
       growsRows ? { ...base, row: base.row * growth } : { ...base, column: base.column * growth },
     );
-  return grown(largest(1, MOST_GROWTH, (growth) => grown(growth).zoom >= least.zoom * FILLED));
+  return grown(largest(1, pose.growth, (growth) => grown(growth).zoom >= least.zoom * FILLED));
 }
 
 const gapBetween = (a: ReturnType<typeof placed>, b: ReturnType<typeof placed>) =>
   Math.max(a.left - b.right, b.left - a.right, a.bottom - b.top, b.bottom - a.top);
 
-// The narrowest clear space between any two plates, in pixels; negative where two overlap.
-function plateClearance(yard: ArchitectureLayout, zoom: number, pose: Pose) {
-  const boxes = plateExtents(yard, pose).map((plate) => placed(plate, zoom));
-  return Math.min(
-    ...boxes.flatMap((box, index) => boxes.slice(index + 1).map((other) => gapBetween(box, other))),
+// How far plates keep clear of each other, and of buildings not their own, beyond what each needs, in pixels.
+function clearance(yard: ArchitectureLayout, zoom: number, pose: Pose) {
+  const plates = plateExtents(yard, pose).map((plate) => placed(plate, zoom));
+  const buildings = yard.nodes.map((node) =>
+    pixelBounds(
+      corners(node).map((at) => pointExtent(project(at, pose.azimuth))),
+      zoom,
+    ),
   );
+  const pairs = plates.flatMap((plate, index) =>
+    plates.slice(index + 1).map((other) => gapBetween(plate, other)),
+  );
+  const overBuildings = plates.flatMap((plate, index) =>
+    buildings
+      .filter((_, building) => building !== index)
+      .map((building) => gapBetween(plate, building)),
+  );
+  return {
+    plates: Math.min(...pairs) - PLATE_GAP,
+    buildings: Math.min(...overBuildings) - BUILDING_GAP,
+  };
 }
 
-function frameYard(layout: ArchitectureLayout, size: Size, lettering: Lettering) {
+type Clearance = ReturnType<typeof clearance>;
+
+const clears = ({ plates, buildings }: Clearance) => plates >= 0 && buildings >= 0;
+
+// Plates apart matter first; then plates clear of other buildings.
+const roomier = (a: Clearance, b: Clearance) =>
+  Math.min(a.plates, 0) - Math.min(b.plates, 0) || a.buildings - b.buildings;
+
+export function frameYard(layout: ArchitectureLayout, size: Size, lettering: Lettering) {
   const tall = size.width < size.height * NEAR_SQUARE;
   const lanesAcross = (swap: boolean) =>
     new Set(layout.nodes.map((node) => (swap ? node.z : node.x))).size;
@@ -238,28 +267,35 @@ function frameYard(layout: ArchitectureLayout, size: Size, lettering: Lettering)
   // Plates side by side share the canvas's own width, whatever the window: a phone, or the column beside the decisions.
   const plateWidth = (swap: boolean) =>
     clamp(PLATE_RANGE[0], PLATE_RANGE[1], (size.width / lanesAcross(swap)) * PLATE_SHARE);
-  // The yard turns, keeps plates above roofs and keeps buildings close, each only while plates stay apart.
-  const views = [
-    { azimuth: tall ? TURNS.tall : TURNS.wide, stagger: false },
-    { azimuth: 0, stagger: false },
-    { azimuth: 0, stagger: true },
-  ];
-  const poses = ROOMS.flatMap((room) =>
-    swaps.flatMap((swap) =>
-      views.map((view) => ({ ...view, swap, room, plateWidth: plateWidth(swap), lettering })),
+  // The yard turns to show its buildings' sides; only where no turned pose keeps its plates apart does it face straight on.
+  const views = [tall ? TURNS.tall : TURNS.wide, 0].flatMap((azimuth) =>
+    [false, true].flatMap((stagger) => GROWTHS.map((growth) => ({ azimuth, stagger, growth }))),
+  );
+  // Plates stand above their roofs, and buildings stay close, as far as the plates allow.
+  const poses = views.flatMap((view) =>
+    ROOMS.flatMap((room) =>
+      swaps.map((swap) => ({ ...view, swap, room, plateWidth: plateWidth(swap), lettering })),
     ),
   );
   const framings = poses.map((pose) => () => {
     const filled = filledYard(layout, size, pose);
-    return { pose, ...filled, clearance: plateClearance(filled.yard, filled.zoom, pose) };
+    return { pose, ...filled, clearance: clearance(filled.yard, filled.zoom, pose) };
   });
   let framing = framings[0]();
   for (const next of framings.slice(1)) {
-    if (framing.clearance >= PLATE_GAP) break;
+    if (clears(framing.clearance)) break;
     const candidate = next();
-    if (candidate.clearance > framing.clearance) framing = candidate;
+    if (roomier(candidate.clearance, framing.clearance) > 0) framing = candidate;
   }
   const { pose, yard, zoom, center } = framing;
+  const below = platesBelow(yard, pose);
+  // The slab reaches far enough forward to carry the plates hanging below the front row.
+  const hang = Math.max(
+    0,
+    ...plateExtents(yard, pose)
+      .filter((_, index) => below.has(yard.nodes[index].id))
+      .map((plate) => plate.top - plate.bottom),
+  );
 
   const right = new Vector3(Math.cos(pose.azimuth), 0, -Math.sin(pose.azimuth));
   const up = new Vector3(
@@ -282,7 +318,9 @@ function frameYard(layout: ArchitectureLayout, size: Size, lettering: Lettering)
     camera,
     azimuth: pose.azimuth,
     plateWidth: pose.plateWidth,
-    platesBelow: platesBelow(yard, pose),
+    platesBelow: below,
+    slabFront: hang / (zoom * Math.cos(POLAR)),
+    clearance: framing.clearance,
   };
 }
 
@@ -336,7 +374,7 @@ function Yard({ layout, progress, highlighted, labels }: YardProps) {
         maxAzimuthAngle={frame.azimuth + ORBIT_REACH}
       />
       <group position={frame.offset}>
-        <Slab nodes={frame.yard.nodes} palette={palette} />
+        <Slab nodes={frame.yard.nodes} front={frame.slabFront} palette={palette} />
         {tracks.map(({ edge, curve }) => {
           const tone = highlightTone(highlighted, edge.from, edge.to);
           const tones = toned(palette, tone);
@@ -399,6 +437,8 @@ export function ArchitectureScene({
   drawn,
   onDrawn,
 }: Props) {
+  // Plates are measured in the board's lettering, so the scene waits for its fonts.
+  use(document.fonts.ready);
   const layout = layoutArchitecture(architecture);
   const reduceMotion = useReducedMotion();
   const trainRuns = highlighted.length > 0 && !reduceMotion;

@@ -14,7 +14,7 @@ beforeAll(() => {
 
 const [study] = caseStudies;
 
-function signal(index: number) {
+function decisionItem(index: number) {
   const decisions = within(screen.getByRole("region", { name: site.labels.decisions }));
   return decisions.getAllByRole("article")[index];
 }
@@ -34,12 +34,12 @@ test("the decisions are an ordered list, each naming the nodes it calls at", asy
 
   expect(decisions.getAllByRole("listitem")).toHaveLength(study.decisions.length);
   for (const [index, decision] of study.decisions.entries()) {
-    const item = within(signal(index));
+    const item = within(decisionItem(index));
     expect(item.getByRole("heading", { level: 3, name: decision.title })).toBeInTheDocument();
     for (const id of decision.nodes) {
       const node = study.architecture.nodes.find((candidate) => candidate.id === id);
       if (!node) throw new Error(`The architecture has no node ${id}`);
-      expect(signal(index)).toHaveTextContent(node.label);
+      expect(decisionItem(index)).toHaveTextContent(node.label);
     }
   }
 });
@@ -65,7 +65,7 @@ test("hovering a decision turns only its number to the line color and lights the
     .filter((edge) => first.nodes.includes(edge.from) && first.nodes.includes(edge.to))
     .map((edge) => `${edge.from}-${edge.to}`);
 
-  fireEvent.pointerEnter(signal(0), { pointerType: "mouse" });
+  fireEvent.pointerEnter(decisionItem(0), { pointerType: "mouse" });
 
   expect(litNumbers()).toEqual(["1"]);
   expect(route).not.toHaveLength(0);
@@ -78,7 +78,7 @@ test("a focused decision names the route it lights in a polite live region", asy
   const status = screen.getByText((_, element) => element?.getAttribute("aria-live") === "polite");
   expect(status).toBeEmptyDOMElement();
 
-  act(() => signal(0).focus());
+  act(() => decisionItem(0).focus());
   expect(status).toHaveTextContent(site.labels.routeLit);
   for (const id of first.nodes) {
     const node = study.architecture.nodes.find((candidate) => candidate.id === id);
@@ -86,41 +86,41 @@ test("a focused decision names the route it lights in a polite live region", asy
     expect(status).toHaveTextContent(node.label);
   }
 
-  act(() => signal(0).blur());
+  act(() => decisionItem(0).blur());
   expect(status).toBeEmptyDOMElement();
 });
 
-test("hovering a signal lights exactly its nodes in the drawing, and leaving clears them", async () => {
+test("hovering a decision lights exactly its nodes in the drawing, and leaving clears them", async () => {
   await renderInRouter(<PlatformPage study={study} />);
   const [, second] = study.decisions;
 
   expect(highlightedNodes()).toEqual([]);
-  fireEvent.pointerEnter(signal(1), { pointerType: "mouse" });
+  fireEvent.pointerEnter(decisionItem(1), { pointerType: "mouse" });
   expect(new Set(highlightedNodes())).toEqual(new Set(second.nodes));
 
-  fireEvent.pointerLeave(signal(1), { pointerType: "mouse" });
+  fireEvent.pointerLeave(decisionItem(1), { pointerType: "mouse" });
   expect(highlightedNodes()).toEqual([]);
 });
 
-test("keyboard focus on a signal lights its nodes, and moving on clears them", async () => {
+test("keyboard focus on a decision lights its nodes, and moving on clears them", async () => {
   await renderInRouter(<PlatformPage study={study} />);
   const [first] = study.decisions;
 
-  act(() => signal(0).focus());
+  act(() => decisionItem(0).focus());
   expect(new Set(highlightedNodes())).toEqual(new Set(first.nodes));
 
-  act(() => signal(0).blur());
+  act(() => decisionItem(0).blur());
   expect(highlightedNodes()).toEqual([]);
 });
 
-test("leaving a hovered signal hands the light back to the keyboard-focused one", async () => {
+test("leaving a hovered decision hands the light back to the keyboard-focused one", async () => {
   await renderInRouter(<PlatformPage study={study} />);
   const [first, second] = study.decisions;
 
-  act(() => signal(0).focus());
-  fireEvent.pointerEnter(signal(1), { pointerType: "mouse" });
+  act(() => decisionItem(0).focus());
+  fireEvent.pointerEnter(decisionItem(1), { pointerType: "mouse" });
   expect(new Set(highlightedNodes())).toEqual(new Set(second.nodes));
 
-  fireEvent.pointerLeave(signal(1), { pointerType: "mouse" });
+  fireEvent.pointerLeave(decisionItem(1), { pointerType: "mouse" });
   expect(new Set(highlightedNodes())).toEqual(new Set(first.nodes));
 });

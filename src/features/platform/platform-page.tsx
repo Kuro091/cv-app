@@ -16,7 +16,7 @@ import { platformSections } from "@/features/navigation/sections";
 import { cn } from "@/lib/cn";
 import { yearSpan } from "@/lib/year-span";
 import { ArchitectureDrawing, crossFade } from "./architecture-drawing";
-import { DecisionSignals } from "./decision-signals";
+import { Decisions } from "./decisions";
 import { interfaces } from "./interfaces/registry";
 import { useWebGL } from "./use-webgl";
 
@@ -230,7 +230,7 @@ export function PlatformPage({ study }: { study: CaseStudy }) {
             <ArchitectureView study={study} highlighted={highlighted} />
           </PlatformSection>
           <PlatformSection label={decisions.label} id={decisions.id}>
-            <DecisionSignals study={study} lit={lit} onLight={setLit} />
+            <Decisions study={study} lit={lit} onLight={setLit} />
           </PlatformSection>
         </div>
 

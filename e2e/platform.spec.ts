@@ -189,10 +189,10 @@ for (const slug of ["driver-tablet-app", "faceless-studio"]) {
     const section = await sceneInView(page);
     await expect(section.getByTestId("architecture-scene")).toHaveAttribute("data-drawn");
 
-    const legend = section
+    const figure = section
       .getByRole("figure")
       .filter({ has: page.getByTestId("architecture-scene") });
-    const listed = await legend.locator("figcaption > ul:not(.sr-only) > li").allTextContents();
+    const listed = await figure.getByRole("list").first().getByRole("listitem").allTextContents();
     const used = [...new Set(study.architecture.edges.map((edge) => edgeLabels[edge.kind]))];
     expect(listed.toSorted()).toEqual(used.toSorted());
   });

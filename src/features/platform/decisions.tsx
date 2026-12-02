@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 
 type Light = (decision: Decision | undefined) => void;
 
-type SignalProps = {
+type DecisionItemProps = {
   decision: Decision;
   number: number;
   stops: string;
@@ -14,7 +14,7 @@ type SignalProps = {
   onFocusChange: Light;
 };
 
-function Signal({ decision, number, stops, lit, onPoint, onFocusChange }: SignalProps) {
+function DecisionItem({ decision, number, stops, lit, onPoint, onFocusChange }: DecisionItemProps) {
   const titleId = useId();
   // A tap already focuses the decision, which lights it; touch pointers would clear it again as they lift.
   const point = (next: Decision | undefined) => (event: PointerEvent) => {
@@ -62,7 +62,7 @@ function Signal({ decision, number, stops, lit, onPoint, onFocusChange }: Signal
 
 type Props = { study: CaseStudy; lit: Decision | undefined; onLight: Light };
 
-export function DecisionSignals({ study, lit, onLight }: Props) {
+export function Decisions({ study, lit, onLight }: Props) {
   // The pointer previews a decision; when it leaves, the keyboard-focused one, if any, lights again.
   const [focused, setFocused] = useState<Decision>();
   const stopsOf = (decision: Decision) =>
@@ -85,7 +85,7 @@ export function DecisionSignals({ study, lit, onLight }: Props) {
       <ol className="divide-y divide-flap-edge">
         {study.decisions.map((decision, index) => (
           <li key={decision.title}>
-            <Signal
+            <DecisionItem
               decision={decision}
               number={index + 1}
               stops={stopsOf(decision)}

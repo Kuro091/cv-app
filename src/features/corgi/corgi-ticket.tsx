@@ -101,8 +101,7 @@ type Props = {
   onTrick: () => void;
 };
 
-// The paper comes out of the mouth: as it slides, only what has passed the mouth shows.
-// It goes back in the same way, or, once a place is chosen, tears off and falls.
+// Only paper past the mouth shows; it rolls back in, or tears off and falls once a place is chosen.
 function useFeed(opensUp: boolean) {
   const still = useReducedMotion() === true;
   const [isPresent, safeToRemove] = usePresence();

@@ -78,8 +78,7 @@ type TrackPlan = {
   laneZ: number | undefined;
 };
 
-// Tracks leave and enter a node sideways and turn only in the gaps between columns, or in the lane
-// between rows when they cross a column, so they never run through another node.
+// Tracks turn only in the gaps between columns, or between rows to cross one, so they never run through a node.
 function planTrack(from: PlacedNode, to: PlacedNode, direction: number): TrackPlan {
   const exitX = from.x + (direction * COLUMN_STEP) / 2;
   const crossesColumn = Math.abs(to.x - from.x) > COLUMN_STEP;
@@ -136,8 +135,7 @@ function spread<T>(
 const isStraight = (plan: TrackPlan) =>
   plan.laneZ === undefined && plan.from.x !== plan.to.x && plan.from.z === plan.to.z;
 
-// Stubs meeting one gap at one row share a spread, whichever node they come from, so stubs facing
-// each other across the gap never lie on one line. A straight track has one stub for both ends.
+// Stubs meeting one gap at one row share a spread, so stubs facing each other never lie on one line.
 function portZs(plans: TrackPlan[]): { start: number; end: number }[] {
   const endsByPlan = plans.map((plan) => {
     const exit = {

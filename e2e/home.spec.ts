@@ -132,12 +132,32 @@ test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
   test("the statement is readable at once and stays still", async ({ page }) => {
+    await page.clock.install();
     await page.goto("/");
     const tiles = statementTiles(page);
 
     expect(await tiles.textContent()).toBe(tilesAtRest);
-    await page.waitForTimeout(600);
+    await page.clock.runFor(600);
     expect(await tiles.textContent()).toBe(tilesAtRest);
+  });
+});
+
+test.describe("with JavaScript off", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the statement shows in its tiles, the portrait beside the name, and no heading waits to flap in", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const firstLetter = statementTiles(page).locator("[class*='aspect-'] > span").first();
+
+    await expect(statementTiles(page)).toHaveText(tilesAtRest);
+    await expect(firstLetter).toHaveCSS("visibility", "visible");
+    await expect(page.getByRole("img", { name: "Luu Cong Minh" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Departures" })).toHaveCSS(
+      "opacity",
+      "1",
+    );
   });
 });
 

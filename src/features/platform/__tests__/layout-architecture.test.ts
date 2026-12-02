@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, test } from "vite-plus/test";
 import { caseStudies } from "@/content/case-studies";
 import { layoutArchitecture, placedNode } from "../layout-architecture";
 
@@ -28,18 +28,18 @@ describe.each(caseStudies)("layoutArchitecture for $slug", ({ architecture }) =>
   const layout = layoutArchitecture(architecture);
   const placed = (id: string) => placedNode(layout.nodes, id);
 
-  it("returns the same layout for the same input", () => {
+  test("returns the same layout for the same input", () => {
     expect(layoutArchitecture(structuredClone(architecture))).toEqual(layout);
   });
 
-  it("places every node once, on its own spot at track level", () => {
+  test("places every node once, on its own spot at track level", () => {
     expect(layout.nodes.map((node) => node.id)).toEqual(architecture.nodes.map((node) => node.id));
     const spots = new Set(layout.nodes.map((node) => `${node.x},${node.z}`));
     expect(spots.size).toBe(layout.nodes.length);
     for (const node of layout.nodes) expect(node.y).toBe(0);
   });
 
-  it("puts every client left of each service it requests", () => {
+  test("puts every client left of each service it requests", () => {
     const requests = architecture.edges.filter(
       (edge) => placed(edge.from).kind === "client" && placed(edge.to).kind === "service",
     );
@@ -48,7 +48,7 @@ describe.each(caseStudies)("layoutArchitecture for $slug", ({ architecture }) =>
     }
   });
 
-  it("puts externals right of every other node", () => {
+  test("puts externals right of every other node", () => {
     const externals = layout.nodes.filter((node) => node.kind === "external");
     const others = layout.nodes.filter((node) => node.kind !== "external");
     for (const external of externals) {
@@ -56,7 +56,7 @@ describe.each(caseStudies)("layoutArchitecture for $slug", ({ architecture }) =>
     }
   });
 
-  it("puts queues and stores below a service they are joined to", () => {
+  test("puts queues and stores below a service they are joined to", () => {
     const belowKinds = new Set(["queue", "store"]);
     for (const node of layout.nodes.filter((candidate) => belowKinds.has(candidate.kind))) {
       const services = architecture.edges
@@ -69,7 +69,7 @@ describe.each(caseStudies)("layoutArchitecture for $slug", ({ architecture }) =>
     }
   });
 
-  it("routes every edge from its first node's side to its second along straight track pieces", () => {
+  test("routes every edge from its first node's side to its second along straight track pieces", () => {
     for (const edge of layout.edges) {
       const from = placed(edge.from);
       const to = placed(edge.to);
@@ -87,7 +87,7 @@ describe.each(caseStudies)("layoutArchitecture for $slug", ({ architecture }) =>
     }
   });
 
-  it("never lays two edges along the same stretch of track", () => {
+  test("never lays two edges along the same stretch of track", () => {
     const pieces = layout.edges.map((edge) => segmentsOf(edge.points));
     const shared = pieces.flatMap((segments, index) =>
       pieces

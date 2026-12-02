@@ -22,7 +22,7 @@ export default defineConfig({
   webServer: {
     command: "pnpm build && pnpm preview --port 4173 --strictPort",
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 180_000,
   },
 });

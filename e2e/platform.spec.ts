@@ -258,6 +258,26 @@ test("keyboard focus passes over the architecture scene", async ({ page }) => {
   await expect(backToDepartures).toBeFocused();
 });
 
+test.describe("with JavaScript off", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("a platform shows its architecture drawing and every section heading, none waiting to flap in", async ({
+    page,
+  }) => {
+    const [study] = caseStudies;
+    await page.goto(`/work/${study.slug}`);
+
+    await expect(
+      architectureSection(page).getByRole("img", {
+        name: `${site.labels.architectureDrawing}: ${study.title}`,
+      }),
+    ).toBeVisible();
+    for (const label of [site.labels.whatItDoes, site.labels.architecture, site.labels.decisions]) {
+      await expect(page.getByRole("heading", { level: 2, name: label })).toHaveCSS("opacity", "1");
+    }
+  });
+});
+
 test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 

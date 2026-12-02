@@ -1,4 +1,4 @@
-import { describe, expect, it, test } from "vite-plus/test";
+import { describe, expect, test } from "vite-plus/test";
 import { caseStudies } from "@/content/case-studies";
 import { corgiRest, corgiTrackOf, frameYard, trottingScale } from "../architecture-scene";
 import { layoutArchitecture } from "../layout-architecture";
@@ -20,7 +20,7 @@ const phone = { width: 354, height: 576 };
 describe.each(caseStudies)("framing the $slug yard", ({ architecture }) => {
   const layout = layoutArchitecture(architecture);
 
-  it.each(turnedSizes)(
+  test.each(turnedSizes)(
     "turns to show its buildings' sides in a $width by $height canvas, plates clear of each other and of other buildings",
     (size) => {
       const frame = frameYard(layout, size, lettering);
@@ -32,7 +32,7 @@ describe.each(caseStudies)("framing the $slug yard", ({ architecture }) => {
     },
   );
 
-  it.each(besideDecisions)(
+  test.each(besideDecisions)(
     "rests the corgi on its track clear of every plate in a $width by $height canvas",
     (size) => {
       const frame = frameYard(layout, size, lettering);
@@ -42,14 +42,14 @@ describe.each(caseStudies)("framing the $slug yard", ({ architecture }) => {
     },
   );
 
-  it("rests the corgi clear of every plate on a phone, smaller there only if it must", () => {
+  test("rests the corgi clear of every plate on a phone, smaller there only if it must", () => {
     const frame = frameYard(layout, phone, lettering);
     const curve = trackCurve(frame.yard.edges[corgiTrackOf(layout)].points);
 
     expect(corgiRest(frame, curve).room).toBe(0);
   });
 
-  it("keeps every plate apart on a phone", () => {
+  test("keeps every plate apart on a phone", () => {
     const frame = frameYard(layout, phone, lettering);
 
     expect(frame.clearance.plates).toBeGreaterThanOrEqual(0);

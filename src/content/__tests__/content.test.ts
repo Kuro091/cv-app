@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, test } from "vite-plus/test";
 import { caseStudies } from "../case-studies";
 import { certifications, education } from "../credentials";
 import { roles } from "../experience";
@@ -44,7 +44,7 @@ function stringsIn(value: unknown): string[] {
 }
 
 describe("content", () => {
-  it("case studies never name an employer", () => {
+  test("case studies never name an employer", () => {
     const leaks = caseStudies.flatMap((study) => {
       const text = JSON.stringify(study).toLowerCase();
       return employerNames
@@ -54,25 +54,25 @@ describe("content", () => {
     expect(leaks).toEqual([]);
   });
 
-  it("no metrics in any copy", () => {
+  test("no metrics in any copy", () => {
     const metric = /\d+\s?%|\d+\+/;
     const withMetrics = stringsIn(allContent).filter((text) => metric.test(text));
     expect(withMetrics).toEqual([]);
   });
 
-  it("slugs are unique", () => {
+  test("slugs are unique", () => {
     const slugs = caseStudies.map((study) => study.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
   });
 
-  it("no emoji in any copy", () => {
+  test("no emoji in any copy", () => {
     const withEmoji = stringsIn(allContent).filter((text) =>
       /\p{Extended_Pictographic}/u.test(text),
     );
     expect(withEmoji).toEqual([]);
   });
 
-  it("every image the content names is self-hosted under public", () => {
+  test("every image the content names is self-hosted under public", () => {
     const images = [
       ...certifications.map((certification) => certification.badge.src),
       ...sideProjects.flatMap((project) => [
@@ -84,18 +84,18 @@ describe("content", () => {
     expect(missing).toEqual([]);
   });
 
-  it("every case study runs on a line color of its own", () => {
+  test("every case study runs on a line color of its own", () => {
     const lines = caseStudies.map((study) => study.line);
     expect(new Set(lines).size).toBe(caseStudies.length);
   });
 
-  it("one role and one case study are current", () => {
+  test("one role and one case study are current", () => {
     const currentRoles = roles.filter((role) => role.end === null);
     expect(currentRoles.map((role) => role.employer)).toEqual(["Ekkt Group"]);
     expect(caseStudies.filter((study) => study.status === "now")).toHaveLength(1);
   });
 
-  it("lists roles newest first, the current role at the top", () => {
+  test("lists roles newest first, the current role at the top", () => {
     const byEnd = roles.map((role) => role.end ?? "present");
     const sorted = [...byEnd].sort((a, b) => b.localeCompare(a));
     expect(byEnd).toEqual(sorted);
@@ -111,12 +111,12 @@ describe("case-study architecture schema", () => {
     return result.error?.issues.map((issue) => issue.message);
   }
 
-  it("refuses an edge to a missing node", () => {
+  test("refuses an edge to a missing node", () => {
     const dangling = [...edges, { from: nodes[0].id, to: "missing", kind: "request" }];
     expect(issuesOf({ nodes, edges: dangling })).toEqual(["Every edge joins two existing nodes"]);
   });
 
-  it("refuses a node on no edge", () => {
+  test("refuses a node on no edge", () => {
     const lonely = [...nodes, { id: "lonely", kind: "store", label: "Lonely store" }];
     expect(issuesOf({ nodes: lonely, edges })).toEqual(["Every node is on an edge"]);
   });
@@ -125,7 +125,7 @@ describe("case-study architecture schema", () => {
 describe("case-study decision schema", () => {
   const [study] = caseStudies;
 
-  it("refuses a decision that calls at a node outside its architecture", () => {
+  test("refuses a decision that calls at a node outside its architecture", () => {
     const [first, ...rest] = study.decisions;
     const decisions = [{ ...first, nodes: [...first.nodes, "missing"] }, ...rest];
     const result = caseStudySchema.safeParse({ ...study, decisions });

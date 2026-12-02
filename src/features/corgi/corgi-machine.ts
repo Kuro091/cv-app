@@ -64,8 +64,7 @@ type Handlers = {
   [Type in CorgiEvent["type"]]: (state: CorgiState, event: EventOf<Type>) => CorgiState;
 };
 
-// Only a corgi at rest notices the pointer or a download; any of them wakes a napping one.
-// While it eyes a download, the pointer coming and going does not distract it.
+// Only a corgi at rest notices the pointer or a download, which also wakes it; eyeing a download, it ignores the pointer.
 const handlers: Handlers = {
   pointerNear: (state) => moveFrom(state, { idle: "watching", napping: "watching" }),
   pointerAway: (state) => moveFrom(state, { watching: "idle", napping: "watching" }),

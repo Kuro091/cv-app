@@ -7,7 +7,7 @@ import {
   beforeEach,
   describe,
   expect,
-  it,
+  test,
   vi,
 } from "vite-plus/test";
 import { z } from "zod";
@@ -122,7 +122,7 @@ describe("answer", () => {
     vi.restoreAllMocks();
   });
 
-  it("streams the reply text in order, as plain text that is never cached", async () => {
+  test("streams the reply text in order, as plain text that is never cached", async () => {
     server.use(
       http.post(MESSAGES_URL, () =>
         eventStream(reply(["Minh builds ", "offline-first ", "apps."], "end_turn")),
@@ -136,7 +136,7 @@ describe("answer", () => {
     expect(await response.text()).toBe("Minh builds offline-first apps.");
   });
 
-  it("asks for the low-effort model with fallbacks and a cached system prompt", async () => {
+  test("asks for the low-effort model with fallbacks and a cached system prompt", async () => {
     const sent: { beta: string | null; body: unknown }[] = [];
     server.use(
       http.post(MESSAGES_URL, async ({ request }) => {
@@ -168,13 +168,13 @@ describe("answer", () => {
     expect(body).not.toHaveProperty("temperature");
   });
 
-  it("ends a declined reply with the desk's fallback line", async () => {
+  test("ends a declined reply with the desk's fallback line", async () => {
     server.use(http.post(MESSAGES_URL, () => eventStream(reply(["Minh "], "refusal"))));
 
     expect(await answerText()).toBe(`Minh \n\n${site.labels.deskDeclined}`);
   });
 
-  it("ends a reply cut off by an error with the desk's unavailable line", async () => {
+  test("ends a reply cut off by an error with the desk's unavailable line", async () => {
     server.use(
       http.post(MESSAGES_URL, () =>
         eventStream([
@@ -188,7 +188,7 @@ describe("answer", () => {
     expect(loggedFailures()).toContain("overloaded_error");
   });
 
-  it.each([
+  test.each([
     [
       "the spend limit",
       503,
@@ -225,11 +225,11 @@ describe("answer", () => {
 });
 
 describe("the site content in the prompt", () => {
-  it("is identical on every call, so the cached prompt prefix matches", async () => {
+  test("is identical on every call, so the cached prompt prefix matches", async () => {
     expect(await systemPrompt()).toBe(await systemPrompt());
   });
 
-  it("covers every case study without tying one to an employer", async () => {
+  test("covers every case study without tying one to an employer", async () => {
     const context = await systemPrompt();
     const caseStudySection = context.slice(
       context.indexOf("# Case studies"),
@@ -247,11 +247,11 @@ describe("the site content in the prompt", () => {
 describe("chatRequest", () => {
   const visitor = (content: string): ChatMessage => ({ role: "user", content });
 
-  it("accepts a conversation that ends with the visitor's question", () => {
+  test("accepts a conversation that ends with the visitor's question", () => {
     expect(chatRequest.safeParse({ messages: [visitor("Hello")] }).success).toBe(true);
   });
 
-  it("accepts an earlier reply longer than a question may be", () => {
+  test("accepts an earlier reply longer than a question may be", () => {
     const longReply: ChatMessage = { role: "assistant", content: "a".repeat(4000) };
 
     expect(
@@ -259,7 +259,7 @@ describe("chatRequest", () => {
     ).toBe(true);
   });
 
-  it.each([
+  test.each([
     ["thirteen messages", Array.from({ length: 13 }, () => visitor("Hello"))],
     ["an 801-character question", [visitor("a".repeat(801))]],
     [
@@ -299,7 +299,7 @@ describe("respond", () => {
     },
   };
 
-  it("answers 404 while the desk is switched off, before reading the request or calling anyone", async () => {
+  test("answers 404 while the desk is switched off, before reading the request or calling anyone", async () => {
     const request = post({ messages: question });
 
     const response = await respond(request, { open: false, env: untouchable });
@@ -308,14 +308,14 @@ describe("respond", () => {
     expect(request.bodyUsed).toBe(false);
   });
 
-  it("refuses an unreadable request while the desk is on", async () => {
+  test("refuses an unreadable request while the desk is on", async () => {
     const response = await respond(post({ messages: [] }), { open: true, env: untouchable });
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: "invalid" });
   });
 
-  it("says the desk is busy once a visitor passes the rate limit", async () => {
+  test("says the desk is busy once a visitor passes the rate limit", async () => {
     const limited = { CHAT_LIMITER: { limit: async () => ({ success: false }) } };
 
     const response = await respond(post({ messages: question }), { open: true, env: limited });

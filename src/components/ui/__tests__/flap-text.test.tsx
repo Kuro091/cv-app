@@ -1,5 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import { beforeAll, expect, test } from "vite-plus/test";
+import { afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
 import { preferReducedMotion, stubMotionPreference } from "@/testing/motion-preference";
 import { FlapText } from "../flap-text";
 
@@ -7,6 +7,7 @@ const statement = ["I build systems", "that stay easy", "to change."];
 const tilesAtRest = "IBUILDSYSTEMSTHATSTAYEASYTOCHANGE.";
 
 beforeAll(stubMotionPreference);
+afterEach(() => vi.useRealTimers());
 
 function renderFlaps(lines: string[], columns: number) {
   const { container } = render(
@@ -47,12 +48,13 @@ test("splits a word longer than the board into groups of at most the column coun
   expect(rowsOfWords()).toEqual([["SUPERCAL", "IFRAGILI", "STIC"]]);
 });
 
-test("shows every final letter at once and keeps it under reduced motion", async () => {
+test("shows every final letter at once and keeps it under reduced motion", () => {
   preferReducedMotion(true);
+  vi.useFakeTimers({ toFake: ["requestAnimationFrame", "performance", "setTimeout"] });
   const tiles = renderFlaps(statement, 15);
 
   expect(tiles?.textContent).toBe(tilesAtRest);
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  vi.advanceTimersByTime(300);
   expect(tiles?.textContent).toBe(tilesAtRest);
 });
 

@@ -26,8 +26,7 @@ export default defineConfig({
       prerender: {
         enabled: true,
         crawlLinks: true,
-        // Linked files such as the résumé PDF ship as they are; the crawler would rewrite them as text.
-        // A link to a section of a page would render that page a second time over its own file.
+        // Files such as the résumé PDF ship as they are, and a section link would render its page twice.
         filter: ({ path }) => !/\.\w+$/.test(path) && !path.includes("#"),
       },
     }),
@@ -44,7 +43,7 @@ export default defineConfig({
       {
         extends: true,
         test: {
-          name: "browser",
+          name: "dom",
           include: ["src/**/*.test.{ts,tsx}"],
           exclude: [SERVER_TESTS],
           environment: "jsdom",
@@ -78,6 +77,25 @@ export default defineConfig({
       "typescript/no-unsafe-type-assertion": "error",
       "typescript/no-unnecessary-condition": "error",
       complexity: ["error", 15],
+      "vitest/consistent-test-it": ["error", { fn: "test" }],
+      "vitest/no-restricted-vi-methods": [
+        "error",
+        {
+          mock: "Mock only boundaries (HTTP, storage, timers, browser APIs), never our own modules.",
+          doMock:
+            "Mock only boundaries (HTTP, storage, timers, browser APIs), never our own modules.",
+          unmock:
+            "Mock only boundaries (HTTP, storage, timers, browser APIs), never our own modules.",
+        },
+      ],
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "page",
+          property: "waitForTimeout",
+          message: "Wait for a state, or drive time with page.clock.",
+        },
+      ],
       "react/jsx-no-literals": [
         "error",
         {

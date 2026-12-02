@@ -3,10 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
 import { emailLink, site } from "@/content/site";
 import { HomePage } from "@/features/board/home-page";
-import {
-  scrollEverythingIntoView,
-  stubIntersectionObserver,
-} from "@/testing/intersection-observer";
+import { scrollEverythingIntoView } from "@/testing/intersection-observer";
 import { preferReducedMotion, stubMotionPreference } from "@/testing/motion-preference";
 import { renderInRouter } from "@/testing/render-in-router";
 import { Corgi } from "../corgi";
@@ -232,7 +229,6 @@ test("it watches the résumé download and fetches it without holding up the dow
 });
 
 test("it waves the visitor off when the end of the line comes into view", async () => {
-  stubIntersectionObserver();
   await renderSite();
   expect(pose()).toBe("stand");
 

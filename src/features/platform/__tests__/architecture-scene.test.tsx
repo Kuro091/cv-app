@@ -2,10 +2,7 @@ import { screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { caseStudies } from "@/content/case-studies";
 import { site } from "@/content/site";
-import {
-  scrollEverythingIntoView,
-  stubIntersectionObserver,
-} from "@/testing/intersection-observer";
+import { scrollEverythingIntoView } from "@/testing/intersection-observer";
 import { stubMotionPreference } from "@/testing/motion-preference";
 import { renderInRouter } from "@/testing/render-in-router";
 import { stubNoWebGL } from "@/testing/webgl";
@@ -17,7 +14,6 @@ const sceneName = `${site.labels.architectureScene}: ${study.title}`;
 
 beforeEach(() => {
   stubMotionPreference();
-  stubIntersectionObserver();
   // jsdom has no font loading; the scene waits for fonts before it measures its plates.
   Object.defineProperty(document, "fonts", {
     configurable: true,

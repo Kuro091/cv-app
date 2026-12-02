@@ -99,8 +99,7 @@ type Send = (event: CorgiEvent) => void;
 // Changes once a new page is on screen, after the router has rendered it.
 const useShownPage = () => useRouterState({ select: (state) => state.resolvedLocation?.pathname });
 
-// Where the corgi should look, from -1 to 1 on each axis, and how far the point is from its head.
-// A corgi facing right is drawn mirrored, so its horizontal look is mirrored too.
+// Where to look, -1 to 1 on each axis, and how far off the point is; facing right, the drawing and its look are mirrored.
 function gaze(point: Point, box: DOMRect, facing: Side) {
   const head = facing === "left" ? 0.2 : 0.8;
   const dx = point.x - (box.left + box.width * head);
@@ -185,8 +184,7 @@ function useLook(
     };
   }, [lookingAround, send, lookX, lookY]);
 
-  // Every move reports nearness, so the first one after a nap wakes it; the machine ignores the repeats.
-  // While it looks around, the pointer does not steer its eyes.
+  // Every move reports nearness, so the first after a nap wakes it; while it looks around, the pointer is ignored.
   useEffect(() => {
     const element = button.current;
     if (still || lookingAround || !element) return;

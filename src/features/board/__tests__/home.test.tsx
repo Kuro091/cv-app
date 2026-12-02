@@ -8,10 +8,7 @@ import { roles } from "@/content/experience";
 import { profile } from "@/content/profile";
 import { emailLink, resumePdf, site } from "@/content/site";
 import { homeSections } from "@/content/sections";
-import {
-  scrollEverythingIntoView,
-  stubIntersectionObserver,
-} from "@/testing/intersection-observer";
+import { scrollEverythingIntoView } from "@/testing/intersection-observer";
 import { stubMotionPreference } from "@/testing/motion-preference";
 import { renderInRouter } from "@/testing/render-in-router";
 import { HomePage } from "../home-page";
@@ -130,7 +127,6 @@ const boardHeadings = () =>
     .map((section) => screen.getByRole("heading", { level: 2, name: site.labels[section.label] }));
 
 test("board section headings start closed and flip open as they come into view", async () => {
-  stubIntersectionObserver();
   await renderInRouter(<HomePage />);
 
   for (const heading of boardHeadings()) expect(heading).toHaveAttribute("data-flap", "closed");

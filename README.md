@@ -1,7 +1,18 @@
-## Hi there
+# minhlc.me
 
-This is kinda my (old) personal kitchen sink.
-I still use it from times to times to quickly test stuff
+Luu Cong Minh's portfolio and résumé, laid out as a station departures board: TanStack Start and React, prerendered and served from a Cloudflare Worker.
+
+## Commands
+
+- `pnpm run dev`: run the site locally.
+- `pnpm run build` / `pnpm run preview`: build the prerendered site and serve the build.
+- `pnpm run check`: format, lint and type check.
+- `pnpm run test`: unit tests.
+- `pnpm run e2e`: end-to-end tests in Playwright, against a fresh build.
+- `pnpm run fallow`: dead code, architecture boundaries, duplication and complexity.
+- `pnpm run worker-types`: regenerate the Worker types.
+- `pnpm run pdf` / `pnpm run og`: render the résumé PDF and the share image from a build.
+- `pnpm run deploy`: build, render the PDF and share image, and deploy with wrangler. Pushing to `main` does this in CI, after every check above.
 
 ## Turning the information desk on
 

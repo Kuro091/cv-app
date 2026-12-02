@@ -1,15 +1,15 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
-import { beforeAll, expect, test, vi } from "vite-plus/test";
+import { beforeAll, expect, test } from "vite-plus/test";
 import { caseStudies } from "@/content/case-studies";
 import { site } from "@/content/site";
 import { stubMotionPreference } from "@/testing/motion-preference";
 import { renderInRouter } from "@/testing/render-in-router";
+import { stubNoWebGL } from "@/testing/webgl";
 import { PlatformPage } from "../platform-page";
 
 beforeAll(() => {
   stubMotionPreference();
-  // Without WebGL the page keeps the architecture drawing these tests read.
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  stubNoWebGL();
 });
 
 const [study] = caseStudies;

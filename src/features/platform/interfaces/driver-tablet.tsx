@@ -1,6 +1,7 @@
 import { driverTablet } from "@/content/interface-samples";
 import { cn } from "@/lib/cn";
 import { RecreatedFigure } from "./recreated-figure";
+import { StatusChip } from "./status-chip";
 
 type Stop = (typeof driverTablet.stops)[number];
 type SyncAction = (typeof driverTablet.sync.actions)[number];
@@ -63,14 +64,9 @@ function SyncBanner() {
       <ul className="mt-2 flex flex-col gap-2 @xl:flex-row @xl:flex-wrap @xl:gap-x-6">
         {driverTablet.sync.actions.map((action) => (
           <li key={action.label} className="flex items-center gap-2">
-            <span
-              className={cn(
-                "rounded-sm px-1.5 py-0.5 text-xs font-semibold",
-                syncChips[action.state],
-              )}
-            >
+            <StatusChip className={cn("py-0.5", syncChips[action.state])}>
               {driverTablet.syncStates[action.state]}
-            </span>
+            </StatusChip>
             {action.label}
           </li>
         ))}

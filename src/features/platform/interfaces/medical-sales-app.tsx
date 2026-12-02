@@ -3,6 +3,7 @@ import { medicalSalesApp } from "@/content/interface-samples";
 import { cn } from "@/lib/cn";
 import { FieldList } from "./field-list";
 import { RecreatedFigure } from "./recreated-figure";
+import { StatusChip } from "./status-chip";
 
 const { plan, scan } = medicalSalesApp;
 
@@ -64,9 +65,9 @@ function CallRow({ call }: { call: Call }) {
         </span>
         <span>{call.contact}</span>
         <span className="text-app-dim">{call.place}</span>
-        <span className={cn("mt-1 rounded-sm px-1.5 text-xs font-semibold", callChips[call.state])}>
+        <StatusChip className={cn("mt-1", callChips[call.state])}>
           {medicalSalesApp.callStates[call.state]}
-        </span>
+        </StatusChip>
       </span>
     </li>
   );

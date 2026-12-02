@@ -2,6 +2,7 @@ import { constructionConsole } from "@/content/interface-samples";
 import { cn } from "@/lib/cn";
 import { AppWindow } from "./app-window";
 import { RecreatedFigure } from "./recreated-figure";
+import { StatusChip } from "./status-chip";
 
 type Sheet = (typeof constructionConsole.sheets)[number];
 type Task = Sheet["tasks"][number];
@@ -44,9 +45,9 @@ function WaitingRack() {
             <span className="flex items-center justify-between gap-2">
               <span className="font-semibold tabular-nums">{task.id}</span>
               {task.urgent ? (
-                <span className="rounded-sm border border-app-alert px-1.5 text-xs font-semibold text-app-alert">
+                <StatusChip className="border border-app-alert text-app-alert">
                   {constructionConsole.urgent}
-                </span>
+                </StatusChip>
               ) : null}
               <span className="ml-auto text-xs whitespace-nowrap text-app-dim tabular-nums">
                 {task.time}
@@ -82,11 +83,9 @@ function SheetLane({ sheet }: { sheet: Sheet }) {
           >
             <span className="flex items-center justify-between gap-2">
               <span className="font-semibold tabular-nums">{task.id}</span>
-              <span
-                className={cn("rounded-sm px-1.5 text-xs font-semibold", taskChips[task.state])}
-              >
+              <StatusChip className={taskChips[task.state]}>
                 {constructionConsole.taskStates[task.state]}
-              </span>
+              </StatusChip>
             </span>
             <span className="block text-xs">{task.place}</span>
           </li>

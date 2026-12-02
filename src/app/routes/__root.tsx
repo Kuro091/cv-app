@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
-import { HeadContent, Link, Scripts, createRootRoute } from "@tanstack/react-router";
+import { ClientOnly, HeadContent, Link, Scripts, createRootRoute } from "@tanstack/react-router";
 import { site } from "@/content/site";
 import { Corgi } from "@/features/corgi/corgi";
 import { InformationDesk } from "@/features/information-desk/desk-panel";
@@ -77,7 +77,10 @@ function RootDocument({ children }: { children: ReactNode }) {
         </a>
         <InformationDesk>
           <StationBar />
-          <Corgi />
+          {/* The corgi finds its home from the window, so it first appears once scripts run. */}
+          <ClientOnly>
+            <Corgi />
+          </ClientOnly>
           {children}
         </InformationDesk>
         <Scripts />

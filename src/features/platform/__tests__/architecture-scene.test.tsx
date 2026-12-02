@@ -8,6 +8,7 @@ import {
 } from "@/testing/intersection-observer";
 import { stubMotionPreference } from "@/testing/motion-preference";
 import { renderInRouter } from "@/testing/render-in-router";
+import { stubNoWebGL } from "@/testing/webgl";
 import { PlatformPage } from "../platform-page";
 
 const [study] = caseStudies;
@@ -38,11 +39,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const loseContext = vi.fn<() => void>();
 const stubWebGL = () =>
   vi
     .spyOn(HTMLCanvasElement.prototype, "getContext")
     .mockImplementation((contextId: string) =>
-      contextId === "webgl2" ? Object.create(null) : null,
+      contextId === "webgl2"
+        ? Object.assign(Object.create(null), { getExtension: () => ({ loseContext }) })
+        : null,
     );
 
 test("until the section nears the view, the platform shows the drawing and asks for no WebGL", async () => {
@@ -55,7 +59,7 @@ test("until the section nears the view, the platform shows the drawing and asks 
 });
 
 test("without WebGL the platform keeps the architecture drawing and no canvas", async () => {
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  stubNoWebGL();
 
   const { container } = await renderInRouter(<PlatformPage study={study} />);
   scrollEverythingIntoView();
@@ -66,7 +70,7 @@ test("without WebGL the platform keeps the architecture drawing and no canvas", 
 });
 
 test("with WebGL the scene loads once the section nears the view, with the corgi on a track, and the drawing stays until the scene has drawn", async () => {
-  stubWebGL();
+  const getContext = stubWebGL();
 
   await renderInRouter(<PlatformPage study={study} />);
   scrollEverythingIntoView();
@@ -76,4 +80,7 @@ test("with WebGL the scene loads once the section nears the view, with the corgi
   expect(scene).toHaveAttribute("data-corgi", "on-track");
   expect(scene).not.toHaveAttribute("data-drawn");
   expect(screen.getByRole("img", { name: drawingName })).toBeVisible();
+  // The probe asks for hardware drawing and lets its own context go.
+  expect(getContext).toHaveBeenCalledWith("webgl2", { failIfMajorPerformanceCaveat: true });
+  expect(loseContext).toHaveBeenCalled();
 }, 20_000);

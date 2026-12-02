@@ -1,6 +1,6 @@
 import { Edges, Html, Line, useCursor } from "@react-three/drei";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { useReducedMotion, type MotionValue } from "motion/react";
+import type { MotionValue } from "motion/react";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Color,
@@ -367,7 +367,16 @@ export function trackCurve(points: Point[]): CurvePath<Vector3> {
   return path;
 }
 
-const heading = (tangent: Vector3) => Math.atan2(-tangent.z, tangent.x);
+const LOOK_AHEAD = 0.001;
+const ahead = new Vector3();
+
+// Stands an object on the curve facing along it, writing into vectors it already has, as a frame must not allocate.
+function placeAlong(object: Group, curve: Curve<Vector3>, t: number) {
+  curve.getPointAt(t, object.position);
+  curve.getPointAt(Math.min(1, t + LOOK_AHEAD), ahead);
+  const toward = ahead.sub(object.position);
+  object.rotation.y = Math.atan2(-toward.z, toward.x);
+}
 
 type TrackProps = {
   curve: Curve<Vector3>;
@@ -404,9 +413,7 @@ function Car({ curve, progress, carsBehind, color, palette }: CarProps) {
   useFrame(() => {
     const car = ref.current;
     if (!car) return;
-    const t = alongTrack(curve, progress(), carsBehind);
-    car.position.copy(curve.getPointAt(t));
-    car.rotation.y = heading(curve.getTangentAt(t));
+    placeAlong(car, curve, alongTrack(curve, progress(), carsBehind));
   });
 
   return (
@@ -450,14 +457,12 @@ const TURN_RATE = 12;
 const LONGEST_STEP = 1 / 30;
 const TAP_PET_MS = 1200;
 const SETTLED = 0.001;
-const LOOK_AHEAD = 0.001;
 const LEGS = [
   { x: 0.3, z: 0.14, lead: 1 },
   { x: -0.3, z: -0.14, lead: 1 },
   { x: 0.3, z: -0.14, lead: -1 },
   { x: -0.3, z: 0.14, lead: -1 },
 ];
-const ahead = new Vector3();
 const view = new Vector3();
 
 // The station-master corgi is drawn in body lengths. Around its feet: tail tip back, nose front, ears out to each side and up.
@@ -515,15 +520,15 @@ export function usePetting() {
 type CorgiGuideProps = {
   curve: Curve<Vector3>;
   progress: MotionValue<number>;
-  // Where it waits when motion is reduced.
-  rest: number;
+  // Where it waits, when it stays still.
+  rest: number | undefined;
   // World units to one body length.
   scale: number;
   palette: Palette;
 };
 
 export function CorgiGuide({ curve, progress, rest, scale, palette }: CorgiGuideProps) {
-  const still = useReducedMotion();
+  const still = rest !== undefined;
   const canvas = useThree((state) => state.gl.domElement);
   const { petting, petHandlers } = usePetting();
   const petted = petting !== null;
@@ -547,13 +552,18 @@ export function CorgiGuide({ curve, progress, rest, scale, palette }: CorgiGuide
       tongue: flat(tongue),
     };
   }, [palette]);
+  // Materials handed to meshes by prop are not R3F's to free.
+  useEffect(
+    () => () => {
+      for (const material of Object.values(paint)) material.dispose();
+    },
+    [paint],
+  );
 
   useFrame(() => {
     if (!body.current || !trot.current || !legs.current) return;
     const t = corgiAlong(curve, still ? rest : progress.get());
-    curve.getPointAt(t, body.current.position);
-    curve.getPointAt(Math.min(1, t + LOOK_AHEAD), ahead);
-    body.current.rotation.y = heading(ahead.sub(body.current.position));
+    placeAlong(body.current, curve, t);
 
     const stride = still ? 0 : Math.sin(((t * curve.getLength()) / STRIDE) * Math.PI * 2);
     trot.current.position.y = Math.abs(stride) * TROT_BOB;

@@ -2,6 +2,7 @@ import { facelessStudio } from "@/content/interface-samples";
 import { cn } from "@/lib/cn";
 import { AppWindow } from "./app-window";
 import { RecreatedFigure } from "./recreated-figure";
+import { StatusChip } from "./status-chip";
 
 type Stage = (typeof facelessStudio.stages)[number];
 type Video = Stage["videos"][number];
@@ -40,9 +41,9 @@ function VideoCard({ video }: { video: Video }) {
       <p className="font-semibold">{video.title}</p>
       <p className="text-xs text-app-dim">{video.series}</p>
       <p className="mt-2">
-        <span className={cn("rounded-sm px-1.5 text-xs font-semibold", videoChips[video.state])}>
+        <StatusChip className={videoChips[video.state]}>
           {facelessStudio.videoStates[video.state]}
-        </span>
+        </StatusChip>
       </p>
       {waiting ? <ApprovalGate /> : null}
     </li>
@@ -55,9 +56,9 @@ function StageColumn({ stage }: { stage: Stage }) {
       <p className="flex flex-wrap items-center justify-between gap-2 px-1">
         <span className="font-semibold">{stage.name}</span>
         {stage.gated ? (
-          <span className="rounded-sm border border-app-dim px-1.5 text-xs font-semibold text-app-dim">
+          <StatusChip className="border border-app-dim text-app-dim">
             {facelessStudio.gate}
-          </span>
+          </StatusChip>
         ) : null}
       </p>
       <ul className="flex flex-col gap-2">

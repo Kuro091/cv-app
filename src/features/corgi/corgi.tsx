@@ -9,7 +9,6 @@ import {
   useReducer,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import {
   AnimatePresence,
@@ -25,6 +24,7 @@ import {
   useReducedMotion,
   useSpring,
 } from "motion/react";
+import { useRouterState } from "@tanstack/react-router";
 import type { LabelKey } from "@/content/schema";
 import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
@@ -97,30 +97,8 @@ const inputEvents = ["pointermove", "pointerdown", "keydown", "scroll"] as const
 
 type Send = (event: CorgiEvent) => void;
 
-const noSubscription = () => () => {};
-
-function useIsClient() {
-  return useSyncExternalStore(
-    noSubscription,
-    () => true,
-    () => false,
-  );
-}
-
-function subscribeToPage(onChange: () => void) {
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.body, { childList: true, subtree: true });
-  return () => observer.disconnect();
-}
-
-// Follows the page as routes swap it.
-function usePageElement(selector: string) {
-  return useSyncExternalStore(
-    subscribeToPage,
-    () => document.querySelector<HTMLElement>(selector),
-    () => null,
-  );
-}
+// Changes once a new page is on screen, after the router has rendered it.
+const useShownPage = () => useRouterState({ select: (state) => state.resolvedLocation?.pathname });
 
 // Where the corgi should look, from -1 to 1 on each axis, and how far the point is from its head.
 // A corgi facing right is drawn mirrored, so its horizontal look is mirrored too.
@@ -160,7 +138,6 @@ function useLook(
   { mode, facing, still }: LookOptions,
   send: Send,
 ) {
-  const napping = mode === "napping";
   const lookingAround = mode === "looking";
   const lookX = useMotionValue(0);
   const lookY = useMotionValue(0);
@@ -209,22 +186,18 @@ function useLook(
     };
   }, [lookingAround, send, lookX, lookY]);
 
-  // Resubscribing on falling asleep lets the next pointer move report nearness again, which wakes it.
+  // Every move reports nearness, so the first one after a nap wakes it; the machine ignores the repeats.
   // While it looks around, the pointer does not steer its eyes.
   useEffect(() => {
     const element = button.current;
     if (still || lookingAround || !element) return;
     let pointer = { x: 0, y: 0 };
-    let wasNear: boolean | undefined;
 
     const measure = () => {
       const look = gaze(pointer, element.getBoundingClientRect(), facing);
       lookX.set(look.x);
       lookY.set(look.y);
-      const isNear = look.distance < NEAR_PX;
-      if (isNear === wasNear) return;
-      wasNear = isNear;
-      send({ type: isNear ? "pointerNear" : "pointerAway" });
+      send({ type: look.distance < NEAR_PX ? "pointerNear" : "pointerAway" });
     };
     const follow = (event: PointerEvent) => {
       pointer = { x: event.clientX, y: event.clientY };
@@ -236,7 +209,7 @@ function useLook(
       window.removeEventListener("pointermove", follow);
       cancelFrame(measure);
     };
-  }, [button, still, lookingAround, napping, facing, send, lookX, lookY]);
+  }, [button, still, lookingAround, facing, send, lookX, lookY]);
 
   return { look, aim };
 }
@@ -288,7 +261,7 @@ function usePlacement({ mode, send, corgi }: PlacementOptions) {
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   // A new page can bring or take away the navigation home keeps clear of.
-  const page = usePageElement("main");
+  const page = useShownPage();
   const isHome = !isAway(mode);
   const isTravelling = mode === "travelling";
 
@@ -330,11 +303,12 @@ function usePlacement({ mode, send, corgi }: PlacementOptions) {
 
 // The page's closing board waves the visitor off each time it comes into view.
 function useWaveOff(send: Send) {
-  const board = usePageElement("[data-corgi-wave]");
+  const page = useShownPage();
   useEffect(() => {
+    const board = document.querySelector("[data-corgi-wave]");
     if (!board) return;
     return inView(board, () => send({ type: "wave" }), { amount: 0.5 });
-  }, [board, send]);
+  }, [page, send]);
 }
 
 function usePutAwayOnPressElsewhere(
@@ -570,7 +544,6 @@ function CorgiBody({ state, send }: BodyProps) {
 
 // One corgi for the whole site, at home in the window's bottom-right corner.
 export function Corgi() {
-  const isClient = useIsClient();
   const [state, send] = useReducer(corgiReducer, restingCorgi);
   const { mode } = state;
 
@@ -584,6 +557,5 @@ export function Corgi() {
     return () => clearTimeout(done);
   }, [mode, state.tricks]);
 
-  if (!isClient) return null;
   return <CorgiBody state={state} send={send} />;
 }

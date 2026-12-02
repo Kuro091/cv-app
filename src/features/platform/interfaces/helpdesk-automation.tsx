@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn";
 import { AppWindow } from "./app-window";
 import { FieldList } from "./field-list";
 import { RecreatedFigure } from "./recreated-figure";
+import { StatusChip } from "./status-chip";
 
 type NodeState = keyof typeof helpdeskAutomation.nodeStates;
 type WorkflowNode = { kind: string; name: string; state: NodeState };
@@ -45,9 +46,9 @@ function Step({ node, children }: { node: WorkflowNode; children: ReactNode }) {
           <span className="text-xs font-semibold tracking-wide text-app-dim uppercase">
             {node.kind}
           </span>
-          <span className={cn("rounded-sm px-1.5 text-xs font-semibold", nodeChips[node.state])}>
+          <StatusChip className={nodeChips[node.state]}>
             {helpdeskAutomation.nodeStates[node.state]}
-          </span>
+          </StatusChip>
         </span>
         <span className="font-semibold">{node.name}</span>
         {children}

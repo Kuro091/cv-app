@@ -1,7 +1,7 @@
 import { OrbitControls, OrthographicCamera } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { clamp, useMotionValueEvent, useReducedMotion, type MotionValue } from "motion/react";
-import { Fragment, use, useMemo, useRef, useState } from "react";
+import { Fragment, use, useMemo, useState } from "react";
 import { Vector3, type Curve } from "three";
 import type { Architecture } from "@/content/schema";
 import { site } from "@/content/site";
@@ -428,17 +428,12 @@ function Yard({ layout, corgiTrack, progress, highlighted, labels }: YardProps) 
     () => frame.yard.edges.map((edge) => ({ edge, curve: trackCurve(edge.points) })),
     [frame],
   );
-  // The corgi's size and resting stop depend only on the framing, so they are found once per frame size.
-  const corgi = useMemo(() => {
-    const track = tracks.find((_, index) => index === corgiTrack);
-    return (
-      track && {
-        curve: track.curve,
-        rest: corgiRest(frame, track.curve),
-        trottingScale: trottingScale(frame.zoom),
-      }
-    );
-  }, [tracks, corgiTrack, frame]);
+  const corgiCurve = corgiTrack >= 0 ? tracks[corgiTrack].curve : undefined;
+  // Trotting, it keeps its size; still, it rests at the largest size and stop clear of every plate, found once per framing.
+  const corgiRestPose = useMemo(
+    () => (corgiCurve && reduceMotion ? corgiRest(frame, corgiCurve) : undefined),
+    [corgiCurve, reduceMotion, frame],
+  );
   const scrolled = () => (reduceMotion ? RESTING_PROGRESS : progress.get());
   const running = () => (reduceMotion ? RESTING_PROGRESS : (clock.elapsedTime / RUN_SECONDS) % 1);
 
@@ -485,12 +480,12 @@ function Yard({ layout, corgiTrack, progress, highlighted, labels }: YardProps) 
             </Fragment>
           );
         })}
-        {corgi && (
+        {corgiCurve && (
           <CorgiGuide
-            curve={corgi.curve}
+            curve={corgiCurve}
             progress={progress}
-            rest={corgi.rest.stop}
-            scale={reduceMotion ? corgi.rest.scale : corgi.trottingScale}
+            rest={corgiRestPose?.stop}
+            scale={corgiRestPose ? corgiRestPose.scale : trottingScale(frame.zoom)}
             palette={palette}
           />
         )}
@@ -510,14 +505,9 @@ function Yard({ layout, corgiTrack, progress, highlighted, labels }: YardProps) 
   );
 }
 
-// Reports the canvas's first frame once, so the drawing can hold the frame until then.
+// Reports the canvas's first frame, so the drawing can hold the frame until then.
 function FirstFrame({ onDrawn }: { onDrawn: () => void }) {
-  const reported = useRef(false);
-  useFrame(() => {
-    if (reported.current) return;
-    reported.current = true;
-    onDrawn();
-  });
+  useFrame(onDrawn);
   return null;
 }
 
@@ -571,7 +561,7 @@ export function ArchitectureScene({
             dpr={[1, 2]}
             className="touch-pan-y!"
           >
-            <FirstFrame onDrawn={onDrawn} />
+            {!drawn && <FirstFrame onDrawn={onDrawn} />}
             <ambientLight intensity={1.1} />
             <directionalLight position={[-4, 14, 6]} intensity={2.4} />
             <Yard

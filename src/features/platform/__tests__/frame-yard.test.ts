@@ -17,7 +17,14 @@ const besideDecisions = [
 const turnedSizes = [...besideDecisions, { width: 750, height: 576 }, { width: 850, height: 576 }];
 const phone = { width: 354, height: 576 };
 
-describe.each(caseStudies)("framing the $slug yard", ({ architecture }) => {
+// No start on these tracks is clear of the plates at the trotting corgi's least size, so it sets off partly covered.
+const coveredStarts = new Set([
+  "driver-tablet-app 354",
+  "faceless-studio 354",
+  "faceless-studio 522",
+]);
+
+describe.each(caseStudies)("framing the $slug yard", ({ slug, architecture }) => {
   const layout = layoutArchitecture(architecture);
 
   test.each(turnedSizes)(
@@ -50,12 +57,14 @@ describe.each(caseStudies)("framing the $slug yard", ({ architecture }) => {
   });
 
   test.each([...besideDecisions, phone])(
-    "sets the trotting corgi off clear of every plate in a $width by $height canvas",
+    "sets the trotting corgi off at its least size or more, clear of every plate where that size allows, in a $width by $height canvas",
     (size) => {
       const frame = frameYard(layout, size, lettering);
       const curve = trackCurve(frame.yard.edges[corgiTrackOf(layout)].points);
+      const start = corgiStart(frame, curve);
 
-      expect(corgiStart(frame, curve).room).toBe(0);
+      expect(start.scale * frame.zoom).toBeGreaterThanOrEqual(18);
+      expect(start.room < 0).toBe(coveredStarts.has(`${slug} ${size.width}`));
     },
   );
 

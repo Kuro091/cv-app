@@ -394,21 +394,26 @@ function corgiRoom(
   return Math.min(0, ...plates.map((plate) => gapBetween(plate, corgi)));
 }
 
-// The first of the stops that plates cover least, at the largest size up to its usual one at which one is clear of every plate.
+// The corgi's size: it shrinks with the yard, down to the least size a far-off yard still shows.
+const usualPixels = (zoom: number) => Math.max(CORGI_SCALE * zoom, CORGI_LEAST_PIXELS);
+
+// The first of the stops that plates cover least, at a size in pixels to a body length.
+function poseAt(frame: Frame, curve: Curve<Vector3>, stops: number[], pixels: number) {
+  const scale = pixels / frame.zoom;
+  const rooms = stops.map((stop) => corgiRoom(frame, curve, stop, scale));
+  const room = Math.max(...rooms);
+  return { stop: stops[rooms.indexOf(room)], room, scale };
+}
+
+// The same, at the largest size up to the usual one at which a stop is clear of every plate.
 function clearestPose(frame: Frame, curve: Curve<Vector3>, stops: number[]) {
-  const poseAt = (pixels: number) => {
-    const scale = pixels / frame.zoom;
-    const rooms = stops.map((stop) => corgiRoom(frame, curve, stop, scale));
-    const room = Math.max(...rooms);
-    return { stop: stops[rooms.indexOf(room)], room, scale };
-  };
-  const usual = Math.max(CORGI_SCALE * frame.zoom, CORGI_LEAST_PIXELS);
+  const usual = usualPixels(frame.zoom);
   const sizes = Array.from({ length: Math.ceil(usual) }, (_, step) => usual - step);
   for (const pixels of sizes) {
-    const pose = poseAt(pixels);
+    const pose = poseAt(frame, curve, stops, pixels);
     if (pose.room === 0) return pose;
   }
-  return poseAt(usual);
+  return poseAt(frame, curve, stops, usual);
 }
 
 // Where the corgi rests with motion reduced, nearest halfway.
@@ -421,9 +426,9 @@ const CORGI_STARTS = Array.from(
   (_, index) => index * CORGI_STEP,
 );
 
-// Where the trotting corgi stands before any scroll, and its size: it may pass under a plate later, but never waits under one.
+// Where the trotting corgi stands before any scroll: the first start least covered, at its usual size, which it keeps as it trots.
 export const corgiStart = (frame: Frame, curve: Curve<Vector3>) =>
-  clearestPose(frame, curve, CORGI_STARTS);
+  poseAt(frame, curve, CORGI_STARTS, usualPixels(frame.zoom));
 
 type YardProps = {
   layout: ArchitectureLayout;
@@ -450,7 +455,7 @@ function Yard({ layout, corgiTrack, progress, highlighted, labels }: YardProps) 
     [frame],
   );
   const corgiCurve = corgiTrack >= 0 ? tracks[corgiTrack].curve : undefined;
-  // Still or setting off, the corgi stands clear of every plate, at the largest size that allows; found once per framing.
+  // Still, the corgi shrinks as far as it must to rest clear of the plates; trotting, it keeps its size. Found once per framing.
   const corgiPose = useMemo(() => {
     if (!corgiCurve) return undefined;
     if (reduceMotion) return { curve: corgiCurve, still: true, ...corgiRest(frame, corgiCurve) };

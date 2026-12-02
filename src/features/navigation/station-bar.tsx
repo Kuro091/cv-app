@@ -21,6 +21,7 @@ export function StationBar() {
     <header className={cn("print:hidden", besideSectionMenu)}>
       {/* Tighter lettering on a phone keeps the name and all three stops on one rail down to 360 wide. */}
       <nav
+        data-corgi-avoid="always"
         aria-label={site.labels.stationBar}
         className="flex h-station-bar items-stretch justify-between gap-x-3 border-b border-flap-edge font-sign text-[0.8125rem] tracking-[0.06em] whitespace-nowrap uppercase md:gap-x-6 md:text-lg md:tracking-[0.14em]"
       >

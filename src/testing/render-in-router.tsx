@@ -14,5 +14,5 @@ export async function renderInRouter(page: ReactNode, path = "/") {
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   await router.load();
-  return render(<RouterProvider router={router} />);
+  return { ...render(<RouterProvider router={router} />), router };
 }

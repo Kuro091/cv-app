@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import type { TablerIcon } from "@tabler/icons-react";
 import { site } from "@/content/site";
-import { CorgiDock } from "@/features/corgi/corgi";
 import type { Section } from "@/features/navigation/sections";
 import { cn } from "@/lib/cn";
 import { flapIn, useFlapIn } from "./flap-in";
@@ -23,7 +22,7 @@ export function BoardSection({ section, icon: Icon, className, children }: Props
       aria-labelledby={headingId}
       className={cn("border-t-2 border-flap-edge py-16 md:py-20", className)}
     >
-      <div className="relative mb-8 md:mb-10">
+      <div data-corgi-seat data-corgi-perch={section.id} className="relative mb-8 md:mb-10">
         <h2
           {...flap}
           id={headingId}
@@ -41,7 +40,6 @@ export function BoardSection({ section, icon: Icon, className, children }: Props
           <Icon aria-hidden="true" stroke={1.5} className="size-7 shrink-0 text-dim md:size-8" />
           {site.labels[section.label]}
         </h2>
-        <CorgiDock section={section.id} className="absolute right-0 bottom-0" />
       </div>
       {children}
     </section>

@@ -56,8 +56,10 @@ const labelKeySchema = z.enum([
   "platform",
   "recreatedNote",
   "corgiName",
+  "corgiHint",
+  "corgiMenu",
+  "corgiTrick",
   "corgiBark",
-  "corgiTricks",
   "corgiSit",
   "corgiSpin",
 ]);

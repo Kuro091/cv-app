@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { HeadContent, Link, Scripts, createRootRoute } from "@tanstack/react-router";
 import { site } from "@/content/site";
+import { Corgi } from "@/features/corgi/corgi";
 import { besideSectionMenu } from "@/features/navigation/section-menu";
 import { StationBar } from "@/features/navigation/station-bar";
 import { cn } from "@/lib/cn";
@@ -53,6 +54,7 @@ function RootDocument({ children }: { children: ReactNode }) {
       </head>
       <body>
         <StationBar />
+        <Corgi />
         {children}
         <Scripts />
       </body>

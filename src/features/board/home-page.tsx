@@ -1,4 +1,3 @@
-import { CorgiProvider, useCorgiCompanion } from "@/features/corgi/corgi";
 import { SectionMenu, besideSectionMenu } from "@/features/navigation/section-menu";
 import { homeSections } from "@/features/navigation/sections";
 import { cn } from "@/lib/cn";
@@ -11,11 +10,10 @@ import { SideProjects } from "./side-projects";
 
 export function HomePage() {
   const [start, departures, earlier, sideProjects, credentials, contact] = homeSections;
-  const corgi = useCorgiCompanion();
 
   return (
-    <CorgiProvider corgi={corgi}>
-      <SectionMenu sections={homeSections} onJump={corgi.travel} />
+    <>
+      <SectionMenu sections={homeSections} />
       <main className={cn("overflow-x-clip pb-16 md:pb-0", besideSectionMenu)}>
         <FirstScreen section={start} />
         <Departures section={departures} />
@@ -24,6 +22,6 @@ export function HomePage() {
         <Credentials section={credentials} />
         <Contact section={contact} />
       </main>
-    </CorgiProvider>
+    </>
   );
 }

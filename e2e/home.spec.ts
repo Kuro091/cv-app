@@ -117,59 +117,6 @@ test.describe("with reduced motion", () => {
   });
 });
 
-const corgiName = "Station-master corgi";
-
-function overlaps(a: Box, b: Box) {
-  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-}
-
-type Box = { x: number; y: number; width: number; height: number };
-
-function expectApart(parts: (Box | null)[], others: (Box | null)[]) {
-  for (const part of parts) {
-    for (const box of others) {
-      if (part && box) expect(overlaps(part, box)).toBe(false);
-    }
-  }
-}
-
-for (const viewport of [
-  { width: 1440, height: 900 },
-  { width: 1280, height: 800 },
-  { width: 1024, height: 768 },
-  { width: 768, height: 1024 },
-  { width: 390, height: 844 },
-]) {
-  test(`at ${viewport.width} the portrait, the corgi and its bark never cover the statement, the station buttons or each other`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport);
-    await page.goto("/");
-    const start = page.getByRole("region", { name: "Start" });
-    const portrait = start.getByRole("img", { name: "Luu Cong Minh" });
-    const corgi = start.getByRole("button", { name: corgiName });
-    await expect(portrait).toBeInViewport({ ratio: 1 });
-    await expect(corgi).toBeInViewport({ ratio: 1 });
-
-    await corgi.click();
-    const bubble = page.getByText("Woof!").and(page.locator("[aria-hidden='true']"));
-    await expect(bubble).toBeVisible();
-
-    const [portraitBox, corgiBox, bubbleBox] = await Promise.all(
-      [portrait, corgi, bubble].map((element) => element.boundingBox()),
-    );
-    const taken = await Promise.all(
-      [
-        statementTiles(page),
-        start.getByRole("link", { name: "Book a call" }),
-        start.getByRole("link", { name: "Download résumé" }),
-      ].map((element) => element.boundingBox()),
-    );
-    expectApart([corgiBox, bubbleBox], taken);
-    expectApart([portraitBox], [...taken, corgiBox, bubbleBox]);
-  });
-}
-
 // The blank top flap has folded away and the photo's lower flap lies over the blank one.
 function photoShows(portrait: Locator) {
   return portrait.evaluate((photo) => {
@@ -217,39 +164,5 @@ for (const viewport of [
 
     const lowest = await lowestTextContrastOverLineMap(start, start.getByTestId("line-map"));
     expect(lowest.contrast, lowest.text).toBeGreaterThanOrEqual(4.5);
-  });
-}
-
-test("Tab reaches the corgi and Enter makes it bark", async ({ page }) => {
-  await page.goto("/");
-  const corgi = page.getByRole("button", { name: corgiName });
-
-  for (let presses = 0; presses < 20; presses += 1) {
-    await page.keyboard.press("Tab");
-    if (await corgi.evaluate((button) => button === document.activeElement)) break;
-  }
-  await expect(corgi).toBeFocused();
-  await page.keyboard.press("Enter");
-
-  await expect(page.getByRole("status")).toHaveText("Woof!");
-});
-
-for (const reducedMotion of ["no-preference", "reduce"] as const) {
-  test(`a menu jump sends the corgi to that section, where it stays (${reducedMotion})`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion });
-    await page.goto("/");
-    const menu = page.getByRole("navigation", { name: "Sections" });
-
-    await menu.getByRole("link", { name: "Contact" }).click();
-
-    const contact = page.getByRole("region", { name: "Contact" });
-    await expect(contact.getByRole("button", { name: corgiName })).toBeInViewport({
-      timeout: 5000,
-    });
-    await expect(
-      page.getByRole("region", { name: "Start" }).getByRole("button", { name: corgiName }),
-    ).toHaveCount(0);
   });
 }

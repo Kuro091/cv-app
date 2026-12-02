@@ -7,9 +7,30 @@ import {
   useTransform,
 } from "motion/react";
 
-export type CorgiPose = "stand" | "alert" | "petted" | "sit" | "spin" | "bark" | "nap" | "trot";
+export type CorgiPose =
+  | "stand"
+  | "alert"
+  | "petted"
+  | "sit"
+  | "spin"
+  | "bark"
+  | "nap"
+  | "trot"
+  | "carried"
+  | "fetch";
 
-const allPoses: CorgiPose[] = ["stand", "alert", "petted", "sit", "spin", "bark", "nap", "trot"];
+const allPoses: CorgiPose[] = [
+  "stand",
+  "alert",
+  "petted",
+  "sit",
+  "spin",
+  "bark",
+  "nap",
+  "trot",
+  "carried",
+  "fetch",
+];
 
 const settle: Transition = { type: "spring", stiffness: 260, damping: 18 };
 
@@ -32,16 +53,18 @@ function pivot(x: number, y: number): MotionStyle {
   return { transformBox: "view-box", originX: `${x}px`, originY: `${y}px` };
 }
 
-const happy = new Set<CorgiPose>(["petted", "sit", "spin", "bark"]);
+const happy = new Set<CorgiPose>(["petted", "sit", "spin", "bark", "carried", "fetch"]);
+const mouthOpen = new Set<CorgiPose>(["petted", "sit", "spin", "bark", "carried"]);
 
 const wag = { rotate: [0, -20, 16, -20, 0], transition: { rotate: loop(0.45) } };
 
 const dogMotion = variants(
-  { scaleX: 1, y: 0 },
+  { scaleX: 1, y: 0, rotate: 0 },
   {
-    spin: { scaleX: [1, -1, 1], y: [0, -10, 0, -8, 0], transition: { duration: 0.9 } },
-    bark: { scaleX: 1, y: [0, -4, 0, -3, 0], transition: { duration: 0.6 } },
-    trot: { scaleX: 1, y: [0, -3, 0], transition: { y: loop(0.32) } },
+    spin: { scaleX: [1, -1, 1], y: [0, -10, 0, -8, 0], rotate: 0, transition: { duration: 0.9 } },
+    bark: { scaleX: 1, y: [0, -4, 0, -3, 0], rotate: 0, transition: { duration: 0.6 } },
+    trot: { scaleX: 1, y: [0, -3, 0], rotate: 0, transition: { y: loop(0.32) } },
+    carried: { scaleX: 1, y: -4, rotate: [0, 3, -2, 0], transition: { rotate: loop(1.1) } },
   },
 );
 
@@ -67,6 +90,8 @@ const headMotion = variants(
     sit: { rotate: -12, y: 0, transition: settle },
     bark: { rotate: -10, y: -2, transition: settle },
     nap: { rotate: -12, y: 8, transition: settle },
+    carried: { rotate: 6, y: 2, transition: settle },
+    fetch: { rotate: -6, y: -1, transition: settle },
   },
 );
 
@@ -77,6 +102,7 @@ function earPoseMotion(side: 1 | -1) {
       alert: { rotate: 6 * side, transition: settle },
       petted: { rotate: -24 * side, transition: settle },
       nap: { rotate: -16 * side, transition: settle },
+      carried: { rotate: -38 * side, transition: settle },
     },
   );
 }
@@ -89,6 +115,7 @@ function earTwitchMotion(side: 1 | -1, repeatDelay: number) {
         rotate: [0, -12 * side, 4 * side, 0],
         transition: { rotate: { ...loop(0.5, repeatDelay), ease: "easeOut" } },
       },
+      carried: { rotate: [0, -10 * side, 0], transition: { rotate: loop(0.5) } },
     },
   );
 }
@@ -97,6 +124,7 @@ const tailPoseMotion = variants(
   { rotate: 0 },
   {
     alert: { rotate: -10, transition: settle },
+    carried: { rotate: 26, transition: settle },
   },
 );
 
@@ -108,6 +136,8 @@ const tailWagMotion = variants(
     sit: wag,
     spin: wag,
     bark: wag,
+    carried: wag,
+    fetch: wag,
     trot: { rotate: [0, -10, 0], transition: { rotate: loop(0.32) } },
   },
 );
@@ -115,7 +145,10 @@ const tailWagMotion = variants(
 function strideMotion(lead: 1 | -1) {
   return variants(
     { rotate: 0 },
-    { trot: { rotate: [0, 22 * lead, 0, -22 * lead, 0], transition: { rotate: loop(0.32) } } },
+    {
+      trot: { rotate: [0, 22 * lead, 0, -22 * lead, 0], transition: { rotate: loop(0.32) } },
+      carried: { rotate: [0, 9 * lead, 0, -9 * lead, 0], transition: { rotate: loop(0.9) } },
+    },
   );
 }
 
@@ -126,6 +159,7 @@ const hindLegMotion = variants(
   {
     sit: { rotate: 0, scaleY: 0.5, y: 11, transition: settle },
     nap: { rotate: -72, scaleY: 1, y: 8, transition: settle },
+    carried: { rotate: 0, scaleY: 1.1, y: 1, transition: settle },
   },
 );
 
@@ -194,7 +228,17 @@ function Mouth({ open }: { open: boolean }) {
   );
 }
 
-type Look = { x: MotionValue<number>; y: MotionValue<number> };
+// A folded sheet held crosswise in the mouth.
+function Paper() {
+  return (
+    <g transform="rotate(-10 28 92)" strokeWidth={2}>
+      <path className="fill-corgi-cream" d="M4 84 L52 84 L52 102 L4 102 Z" />
+      <path fill="none" d="M11 90 L36 90 M11 96 L30 96" />
+    </g>
+  );
+}
+
+export type Look = { x: MotionValue<number>; y: MotionValue<number> };
 
 type Props = {
   pose: CorgiPose;
@@ -304,12 +348,13 @@ export function CorgiDrawing({ pose, look }: Props) {
                   className="fill-corgi-cream"
                   d="M34 44 C30 54 28 62 26 68 C16 70 10 76 12 84 C14 94 24 99 35 99 C48 99 58 92 58 83 C58 75 52 69 42 68 C40 60 38 52 34 44 Z"
                 />
-                <Mouth open={happy.has(pose)} />
+                <Mouth open={mouthOpen.has(pose)} />
                 <path
                   className="fill-corgi-ink"
                   d="M22 76 C22 73 34 73 34 76 C34 80 30 82 28 82 C26 82 22 80 22 76 Z"
                 />
                 <Eyes pose={pose} look={look} />
+                {pose === "fetch" ? <Paper /> : null}
 
                 <g transform="rotate(-6 42 34)">
                   <path className="fill-corgi-cap" d="M23 38 L20 22 C28 15 56 15 64 22 L61 38 Z" />

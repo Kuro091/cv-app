@@ -1,128 +1,187 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
-import { preferReducedMotion, stubMotionPreference } from "@/testing/motion-preference";
 import { site } from "@/content/site";
-import { CorgiDock, CorgiProvider, useCorgiCompanion } from "../corgi";
+import { HomePage } from "@/features/board/home-page";
+import { preferReducedMotion, stubMotionPreference } from "@/testing/motion-preference";
+import { renderInRouter } from "@/testing/render-in-router";
+import { Corgi } from "../corgi";
 
 beforeAll(stubMotionPreference);
 
-beforeEach(() => preferReducedMotion(false));
+beforeEach(() => {
+  preferReducedMotion(false);
+  localStorage.clear();
+});
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
-function Page() {
-  const corgi = useCorgiCompanion();
-  return (
-    <CorgiProvider corgi={corgi}>
-      <section aria-label="Start">
-        <CorgiDock section="start" />
-      </section>
-      <section aria-label="Contact">
-        <CorgiDock section="contact" />
-      </section>
-      <button type="button" onClick={() => corgi.travel("contact")}>
-        Jump to contact
-      </button>
-    </CorgiProvider>
+function renderSite() {
+  return renderInRouter(
+    <>
+      <Corgi />
+      <HomePage />
+    </>,
   );
 }
 
-function renderPage() {
-  return render(<Page />);
-}
+const corgiButton = () => screen.getByRole("button", { name: site.labels.corgiName });
 
-function corgiButton() {
-  return screen.getByRole("button", { name: site.labels.corgiName });
-}
+const pose = () => corgiButton().querySelector("svg")?.getAttribute("data-pose");
 
-function pose() {
-  return corgiButton().querySelector("svg")?.getAttribute("data-pose");
-}
+const ticket = () => {
+  const id = corgiButton().getAttribute("aria-controls");
+  const element = id ? document.getElementById(id) : null;
+  if (!element) throw new Error("Expected the ticket to be out");
+  return within(element);
+};
 
-function announced() {
-  return screen.getByRole("status").textContent;
-}
+const announced = () => screen.getByRole("status").textContent;
 
-test("is a button reachable by Tab that offers a trick", async () => {
+const destinations = [
+  [site.labels.departures, "/#departures"],
+  [site.labels.earlierBoards, "/#earlier"],
+  [site.labels.resume, "/resume"],
+  [site.labels.bookCall, site.bookingUrl],
+  [site.labels.informationDesk, "/#contact"],
+];
+
+test("is a button reachable by Tab, ahead of the page, that says what it does", async () => {
   const user = userEvent.setup();
-  renderPage();
+  await renderSite();
 
   await user.tab();
 
   expect(corgiButton()).toHaveFocus();
-  expect(corgiButton()).toHaveAccessibleDescription(site.labels.corgiTricks);
+  expect(corgiButton()).toHaveAccessibleDescription(site.labels.corgiHint);
+  expect(corgiButton()).toHaveAttribute("aria-expanded", "false");
 });
 
-test("Enter barks in a bubble and announces it", async () => {
+test("Enter feeds out a ticket listing the five places as links, and a trick", async () => {
   const user = userEvent.setup();
-  renderPage();
-  expect(screen.queryByText(site.labels.corgiBark)).not.toBeInTheDocument();
-
+  await renderSite();
   await user.tab();
+
   await user.keyboard("{Enter}");
 
-  expect(corgiButton()).toHaveAttribute("data-state", "trick");
+  expect(corgiButton()).toHaveAttribute("aria-expanded", "true");
   expect(pose()).toBe("bark");
-  expect(announced()).toBe(site.labels.corgiBark);
-  expect(screen.getAllByText(site.labels.corgiBark)).toHaveLength(2);
+  const links = ticket().getAllByRole("link");
+  expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual(destinations);
+  expect(ticket().getByRole("button", { name: site.labels.corgiTrick })).toBeInTheDocument();
 });
 
-test("tricks cycle bark, sit and spin, each announced, then it settles back to idle", async () => {
+test("Escape puts the ticket away and hands focus back to the corgi", async () => {
+  preferReducedMotion(true);
+  const user = userEvent.setup();
+  await renderSite();
+  await user.click(corgiButton());
+  await user.tab();
+  expect(ticket().getByRole("link", { name: site.labels.departures })).toHaveFocus();
+
+  await user.keyboard("{Escape}");
+
+  expect(corgiButton()).toHaveAttribute("aria-expanded", "false");
+  expect(corgiButton()).toHaveFocus();
+  expect(screen.queryByRole("link", { name: site.labels.informationDesk })).toBeNull();
+});
+
+test("a press anywhere else puts the ticket away", async () => {
+  preferReducedMotion(true);
+  const user = userEvent.setup();
+  await renderSite();
+  await user.click(corgiButton());
+
+  await user.click(screen.getByRole("heading", { level: 1 }));
+
+  expect(corgiButton()).toHaveAttribute("aria-expanded", "false");
+});
+
+test("a second press rolls the ticket back in", async () => {
+  const user = userEvent.setup();
+  await renderSite();
+
+  await user.click(corgiButton());
+  await user.click(corgiButton());
+
+  expect(corgiButton()).toHaveAttribute("aria-expanded", "false");
+});
+
+test("choosing Departures goes there, and the corgi trots off and sits by that heading", async () => {
+  const user = userEvent.setup();
+  const { container, router } = await renderSite();
+  await user.click(corgiButton());
+
+  await user.click(ticket().getByRole("link", { name: site.labels.departures }));
+
+  expect(router.state.location.hash).toBe("departures");
+  expect(container.querySelector("svg[data-pose='trot']")).not.toBeNull();
+  const departures = within(screen.getByRole("region", { name: site.labels.departures }));
+  expect(
+    await departures.findByRole("button", { name: site.labels.corgiName }, { timeout: 5000 }),
+  ).toBeInTheDocument();
+});
+
+test("with reduced motion it reaches the heading without trotting", async () => {
+  preferReducedMotion(true);
+  const user = userEvent.setup();
+  const { container } = await renderSite();
+  await user.click(corgiButton());
+
+  await user.click(ticket().getByRole("link", { name: site.labels.informationDesk }));
+
+  expect(container.querySelector("svg[data-pose='trot']")).toBeNull();
+  const contact = within(screen.getByRole("region", { name: site.labels.contact }));
+  expect(await contact.findByRole("button", { name: site.labels.corgiName })).toBeInTheDocument();
+});
+
+test("the ticket unrolls from the mouth, and with reduced motion it is simply there", async () => {
+  const user = userEvent.setup();
+  await renderSite();
+  const paper = () => document.querySelector<HTMLElement>("[data-ticket-paper]");
+
+  await user.click(corgiButton());
+  expect(paper()?.style.clipPath).toMatch(/^inset/);
+  await user.click(corgiButton());
+  await waitFor(() => expect(paper()).toBeNull());
+
+  preferReducedMotion(true);
+  await user.click(corgiButton());
+  expect(paper()?.style.clipPath).toBe("none");
+});
+
+test("Do a trick puts the ticket away and cycles bark, sit and spin, each announced", async () => {
   vi.useFakeTimers();
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-  renderPage();
+  await renderSite();
+
   await user.tab();
 
   const seen = [];
   for (let trick = 0; trick < 3; trick += 1) {
-    await user.keyboard(" ");
+    await user.keyboard("{Enter}");
+    act(() => ticket().getByRole("button", { name: site.labels.corgiTrick }).focus());
+    await user.keyboard("{Enter}");
     seen.push([pose(), announced()]);
   }
-  await act(() => vi.advanceTimersByTimeAsync(5000));
 
   expect(seen).toEqual([
     ["bark", site.labels.corgiBark],
     ["sit", site.labels.corgiSit],
     ["spin", site.labels.corgiSpin],
   ]);
+  expect(corgiButton()).toHaveFocus();
+  await act(() => vi.advanceTimersByTimeAsync(5000));
   expect(corgiButton()).toHaveAttribute("data-state", "idle");
   expect(announced()).toBe("");
 });
 
-test("a press during a trick announces again with a fresh live node", async () => {
-  const user = userEvent.setup();
-  renderPage();
-  await user.tab();
-
-  await user.keyboard("{Enter}");
-  const first = screen.getByRole("status").firstElementChild;
-  await user.keyboard("{Enter}");
-
-  expect(screen.getByRole("status").firstElementChild).not.toBe(first);
-});
-
-test("naps after 20 seconds without input", () => {
+test("naps after 20 seconds without input, and any input restarts the countdown", async () => {
   vi.useFakeTimers();
-  renderPage();
-
-  act(() => {
-    vi.advanceTimersByTime(19_000);
-  });
-  expect(corgiButton()).not.toHaveAttribute("data-state", "napping");
-  act(() => {
-    vi.advanceTimersByTime(1000);
-  });
-
-  expect(corgiButton()).toHaveAttribute("data-state", "napping");
-  expect(pose()).toBe("nap");
-});
-
-test("any input restarts the nap countdown", () => {
-  vi.useFakeTimers();
-  renderPage();
+  await renderSite();
 
   act(() => {
     vi.advanceTimersByTime(15_000);
@@ -131,55 +190,72 @@ test("any input restarts the nap countdown", () => {
   act(() => {
     vi.advanceTimersByTime(15_000);
   });
-
   expect(corgiButton()).not.toHaveAttribute("data-state", "napping");
+  act(() => {
+    vi.advanceTimersByTime(5000);
+  });
+
+  expect(corgiButton()).toHaveAttribute("data-state", "napping");
+  expect(pose()).toBe("nap");
 });
 
-test("a mouse resting on it pets it, and leaving lets it be", () => {
-  renderPage();
+test("a mouse resting on it pets it, and leaving lets it be", async () => {
+  await renderSite();
 
   fireEvent.pointerEnter(corgiButton(), { pointerType: "mouse" });
-  expect(corgiButton()).toHaveAttribute("data-state", "petted");
   expect(pose()).toBe("petted");
 
   fireEvent.pointerLeave(corgiButton(), { pointerType: "mouse" });
   expect(corgiButton()).toHaveAttribute("data-state", "idle");
 });
 
-test("while it trots to a section there is no button to focus", async () => {
-  const user = userEvent.setup();
-  renderPage();
+test("it watches the résumé download and fetches it without holding up the download", async () => {
+  await renderSite();
+  const download = screen.getByRole("link", { name: site.labels.downloadResume });
 
-  await user.click(screen.getByRole("button", { name: "Jump to contact" }));
+  fireEvent.focus(download);
+  expect(corgiButton()).toHaveAttribute("data-state", "eyeing");
+  expect(pose()).toBe("alert");
 
-  expect(screen.queryByRole("button", { name: site.labels.corgiName })).not.toBeInTheDocument();
-  expect(document.querySelector("svg[data-pose='trot']")).not.toBeNull();
+  const notPrevented = fireEvent.click(download);
+
+  expect(notPrevented).toBe(true);
+  expect(pose()).toBe("fetch");
 });
 
-test("with reduced motion it holds a fixed pose, answers Enter with a new one and moves without trotting", async () => {
-  preferReducedMotion(true);
+test("arrow keys move it to another spot, which it remembers for the next page", async () => {
+  localStorage.setItem("corgi-spot", JSON.stringify({ side: "left", along: 0.5 }));
   const user = userEvent.setup();
-  renderPage();
-  const movedParts = () =>
-    Array.from(corgiButton().querySelectorAll<SVGElement>("svg *"))
-      .map((part) => part.style.transform)
-      .filter((transform) => transform && transform !== "none");
-
-  fireEvent.pointerMove(window, { clientX: 0, clientY: 0 });
-  await new Promise((resolve) => setTimeout(resolve, 100));
-  expect(pose()).toBe("stand");
-  expect(movedParts()).toEqual([]);
-
+  await renderSite();
   await user.tab();
-  await user.keyboard("{Enter}");
-  expect(pose()).toBe("bark");
 
-  await user.click(screen.getByRole("button", { name: "Jump to contact" }));
+  await user.keyboard("{ArrowUp}");
+  expect(JSON.parse(localStorage.getItem("corgi-spot") ?? "null")).toMatchObject({ side: "left" });
 
-  expect(document.querySelector("svg[data-pose='trot']")).toBeNull();
-  expect(
-    within(screen.getByRole("region", { name: "Contact" })).getByRole("button", {
-      name: site.labels.corgiName,
-    }),
-  ).toBeInTheDocument();
+  await user.keyboard("{ArrowRight}");
+  expect(JSON.parse(localStorage.getItem("corgi-spot") ?? "null")).toMatchObject({
+    side: "right",
+  });
+});
+
+test("without storage it still shows up and can be moved", async () => {
+  vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    throw new Error("Storage is blocked");
+  });
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new Error("Storage is blocked");
+  });
+  const user = userEvent.setup();
+  await renderSite();
+  await user.tab();
+
+  await user.keyboard("{ArrowLeft}");
+
+  expect(corgiButton()).toBeInTheDocument();
+});
+
+test("hides when printed", async () => {
+  await renderSite();
+
+  expect(corgiButton().closest(".print\\:hidden")).not.toBeNull();
 });

@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { caseStudies } from "@/content/case-studies";
 import { roles } from "@/content/experience";
@@ -79,18 +79,6 @@ test("has one menu sign per home section", async () => {
       `#${section.id}`,
     );
   }
-});
-
-test("jumping to a section from the menu sends the corgi trotting off its first-screen spot", async () => {
-  await renderInRouter(<HomePage />);
-  const menu = within(screen.getByRole("navigation", { name: site.labels.sectionMenu }));
-  const start = within(screen.getByRole("region", { name: site.labels.start }));
-  expect(start.getByRole("button", { name: site.labels.corgiName })).toBeInTheDocument();
-
-  fireEvent.click(menu.getByRole("link", { name: site.labels.contact }));
-
-  expect(screen.queryByRole("button", { name: site.labels.corgiName })).not.toBeInTheDocument();
-  expect(document.querySelector("svg[data-pose='trot']")).not.toBeNull();
 });
 
 const pictogramIn = (element: Element) => element.querySelector("svg[aria-hidden='true']");

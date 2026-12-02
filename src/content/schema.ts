@@ -15,6 +15,7 @@ const labelKeySchema = z.enum([
   "sideProjects",
   "credentials",
   "contact",
+  "endOfTheLine",
   "askPlaceholder",
   "deskClosed",
   "sectionMenu",
@@ -185,11 +186,26 @@ export const caseStudySchema = z
 export type CaseStudy = z.infer<typeof caseStudySchema>;
 export type Line = CaseStudy["line"];
 
+const imageSchema = z.object({
+  src: z.string().regex(/^\/images\/[\w/-]+\.(webp|svg)$/, "Expected a self-hosted image"),
+  width: z.int().positive(),
+  height: z.int().positive(),
+});
+
+const projectVisualSchema = z.discriminatedUnion("kind", [
+  imageSchema.extend({ kind: z.literal("screenshot"), alt: text }),
+  z.object({ kind: z.literal("recreated"), drawing: z.enum(["menuBar", "videoPlayer"]) }),
+]);
+
+export type ProjectVisual = z.infer<typeof projectVisualSchema>;
+
 export const sideProjectSchema = z.object({
   name: text,
   summary: text,
   url: z.url().optional(),
   stack: z.array(text).min(1),
+  icon: imageSchema.optional(),
+  visual: projectVisualSchema,
 });
 
 export const certificationSchema = z.object({
@@ -197,6 +213,7 @@ export const certificationSchema = z.object({
   issuer: text,
   year,
   url: z.url(),
+  badge: imageSchema,
 });
 
 export const educationSchema = z.object({

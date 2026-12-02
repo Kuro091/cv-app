@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
 import { caseStudies } from "../case-studies";
@@ -9,6 +10,8 @@ import {
   facelessStudio,
   helpdeskAutomation,
   medicalSalesApp,
+  menuBar,
+  videoPlayer,
 } from "../interface-samples";
 import { profile } from "../profile";
 import {
@@ -37,6 +40,8 @@ const allContent = {
   helpdeskAutomation,
   medicalSalesApp,
   facelessStudio,
+  menuBar,
+  videoPlayer,
 };
 
 function stringsIn(value: unknown): string[] {
@@ -84,6 +89,18 @@ describe("content", () => {
       /\p{Extended_Pictographic}/u.test(text),
     );
     expect(withEmoji).toEqual([]);
+  });
+
+  it("every image the content names is self-hosted under public", () => {
+    const images = [
+      ...certifications.map((certification) => certification.badge.src),
+      ...sideProjects.flatMap((project) => [
+        ...(project.icon ? [project.icon.src] : []),
+        ...(project.visual.kind === "screenshot" ? [project.visual.src] : []),
+      ]),
+    ];
+    const missing = images.filter((src) => !existsSync(`public${src}`));
+    expect(missing).toEqual([]);
   });
 
   it("every case study runs on a line color of its own", () => {

@@ -22,10 +22,10 @@ const EDGE = 8;
 export const MOUTH = { across: { left: 0.13, right: 0.87 }, down: 0.41 };
 
 export const TICKET_WIDTH = 256;
+// Six 40px lines, the perforation between them and the stub; the paper never scrolls its lines.
+export const TICKET_HEIGHT = 270;
 // The paper's corner tucks this far into the mouth.
 export const TICKET_TUCK = 12;
-// A ticket shorter than this would scroll its few lines, so below it the paper may lie over the page.
-const SHORTEST_TICKET = 220;
 
 const sides: Side[] = ["left", "right"];
 const SAMPLE_STEP = 8;
@@ -137,7 +137,8 @@ export function spotAfterKey(key: string, large: boolean, spot: Spot, yard: Yard
 }
 
 // The paper comes out toward the roomier half of the window. It stops short of the page's text and
-// navigation when the ticket fits there, and only lies over them when it would not.
+// navigation when the whole ticket fits there, and otherwise lies over them. A line of text across
+// the mouth would show under the paper's end, so the paper starts just past it, though never past the corgi.
 export function ticketRoom(drawing: Box, facing: Side, yard: Yard) {
   const width = drawing.right - drawing.left;
   const mouth = {
@@ -153,17 +154,23 @@ export function ticketRoom(drawing: Box, facing: Side, yard: Yard) {
   );
   const opensUp = mouth.y > yard.height - mouth.y;
   const open = opensUp ? mouth.y - EDGE : yard.height - mouth.y - EDGE;
-  const clear = opensUp
-    ? mouth.y -
-      Math.max(
-        EDGE,
-        ...inTheWay.filter((box) => box.bottom <= mouth.y).map((box) => box.bottom + EDGE),
-      )
-    : Math.min(
-        yard.height - EDGE,
-        ...inTheWay.filter((box) => box.top >= mouth.y).map((box) => box.top - EDGE),
-      ) - mouth.y;
-  return { opensUp, room: clear >= SHORTEST_TICKET ? clear : open };
+  const reach = opensUp ? mouth.y - drawing.top : drawing.bottom - mouth.y;
+  // How far from the mouth, toward where the paper goes, each box begins and ends.
+  const spans = inTheWay.map((box) =>
+    opensUp
+      ? { near: mouth.y - box.bottom, far: mouth.y - box.top }
+      : { near: box.top - mouth.y, far: box.bottom - mouth.y },
+  );
+  const shift = Math.max(
+    0,
+    ...spans.filter(({ near, far }) => near < 0 && far > 0).map(({ far }) => far + EDGE),
+  );
+  const end = Math.min(
+    open,
+    ...spans.filter(({ far }) => far > shift).map(({ near }) => near - EDGE),
+  );
+  const fits = shift <= reach && end - shift >= TICKET_HEIGHT;
+  return fits ? { opensUp, shift, room: end - shift } : { opensUp, shift: 0, room: open };
 }
 
 const hasArea = (box: DOMRect) => box.width > 1 && box.height > 1;

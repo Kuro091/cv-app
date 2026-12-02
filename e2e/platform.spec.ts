@@ -1,5 +1,5 @@
 import { access } from "node:fs/promises";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { caseStudies } from "../src/content/case-studies";
 import { site } from "../src/content/site";
 import { lowestTextContrastOverLineMap } from "./line-map-contrast";
@@ -123,6 +123,63 @@ for (const width of [1280, 390]) {
     });
   });
 }
+
+const drawingSelector = `svg[aria-label^="${site.labels.architectureDrawing}"]`;
+
+test("the drawing holds the frame until the scene has drawn, then gives way to it", async ({
+  page,
+}) => {
+  await page.goto(`/work/${caseStudies[0].slug}`);
+  const samples = page.evaluate(
+    (drawing) =>
+      new Promise<{ canvas: boolean; drawn: boolean; drawingShows: boolean }[]>((resolve) => {
+        const seen: { canvas: boolean; drawn: boolean; drawingShows: boolean }[] = [];
+        const startedAt = performance.now();
+        const sample = () => {
+          const shown = document.querySelector(drawing);
+          seen.push({
+            canvas: document.querySelector("[data-testid=architecture-scene] canvas") !== null,
+            drawn: document.querySelector("[data-testid=architecture-scene][data-drawn]") !== null,
+            drawingShows: shown?.checkVisibility({ opacityProperty: true }) ?? false,
+          });
+          if (performance.now() - startedAt < 6000) requestAnimationFrame(sample);
+          else resolve(seen);
+        };
+        requestAnimationFrame(sample);
+      }),
+    drawingSelector,
+  );
+  await architectureSection(page).evaluate((section) =>
+    section.scrollIntoView({ behavior: "instant" }),
+  );
+
+  const seen = await samples;
+  expect(seen.some((moment) => moment.canvas)).toBe(true);
+  expect(seen.filter((moment) => !moment.drawn).every((moment) => moment.drawingShows)).toBe(true);
+  await expect(page.getByTestId("architecture-scene")).toHaveAttribute("data-drawn");
+  await expect(page.locator(drawingSelector)).not.toBeVisible();
+});
+
+async function wheelOver(page: Page, frame: Locator) {
+  await frame.evaluate((element) =>
+    element.scrollIntoView({ block: "center", behavior: "instant" }),
+  );
+  const box = await frame.boundingBox();
+  if (!box) throw new Error("Expected the frame on screen");
+  const before = await page.evaluate(() => window.scrollY);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before + 200);
+}
+
+test("the wheel over the architecture scene scrolls the page", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/work/${caseStudies[0].slug}`);
+  const scene = (await sceneInView(page)).getByTestId("architecture-scene");
+  await expect(scene).toHaveAttribute("data-drawn");
+
+  await wheelOver(page, scene);
+});
 
 test("keyboard focus passes over the architecture scene", async ({ page }) => {
   await page.goto(`/work/${caseStudies[0].slug}`);
@@ -280,10 +337,32 @@ test.describe("without WebGL", { tag: "@no-webgl" }, () => {
     await expect(section.locator("canvas")).toHaveCount(0);
   });
 
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 1024, height: 768 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`at ${viewport.width} the drawing fits its frame's height and the wheel over it scrolls the page`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      const [study] = caseStudies;
+      await page.goto(`/work/${study.slug}`);
+      const frame = page.getByRole("region", {
+        name: `${site.labels.architecture}: ${study.title}`,
+      });
+
+      expect(await frame.evaluate((element) => element.scrollHeight <= element.clientHeight)).toBe(
+        true,
+      );
+      await wheelOver(page, frame);
+    });
+  }
+
   test.describe("at 390 by 844", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
-    test("the page never scrolls sideways; the drawing scrolls inside its frame by keyboard", async ({
+    test("the page never scrolls sideways; the drawing pans sideways inside its frame by keyboard", async ({
       page,
     }) => {
       const [study] = caseStudies;

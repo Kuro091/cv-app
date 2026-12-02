@@ -17,7 +17,8 @@ export type CorgiPose =
   | "nap"
   | "trot"
   | "carried"
-  | "fetch";
+  | "fetch"
+  | "wave";
 
 const allPoses: CorgiPose[] = [
   "stand",
@@ -30,6 +31,7 @@ const allPoses: CorgiPose[] = [
   "trot",
   "carried",
   "fetch",
+  "wave",
 ];
 
 const settle: Transition = { type: "spring", stiffness: 260, damping: 18 };
@@ -53,8 +55,8 @@ function pivot(x: number, y: number): MotionStyle {
   return { transformBox: "view-box", originX: `${x}px`, originY: `${y}px` };
 }
 
-const happy = new Set<CorgiPose>(["petted", "sit", "spin", "bark", "carried", "fetch"]);
-const mouthOpen = new Set<CorgiPose>(["petted", "sit", "spin", "bark", "carried"]);
+const happy = new Set<CorgiPose>(["petted", "sit", "spin", "bark", "carried", "fetch", "wave"]);
+const mouthOpen = new Set<CorgiPose>(["petted", "sit", "spin", "bark", "carried", "wave"]);
 
 const wag = { rotate: [0, -20, 16, -20, 0], transition: { rotate: loop(0.45) } };
 
@@ -138,6 +140,7 @@ const tailWagMotion = variants(
     bark: wag,
     carried: wag,
     fetch: wag,
+    wave: wag,
     trot: { rotate: [0, -10, 0], transition: { rotate: loop(0.32) } },
   },
 );
@@ -153,6 +156,14 @@ function strideMotion(lead: 1 | -1) {
 }
 
 const frontLegMotion = variants({ rotate: 0 }, { nap: { rotate: 72, transition: settle } });
+
+// The near front paw lifts forward and waves; it ends raised, so reduced motion still shows a wave.
+const waveMotion = variants(
+  { rotate: 0 },
+  {
+    wave: { rotate: [0, 118, 92, 118, 92, 110], transition: { duration: 1.4, ease: "easeInOut" } },
+  },
+);
 
 const hindLegMotion = variants(
   { rotate: 0, scaleY: 1, y: 0 },
@@ -307,7 +318,9 @@ export function CorgiDrawing({ pose, look }: Props) {
 
             <motion.g variants={frontLegMotion} style={pivot(79, 136)}>
               <motion.g variants={strideMotion(1)} style={pivot(79, 136)}>
-                <Leg x={72} top={134} shade={false} />
+                <motion.g variants={waveMotion} style={pivot(79, 136)}>
+                  <Leg x={72} top={134} shade={false} />
+                </motion.g>
               </motion.g>
             </motion.g>
 

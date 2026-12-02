@@ -19,6 +19,7 @@ const modes: CorgiMode[] = [
   "landing",
   "travelling",
   "fetching",
+  "waving",
 ];
 const moving = ["carried", "landing", "travelling"] as const;
 const settled = modes.filter((mode) => !moving.some((other) => other === mode));
@@ -201,10 +202,46 @@ describe("carrying", () => {
     expect(after(chosen, { type: "arrived" }).byKeyboard).toBe(true);
   });
 
+  test("once focus is back on the corgi the keyboard move is forgotten, so a later page leaves focus be", () => {
+    const moved = after(at("idle"), { type: "drop", to: corner, from: here, byKeyboard: true });
+
+    expect(after(moved, { type: "landed" }, { type: "focusKept" }).byKeyboard).toBe(false);
+  });
+
+  test("a seat that never shows up parks it and forgets the seat", () => {
+    const sent = after(at("serving"), {
+      type: "travel",
+      to: "contact",
+      from: here,
+      byKeyboard: false,
+    });
+
+    expect(after(sent, { type: "seatMissing" })).toMatchObject({ mode: "idle", perch: null });
+  });
+
   test("it cannot be moved while it trots somewhere", () => {
     const state = at("travelling");
     expect(after(state, { type: "drop", to: corner, from: here, byKeyboard: false })).toBe(state);
   });
+});
+
+describe("waving the visitor off", () => {
+  test.each(["idle", "watching", "petted", "napping"] as const)(
+    "the end of the line coming into view while %s sets it waving, and it settles after",
+    (mode) => {
+      const waving = after(at(mode), { type: "wave" });
+      expect(waving.mode).toBe("waving");
+      expect(after(waving, { type: "waveDone" }).mode).toBe("idle");
+    },
+  );
+
+  test.each(["serving", "carried", "travelling", "trick"] as const)(
+    "a corgi that is %s does not stop to wave",
+    (mode) => {
+      const state = at(mode);
+      expect(after(state, { type: "wave" })).toBe(state);
+    },
+  );
 });
 
 describe("fetching the résumé", () => {

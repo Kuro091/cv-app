@@ -3,6 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
 import { site } from "@/content/site";
 import { HomePage } from "@/features/board/home-page";
+import {
+  scrollEverythingIntoView,
+  stubIntersectionObserver,
+} from "@/testing/intersection-observer";
 import { preferReducedMotion, stubMotionPreference } from "@/testing/motion-preference";
 import { renderInRouter } from "@/testing/render-in-router";
 import { Corgi } from "../corgi";
@@ -182,7 +186,7 @@ test("a pointer move into a seat does not take focus from the page", async () =>
   expect(await departures.findByRole("button", { name: site.labels.corgiName })).not.toHaveFocus();
 });
 
-test("sent to a section the page does not have, it gives up and parks", async () => {
+test("sent to a section the page does not have, it gives up, parks and forgets it", async () => {
   preferReducedMotion(true);
   const user = userEvent.setup();
   await renderInRouter(<Corgi />);
@@ -194,6 +198,10 @@ test("sent to a section the page does not have, it gives up and parks", async ()
   await waitFor(() => expect(corgiButton()).toHaveAttribute("data-state", "idle"), {
     timeout: 5000,
   });
+
+  await renderInRouter(<HomePage />);
+  const departures = within(screen.getByRole("region", { name: site.labels.departures }));
+  expect(departures.queryByRole("button", { name: site.labels.corgiName })).toBeNull();
 });
 
 test("the ticket unrolls from the mouth, and with reduced motion it is simply there", async () => {
@@ -310,6 +318,17 @@ test("without storage it still shows up and can be moved", async () => {
   await user.keyboard("{ArrowLeft}");
 
   expect(corgiButton()).toBeInTheDocument();
+});
+
+test("it waves the visitor off when the end of the line comes into view", async () => {
+  stubIntersectionObserver();
+  await renderSite();
+  expect(pose()).toBe("stand");
+
+  scrollEverythingIntoView();
+
+  await waitFor(() => expect(pose()).toBe("wave"));
+  await waitFor(() => expect(pose()).toBe("stand"), { timeout: 4000 });
 });
 
 test("hides when printed", async () => {

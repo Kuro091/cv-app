@@ -1,13 +1,14 @@
 import { Bounds, OrbitControls } from "@react-three/drei";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { clamp, useMotionValueEvent, useReducedMotion, type MotionValue } from "motion/react";
-import { useLayoutEffect, useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Architecture } from "@/content/schema";
 import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
 import {
   ArchitectureCaption,
   architectureFrame,
+  crossFade,
   highlightTone,
   sceneTracks,
 } from "./architecture-drawing";
@@ -139,23 +140,44 @@ function Yard({ layout, progress, highlighted, labels }: YardProps) {
   );
 }
 
+// Reports the canvas's first frame once, so the drawing can hold the frame until then.
+function FirstFrame({ onDrawn }: { onDrawn: () => void }) {
+  const reported = useRef(false);
+  useFrame(() => {
+    if (reported.current) return;
+    reported.current = true;
+    onDrawn();
+  });
+  return null;
+}
+
 type Props = {
   architecture: Architecture;
   title: string;
   progress: MotionValue<number>;
   highlighted: string[];
+  drawn: boolean;
+  onDrawn: () => void;
 };
 
-export function ArchitectureScene({ architecture, title, progress, highlighted }: Props) {
+export function ArchitectureScene({
+  architecture,
+  title,
+  progress,
+  highlighted,
+  drawn,
+  onDrawn,
+}: Props) {
   const layout = layoutArchitecture(architecture);
   const reduceMotion = useReducedMotion();
   // Labels mount straight into their own layer: drei re-creates them when the canvas connects its events, which can leave one empty.
   const [labels, setLabels] = useState<HTMLDivElement | null>(null);
 
   return (
-    <figure className="flex flex-col gap-5">
+    <figure className={cn("flex flex-col gap-5", crossFade, !drawn && "invisible opacity-0")}>
       <div
         data-testid="architecture-scene"
+        data-drawn={drawn || undefined}
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a canvas and its label layer cannot live in an img element
         role="img"
         aria-label={`${site.labels.architectureScene}: ${title}`}
@@ -171,6 +193,7 @@ export function ArchitectureScene({ architecture, title, progress, highlighted }
             camera={{ zoom: 40, near: 0.1, far: 500 }}
             className="touch-pan-y!"
           >
+            <FirstFrame onDrawn={onDrawn} />
             <ambientLight intensity={1.4} />
             <directionalLight position={[-6, 10, 8]} intensity={1.6} />
             <Bounds fit clip observe margin={1.15} maxDuration={SNAP}>

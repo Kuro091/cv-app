@@ -1,6 +1,9 @@
 import { screen, within } from "@testing-library/react";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { caseStudies } from "@/content/case-studies";
+import { certifications } from "@/content/credentials";
+import { menuBar, videoPlayer } from "@/content/interface-samples";
+import { sideProjects } from "@/content/side-projects";
 import { roles } from "@/content/experience";
 import { profile } from "@/content/profile";
 import { site } from "@/content/site";
@@ -141,4 +144,75 @@ test("board section headings start closed and flip open as they come into view",
   for (const heading of boardHeadings()) expect(heading).toHaveAttribute("data-flap", "closed");
   scrollEverythingIntoView();
   for (const heading of boardHeadings()) expect(heading).toHaveAttribute("data-flap", "open");
+});
+
+const region = (label: string) => within(screen.getByRole("region", { name: label }));
+
+test("each credential shows its badge, name, issuer and year, linked to its verification page", async () => {
+  await renderInRouter(<HomePage />);
+  const credentials = region(site.labels.credentials);
+
+  for (const certification of certifications) {
+    const link = credentials.getByRole("link", { name: new RegExp(certification.name) });
+    expect(link).toHaveAttribute("href", certification.url);
+    expect(link).toHaveTextContent(certification.issuer);
+    expect(link).toHaveTextContent(String(certification.year));
+    const badge = link.querySelector("img");
+    expect(badge).toHaveAttribute("src", certification.badge.src);
+    expect(badge).toHaveAttribute("width");
+    expect(badge).toHaveAttribute("loading", "lazy");
+  }
+});
+
+test("each side project leads with a picture: a screenshot with its alt text, or a recreated drawing", async () => {
+  await renderInRouter(<HomePage />);
+  const projects = region(site.labels.sideProjects);
+  const [cvaPreview] = sideProjects;
+
+  if (cvaPreview.visual.kind !== "screenshot")
+    throw new Error("Expected the CVA Preview screenshot");
+  expect(projects.getByRole("img", { name: cvaPreview.visual.alt })).toHaveAttribute(
+    "src",
+    cvaPreview.visual.src,
+  );
+  for (const summary of [menuBar.summary, videoPlayer.summary]) {
+    expect(projects.getByRole("img", { name: summary })).toBeInTheDocument();
+  }
+  expect(projects.getAllByText(site.labels.recreatedNote)).toHaveLength(2);
+  for (const project of sideProjects.filter((candidate) => candidate.icon)) {
+    expect(
+      projects.getByRole("heading", { name: project.name }).querySelector("img"),
+    ).toHaveAttribute("src", project.icon?.src);
+  }
+});
+
+test("each departure carries a small preview of its recreated interface, hidden from assistive technology", async () => {
+  await renderInRouter(<HomePage />);
+  const departures = region(site.labels.departures);
+
+  for (const [index, link] of departures.getAllByRole("link").entries()) {
+    const preview = link.querySelector("[data-preview]");
+    expect(preview).toHaveAttribute("aria-hidden", "true");
+    expect(preview).toHaveAttribute("inert");
+    expect(preview?.querySelector("figure")).not.toBeNull();
+    expect(link).toHaveAccessibleName(expect.stringContaining(caseStudies[index].title));
+    expect(link).not.toHaveAccessibleName(expect.stringContaining(site.labels.recreatedNote));
+  }
+});
+
+test("contact closes the board: availability, a call, email, LinkedIn and GitHub, and the corgi waves the visitor off", async () => {
+  await renderInRouter(<HomePage />);
+  const contact = region(site.labels.contact);
+
+  expect(contact.getByText(profile.availability)).toBeInTheDocument();
+  expect(contact.getByRole("link", { name: new RegExp(site.labels.bookCall) })).toHaveAttribute(
+    "href",
+    site.bookingUrl,
+  );
+  expect(
+    contact.getByRole("heading", { level: 3, name: site.labels.endOfTheLine }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("region", { name: site.labels.contact }).querySelector("[data-corgi-wave]"),
+  ).not.toBeNull();
 });

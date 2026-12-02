@@ -1,5 +1,12 @@
 import { describe, expect, test } from "vite-plus/test";
-import { type Yard, nearestSpot, spotAfterKey, spotPoint, ticketRoom } from "../corgi-yard";
+import {
+  TICKET_HEIGHT,
+  type Yard,
+  nearestSpot,
+  spotAfterKey,
+  spotPoint,
+  ticketRoom,
+} from "../corgi-yard";
 
 // A 1000 by 800 window with a 100 by 80 corgi parks it 8px in from either side, between y 8 and 712.
 const open: Yard = {
@@ -131,5 +138,35 @@ describe("the ticket", () => {
     const yard = { ...desk, blocked: [box(0, 325, 900, 700)] };
 
     expect(ticketRoom(corgiInCorner, "left", yard).room).toBeCloseTo(847.48 - 8, 1);
+  });
+
+  test("lies over the page rather than scroll when the clear room is short of the whole ticket", () => {
+    const yard = { ...desk, blocked: [box(64, 325, 1296, 847.48 - 8 - (TICKET_HEIGHT - 20))] };
+
+    expect(ticketRoom(corgiInCorner, "left", yard)).toEqual({
+      opensUp: true,
+      shift: 0,
+      room: expect.closeTo(847.48 - 8, 1),
+    });
+  });
+
+  test("starts the paper just past a line of text across the mouth, and stops short above it", () => {
+    const yard = { ...desk, blocked: [box(64, 325, 1296, 535), box(1007, 835, 1296, 869)] };
+
+    expect(ticketRoom(corgiInCorner, "left", yard)).toEqual({
+      opensUp: true,
+      shift: expect.closeTo(847.48 - 827, 1),
+      room: 827 - 543,
+    });
+  });
+
+  test("never starts the paper above the corgi to clear text across the mouth", () => {
+    const yard = { ...desk, blocked: [box(1007, 700, 1296, 869)] };
+
+    expect(ticketRoom(corgiInCorner, "left", yard)).toEqual({
+      opensUp: true,
+      shift: 0,
+      room: expect.closeTo(847.48 - 8, 1),
+    });
   });
 });

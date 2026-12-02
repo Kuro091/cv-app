@@ -17,6 +17,7 @@ export const site = siteSchema.parse({
     sideProjects: "Side projects",
     credentials: "Credentials",
     contact: "Contact",
+    endOfTheLine: "End of the line",
     askPlaceholder: "Ask about my work",
     deskClosed: "The information desk is closed right now. Please email me instead.",
     sectionMenu: "Sections",

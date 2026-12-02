@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cva } from "class-variance-authority";
 
 const stationButton = cva(
-  "inline-flex items-center justify-center rounded-md border-2 px-6 py-3.5 font-sign text-xl tracking-[0.08em] uppercase transition-[color,background-color,border-color,transform] duration-(--motion-quick) ease-out motion-safe:active:translate-y-0.5 motion-safe:active:scale-[0.98] md:px-7 md:py-4 md:text-2xl",
+  "group inline-flex items-center justify-center gap-3 rounded-md border-2 px-6 py-3.5 font-sign text-xl tracking-[0.08em] uppercase transition-[color,background-color,border-color,transform] duration-(--motion-quick) ease-out motion-safe:active:translate-y-0.5 motion-safe:active:scale-[0.98] md:px-7 md:py-4 md:text-2xl",
   {
     variants: {
       variant: {

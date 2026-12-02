@@ -45,7 +45,7 @@ const destinations: Destination[] = [
 ];
 
 const line =
-  "group flex w-full items-center gap-3 px-4 py-2 text-left font-sign text-xl tracking-[0.08em] uppercase transition-colors duration-(--motion-quick) ease-out hover:bg-corgi-cream-shade focus-visible:bg-corgi-cream-shade focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-corgi-ink";
+  "group flex h-10 w-full items-center gap-3 px-4 text-left font-sign text-xl tracking-[0.08em] uppercase transition-colors duration-(--motion-quick) ease-out hover:bg-corgi-cream-shade focus-visible:bg-corgi-cream-shade focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-corgi-ink";
 
 const perforation = "border-dashed border-corgi-ink/35";
 
@@ -106,6 +106,7 @@ type Props = {
   id: string;
   facing: Side;
   opensUp: boolean;
+  shift: number;
   room: number;
   onChoose: (section: string | null, byKeyboard: boolean) => void;
   onTrick: () => void;
@@ -154,7 +155,7 @@ function useFeed({ opensUp, facing }: { opensUp: boolean; facing: Side }) {
   return { scope, clipPath, y };
 }
 
-export function CorgiTicket({ id, facing, opensUp, room, onChoose, onTrick }: Props) {
+export function CorgiTicket({ id, facing, opensUp, shift, room, onChoose, onTrick }: Props) {
   const { scope, clipPath, y } = useFeed({ opensUp, facing });
 
   const tuck = -TICKET_TUCK;
@@ -174,11 +175,9 @@ export function CorgiTicket({ id, facing, opensUp, room, onChoose, onTrick }: Pr
           maxHeight: room,
           width: TICKET_WIDTH,
           ...(facing === "left" ? { right: tuck } : { left: tuck }),
+          ...(opensUp ? { bottom: shift } : { top: shift }),
         }}
-        className={cn(
-          "absolute flex flex-col text-corgi-ink",
-          opensUp ? "bottom-0 flex-col-reverse" : "top-0",
-        )}
+        className={cn("absolute flex flex-col text-corgi-ink", opensUp && "flex-col-reverse")}
       >
         <div
           data-ticket-stub

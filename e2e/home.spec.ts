@@ -41,6 +41,25 @@ test.describe("at 1440 by 900", () => {
   });
 });
 
+for (const viewport of [
+  { width: 1366, height: 720 },
+  { width: 1280, height: 720 },
+  { width: 1500, height: 757 },
+  { width: 1536, height: 864 },
+  { width: 1920, height: 1080 },
+]) {
+  test(`at ${viewport.width} by ${viewport.height} the first viewport still ends on the now boarding row`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+
+    await expect(statementTiles(page)).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("link", { name: "Book a call" }).first()).toBeInViewport();
+    await expect(page.getByRole("link", { name: /Now boarding/i })).toBeInViewport({ ratio: 1 });
+  });
+}
+
 test.describe("at 390 by 844", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 

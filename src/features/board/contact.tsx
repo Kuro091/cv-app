@@ -1,50 +1,111 @@
-import { IconBrandGithub, IconBrandLinkedin, IconInfoCircle, IconMail } from "@tabler/icons-react";
+import {
+  IconArrowUpRight,
+  IconBrandGithub,
+  IconBrandLinkedin,
+  IconInfoCircle,
+  IconMail,
+  IconPhoneCall,
+  type TablerIcon,
+} from "@tabler/icons-react";
 import { StationButton } from "@/components/ui/station-button";
 import { profile } from "@/content/profile";
+import type { LabelKey } from "@/content/schema";
 import { site } from "@/content/site";
 import type { Section } from "@/features/navigation/sections";
 import { BoardSection } from "./board-section";
+import { FlapText } from "./flap-text";
 import { iconNudge } from "./flap-in";
 
-const linkStyle =
-  "group flex items-center gap-3 underline decoration-dim underline-offset-4 hover:decoration-ink";
-const linkLabel = "font-sign text-xl tracking-[0.08em] text-dim uppercase";
-const linkIcon = {
-  "aria-hidden": true,
-  stroke: 1.5,
-  className: `size-6 shrink-0 text-ink ${iconNudge}`,
+const bareAddress = (url: string) => {
+  const { host, pathname } = new URL(url);
+  return `${host.replace(/^www\./, "")}${pathname}`;
 };
+
+const connections: { label: LabelKey; icon: TablerIcon; href: string; shown: string }[] = [
+  { label: "email", icon: IconMail, href: `mailto:${site.email}`, shown: site.email },
+  {
+    label: "linkedin",
+    icon: IconBrandLinkedin,
+    href: site.linkedin,
+    shown: bareAddress(site.linkedin),
+  },
+  { label: "github", icon: IconBrandGithub, href: site.github, shown: bareAddress(site.github) },
+];
+
+// The track runs out into a buffer stop: the last station on the board.
+function BufferStop() {
+  return (
+    <div aria-hidden="true" className="flex items-center">
+      <span className="h-1 flex-1 rounded-full bg-flap-edge" />
+      <span className="size-4 shrink-0 rounded-full border-4 border-dim bg-board" />
+      <span className="h-1 w-6 bg-flap-edge" />
+      <span className="h-7 w-2 shrink-0 rounded-sm bg-ink" />
+    </div>
+  );
+}
 
 export function Contact({ section }: { section: Section }) {
   return (
     // The menu marks the section crossing mid-screen, so the last one needs the height to reach that line.
     <BoardSection section={section} icon={IconInfoCircle} className="min-h-[60svh]">
-      <p className="mb-8 max-w-[60ch] text-lg text-ink">{profile.availability}</p>
-      <div className="flex flex-col items-start gap-8 md:flex-row md:items-center md:gap-12">
-        <StationButton variant="primary" href={site.bookingUrl}>
-          {site.labels.bookCall}
-        </StationButton>
-        <ul className="flex flex-col gap-4 md:flex-row md:gap-10">
-          <li>
-            <a href={`mailto:${site.email}`} className={linkStyle}>
-              <IconMail {...linkIcon} />
-              <span className={linkLabel}>{site.labels.email}</span>
-              {site.email}
-            </a>
-          </li>
-          <li>
-            <a href={site.linkedin} className={linkStyle}>
-              <IconBrandLinkedin {...linkIcon} />
-              <span className={linkLabel}>{site.labels.linkedin}</span>
-            </a>
-          </li>
-          <li>
-            <a href={site.github} className={linkStyle}>
-              <IconBrandGithub {...linkIcon} />
-              <span className={linkLabel}>{site.labels.github}</span>
-            </a>
-          </li>
-        </ul>
+      <div
+        data-corgi-wave
+        className="flex flex-col gap-8 rounded-md border-2 border-flap-edge p-5 md:gap-10 md:p-10"
+      >
+        <BufferStop />
+        <h3>
+          <FlapText
+            text={site.labels.endOfTheLine}
+            columns={15}
+            size="large"
+            tone="ink"
+            animate={false}
+          />
+        </h3>
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
+          <div className="flex flex-col items-start gap-6">
+            <p className="flex max-w-[45ch] items-baseline gap-3 text-lg text-ink">
+              <span
+                aria-hidden="true"
+                className="size-2.5 shrink-0 translate-y-[-0.1em] rounded-full bg-amber"
+              />
+              {profile.availability}
+            </p>
+            <StationButton variant="primary" href={site.bookingUrl}>
+              <IconPhoneCall aria-hidden="true" stroke={1.75} className={`size-6 ${iconNudge}`} />
+              {site.labels.bookCall}
+            </StationButton>
+          </div>
+          <ul className="border-t border-flap-edge">
+            {connections.map(({ label, icon: Icon, href, shown }) => (
+              <li key={label}>
+                <a
+                  href={href}
+                  className="group flex items-center gap-4 border-b border-flap-edge px-2 py-4 transition-colors duration-(--motion-quick) ease-out hover:bg-flap focus-visible:bg-flap"
+                >
+                  <span className="grid size-12 shrink-0 place-items-center rounded-sm bg-flap shadow-flap">
+                    <Icon
+                      aria-hidden="true"
+                      stroke={1.5}
+                      className={`size-6 text-ink ${iconNudge}`}
+                    />
+                  </span>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-sign text-lg tracking-[0.12em] text-dim uppercase">
+                      {site.labels[label]}
+                    </span>
+                    <span className="truncate text-base text-ink">{shown}</span>
+                  </span>
+                  <IconArrowUpRight
+                    aria-hidden="true"
+                    stroke={1.75}
+                    className="ml-auto size-5 shrink-0 text-dim transition-[color,transform] duration-(--motion-quick) ease-out group-hover:text-ink group-focus-visible:text-ink motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5"
+                  />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </BoardSection>
   );

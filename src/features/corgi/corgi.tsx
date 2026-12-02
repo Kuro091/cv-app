@@ -39,6 +39,7 @@ import {
   type Side,
   type Spot,
   corgiReducer,
+  isMoving,
   restingCorgi,
 } from "./corgi-machine";
 import { CorgiTicket } from "./corgi-ticket";
@@ -55,6 +56,7 @@ import {
 const NAP_AFTER_MS = 20_000;
 const TRICK_MS = 1600;
 const FETCH_MS = 1400;
+const WAVE_MS = 1800;
 const GLANCE_MS = 1800;
 const NEAR_PX = 240;
 const LOOK_RANGE_PX = 360;
@@ -104,6 +106,7 @@ const poses: Record<Exclude<CorgiMode, "trick">, CorgiPose> = {
   landing: "stand",
   travelling: "trot",
   fetching: "fetch",
+  waving: "wave",
 };
 
 // With reduced motion it goes straight to its seat instead of trotting there.
@@ -113,9 +116,12 @@ function poseFor(mode: CorgiMode, trick: Trick, still: boolean): CorgiPose {
   return poses[mode];
 }
 
-const moments: Partial<Record<CorgiMode, { ms: number; end: "trickDone" | "fetchDone" }>> = {
+const moments: Partial<
+  Record<CorgiMode, { ms: number; end: "trickDone" | "fetchDone" | "waveDone" }>
+> = {
   trick: { ms: TRICK_MS, end: "trickDone" },
   fetching: { ms: FETCH_MS, end: "fetchDone" },
+  waving: { ms: WAVE_MS, end: "waveDone" },
 };
 
 const inputEvents = ["pointermove", "pointerdown", "keydown", "scroll"] as const;
@@ -335,7 +341,7 @@ function usePlacement({ state, send, seated, page, still, holder, corgi }: Place
   const y = useMotionValue(0);
   const [trotHeading, setTrotHeading] = useState<Side | null>(null);
   const { mode, spot, from, perch } = state;
-  const isParked = !seated && mode !== "carried" && mode !== "landing" && mode !== "travelling";
+  const isParked = !seated && !isMoving(mode);
   // It faces into the page: left from a seat or the right side, right from the left side.
   const facing: Side = trotHeading ?? (seated || spot.side === "right" ? "left" : "right");
 
@@ -392,7 +398,7 @@ function usePlacement({ state, send, seated, page, still, holder, corgi }: Place
       // Arriving without a seat parks it at its spot.
       if (performance.now() - startedAt > SEAT_DEADLINE_MS) {
         cancelFrame(watchSeat);
-        send({ type: "arrived" });
+        send({ type: "seatMissing" });
         return;
       }
       const seat = document.querySelector(seatOf(perch));
@@ -450,12 +456,29 @@ function useComeBackOutOfSight(
   }, [seated, corgi, send]);
 }
 
+// The page's closing board waves the visitor off each time it comes into view.
+function useWaveOff(send: Send) {
+  const board = usePageElement("[data-corgi-wave]");
+  useEffect(() => {
+    if (!board) return;
+    return inView(board, () => send({ type: "wave" }), { amount: 0.5 });
+  }, [board, send]);
+}
+
 // Moving into or out of a seat puts the corgi in a new place on the page, which drops focus;
 // after a keyboard move it takes focus back, but never from anything else that holds it.
-function useKeepFocus(byKeyboard: boolean, button: RefObject<HTMLButtonElement | null>) {
+// Once it has come to rest the move is done with, so a later page change leaves focus where it falls.
+function useKeepFocus(
+  { byKeyboard, mode }: CorgiState,
+  button: RefObject<HTMLButtonElement | null>,
+  send: Send,
+) {
+  const atRest = !isMoving(mode);
   useLayoutEffect(() => {
-    if (byKeyboard && document.activeElement === document.body) button.current?.focus();
-  }, [byKeyboard, button]);
+    if (!byKeyboard) return;
+    if (document.activeElement === document.body) button.current?.focus();
+    if (atRest) send({ type: "focusKept" });
+  }, [byKeyboard, atRest, button, send]);
 }
 
 function usePutAwayOnPressElsewhere(
@@ -526,7 +549,7 @@ type ControlOptions = {
 };
 
 function useControls({ state, send, seated, page, refs, x, y, facing }: ControlOptions) {
-  const [ticket, setTicket] = useState({ opensUp: false, room: 0 });
+  const [ticket, setTicket] = useState({ opensUp: false, shift: 0, room: 0 });
   const { mode, spot } = state;
 
   function moveByKey(event: ReactKeyboardEvent) {
@@ -689,7 +712,7 @@ function CorgiBody({ state, send, seated, page }: BodyProps) {
 
   useFetchDownloads(send, aim);
   usePutAwayOnPressElsewhere(mode, corgi, send);
-  useKeepFocus(state.byKeyboard, button);
+  useKeepFocus(state, button, send);
   useComeBackOutOfSight(seated, corgi, send);
 
   return (
@@ -721,8 +744,7 @@ function CorgiBody({ state, send, seated, page }: BodyProps) {
               <CorgiTicket
                 id={ticketId}
                 facing={facing}
-                opensUp={controls.ticket.opensUp}
-                room={controls.ticket.room}
+                {...controls.ticket}
                 onChoose={controls.choose}
                 onTrick={controls.doTrick}
               />
@@ -749,6 +771,7 @@ export function Corgi() {
   const { mode, spot } = state;
 
   useNapWhenLeftAlone(mode, send);
+  useWaveOff(send);
 
   useEffect(() => {
     const moment = moments[mode];

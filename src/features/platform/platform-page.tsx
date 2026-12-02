@@ -15,7 +15,7 @@ import { SectionMenu, besideSectionMenu } from "@/features/navigation/section-me
 import { platformSections } from "@/features/navigation/sections";
 import { cn } from "@/lib/cn";
 import { yearSpan } from "@/lib/year-span";
-import { ArchitectureDrawing } from "./architecture-drawing";
+import { ArchitectureDrawing, crossFade } from "./architecture-drawing";
 import { DecisionSignals } from "./decision-signals";
 import { interfaces } from "./interfaces/registry";
 import { useWebGL } from "./use-webgl";
@@ -69,34 +69,40 @@ function PlatformSection({ label, id, flaps = true, children }: PlatformSectionP
 }
 
 // The drawing is prerendered and stays as the fallback; the scene loads only on a client with WebGL,
-// once the section comes within half a screen of view.
+// once the section comes within half a screen of view. Until the scene has drawn, the drawing holds
+// the frame, then the two cross-fade.
 function ArchitectureView({ study, highlighted }: { study: CaseStudy; highlighted: string[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const nearby = useInView(ref, { once: true, margin: "50% 0px" });
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
   const webGL = useWebGL(nearby);
-  const drawing = (
-    <ArchitectureDrawing
-      architecture={study.architecture}
-      title={study.title}
-      highlighted={highlighted}
-    />
-  );
+  const [drawn, setDrawn] = useState(false);
 
   return (
-    <div ref={ref} className="lg:sticky lg:top-8">
+    <div ref={ref} className="grid grid-cols-1 *:col-start-1 *:row-start-1 lg:sticky lg:top-8">
       {webGL ? (
-        <Suspense fallback={drawing}>
+        <Suspense fallback={null}>
           <ArchitectureScene
             architecture={study.architecture}
             title={study.title}
             progress={scrollYProgress}
             highlighted={highlighted}
+            drawn={drawn}
+            onDrawn={() => setDrawn(true)}
           />
         </Suspense>
-      ) : (
-        drawing
-      )}
+      ) : null}
+      <div
+        inert={drawn}
+        aria-hidden={drawn || undefined}
+        className={cn(crossFade, drawn && "invisible opacity-0")}
+      >
+        <ArchitectureDrawing
+          architecture={study.architecture}
+          title={study.title}
+          highlighted={highlighted}
+        />
+      </div>
     </div>
   );
 }

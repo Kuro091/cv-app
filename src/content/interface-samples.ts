@@ -306,3 +306,34 @@ export const facelessStudio = {
     changes: "Ask for changes",
   },
 } as const;
+
+export const menuBar = {
+  summary:
+    "The Mac menu bar with the Claude Sounds menu open under its speaker icon: open the app, mute all sounds, mute for an hour or until morning, the master volume and quit.",
+  clock: "Tue 09:41",
+  appName: "Claude Sounds",
+  groups: [
+    [{ label: "Open Claude Sounds", kind: "item" }],
+    [
+      { label: "Mute all sounds", kind: "item" },
+      { label: "Mute for 1 hour", kind: "item" },
+      { label: "Mute until 8:00", kind: "item" },
+    ],
+    [{ label: "Master volume", kind: "submenu" }],
+    [{ label: "Quit", kind: "item" }],
+  ],
+} as const;
+
+export const videoPlayer = {
+  summary:
+    "A web component playing a vehicle's camera video beside its position on a map, with tabs for live, replay and history and a timeline of the trip.",
+  vehicle: "Truck 3",
+  modes: [
+    { label: "Live", current: false },
+    { label: "Replay", current: true },
+    { label: "History", current: false },
+  ],
+  time: "08:42:17",
+  start: "08:30",
+  end: "09:00",
+} as const;

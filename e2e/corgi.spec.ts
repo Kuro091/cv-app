@@ -252,7 +252,9 @@ test("keyboard moves keep focus on the corgi, also into and out of a seat", asyn
   await expect(corgi(page)).toBeFocused();
 });
 
-test("at 1440 the open ticket stops short of the statement", async ({ page }) => {
+test("at 1440 the open ticket stops short of the statement and the now boarding row", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
 
@@ -261,8 +263,60 @@ test("at 1440 the open ticket stops short of the statement", async ({ page }) =>
   const paper = page.locator("[data-ticket-paper]");
   await expect(paper).toHaveCSS("clip-path", "none");
   const words = await statement(page).locator("[aria-hidden='true'] > span").all();
+  const nowBoarding = await page
+    .getByRole("link", { name: /Now boarding/i })
+    .locator("span")
+    .evaluateAll(textBoxes);
   const ticket = await boxOf(paper);
   for (const word of words) expect(overlaps(ticket, await boxOf(word))).toBe(false);
+  for (const text of nowBoarding) expect(overlaps(ticket, text)).toBe(false);
+});
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 1280, height: 800 },
+  { width: 1366, height: 720 },
+]) {
+  test(`at ${viewport.width} by ${viewport.height} the open ticket shows every line without scrolling`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+
+    await corgi(page).click();
+
+    const body = page.locator("[data-ticket-body]");
+    await expect(page.locator("[data-ticket-paper]")).toHaveCSS("clip-path", "none");
+    expect(await body.evaluate((element) => element.scrollHeight <= element.clientHeight)).toBe(
+      true,
+    );
+    await expectInside(page, await boxOf(page.locator("[data-ticket-paper]")));
+  });
+}
+
+test("a section chosen by keyboard does not pull focus to the corgi on the next page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await corgi(page).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(ticketLink(page, site.labels.departures)).toBeFocused();
+  await page.keyboard.press("Enter");
+  const departures = page.getByRole("region", { name: site.labels.departures });
+  await expect(departures.getByRole("button", { name: site.labels.corgiName })).toBeFocused({
+    timeout: 6000,
+  });
+
+  await page.keyboard.press("Tab");
+  await expect(departures.getByRole("link").first()).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  await expect(page).toHaveURL(new RegExp(`/work/${study.slug}$`));
+  await expect(page.getByRole("heading", { level: 1, name: study.title })).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(corgi(page)).not.toBeFocused();
 });
 
 test("arrow keys move it along its side, Shift takes larger steps, and left crosses over", async ({

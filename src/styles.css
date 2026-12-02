@@ -36,6 +36,7 @@
 
   --motion-flip: 120ms;
   --motion-quick: 150ms;
+  --motion-fade: 320ms;
   --ease-flap: cubic-bezier(0.16, 1, 0.3, 1);
 
   --spacing-station-bar: 2.75rem;
@@ -60,6 +61,9 @@
   }
 }
 
+/* Laptop windows shorter than the board was drawn for; the first screen tightens so it still ends on the now boarding row. */
+@custom-variant short (@media (width >= 48rem) and (height < 56rem));
+
 @media (width >= 48rem) {
   :root {
     --spacing-station-bar: 3.5rem;
@@ -77,6 +81,7 @@
   :root {
     --motion-flip: 0ms;
     --motion-quick: 0ms;
+    --motion-fade: 0ms;
   }
 }
 

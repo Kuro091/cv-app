@@ -15,6 +15,10 @@ const NODE_HEIGHT = 72;
 const MARGIN = 28;
 const LINE_CHARACTERS = 20;
 const LINE_HEIGHT = 18;
+// On a phone the drawing keeps its labels legible, and pans sideways rather than shrink below this.
+const PHONE_SCALE = 0.7;
+// The phone frame's inner height: 30rem less its borders.
+const PHONE_FRAME_HEIGHT = 476;
 
 const nodeLabels = {
   client: "nodeClient",
@@ -38,6 +42,8 @@ const edgeStrokes = {
 
 // Both views share one frame size, so the scene replacing the drawing never moves the page.
 export const architectureFrame = "h-[30rem] rounded-md border-2 border-flap-edge md:h-[36rem]";
+
+export const crossFade = "transition-[opacity,visibility] duration-(--motion-fade) ease-out";
 
 // In the scene, trains run on message and stream tracks; their rails are brighter than a request's.
 export const sceneTracks = {
@@ -290,23 +296,20 @@ export function ArchitectureDrawing({ architecture, title, highlighted }: Props)
 
   return (
     <figure className="flex flex-col gap-5">
-      {/* Larger than its frame: the drawing scrolls inside it instead of the page. */}
+      {/* The drawing fits its frame; on a phone it keeps its labels legible and pans sideways, while
+          the page keeps the vertical wheel. */}
       <section
         aria-label={`${site.labels.architecture}: ${title}`}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrolling frame needs focus to scroll by keyboard
         tabIndex={0}
-        className={cn(
-          "flex items-center-safe justify-center-safe overflow-auto",
-          architectureFrame,
-        )}
+        className={cn("overflow-x-auto overflow-y-hidden", architectureFrame)}
       >
         <svg
           role="img"
           aria-label={`${site.labels.architectureDrawing}: ${title}`}
-          width={frame.width}
-          height={frame.height}
+          width={frame.width * Math.min(PHONE_SCALE, PHONE_FRAME_HEIGHT / frame.height)}
           viewBox={`${frame.left} ${frame.top} ${frame.width} ${frame.height}`}
-          className="block max-w-none shrink-0"
+          className="block h-full min-w-full md:w-full"
         >
           <defs>
             <marker

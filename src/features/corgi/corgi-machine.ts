@@ -9,7 +9,8 @@ export type CorgiMode =
   | "carried"
   | "landing"
   | "travelling"
-  | "fetching";
+  | "fetching"
+  | "waving";
 
 export type Point = { x: number; y: number };
 
@@ -27,7 +28,7 @@ export type CorgiState = {
   from: Point | null;
   tricks: number;
   ticketEnd: "rolled" | "torn";
-  // The latest move was made from the keyboard, so focus follows the corgi to where it lands.
+  // The latest move was made from the keyboard, so focus follows the corgi to where it lands, once.
   byKeyboard: boolean;
 };
 
@@ -43,6 +44,7 @@ export type CorgiEvent =
   | { type: "tear" }
   | { type: "travel"; to: string; from: Point; byKeyboard: boolean }
   | { type: "arrived" }
+  | { type: "seatMissing" }
   | { type: "trick" }
   | { type: "trickDone" }
   | { type: "idleTimeout" }
@@ -50,8 +52,11 @@ export type CorgiEvent =
   | { type: "drop"; to: Spot | string; from: Point; byKeyboard: boolean }
   | { type: "unseat"; from: Point }
   | { type: "landed" }
+  | { type: "focusKept" }
   | { type: "fetch" }
-  | { type: "fetchDone" };
+  | { type: "fetchDone" }
+  | { type: "wave" }
+  | { type: "waveDone" };
 
 export function restingCorgi(spot: Spot): CorgiState {
   return {
@@ -65,7 +70,7 @@ export function restingCorgi(spot: Spot): CorgiState {
   };
 }
 
-const isMoving = (mode: CorgiMode) =>
+export const isMoving = (mode: CorgiMode) =>
   mode === "carried" || mode === "landing" || mode === "travelling";
 
 function closeTicket(state: CorgiState, ticketEnd: CorgiState["ticketEnd"]): CorgiState {
@@ -130,8 +135,15 @@ const handlers: Handlers = {
   idleTimeout: (state) => moveFrom(state, { idle: "napping", watching: "napping" }),
   trickDone: (state) => moveFrom(state, { trick: "idle" }),
   arrived: (state) => moveFrom(state, { travelling: "idle" }),
+  // A seat given up on is forgotten, so a later page that has it does not seat the corgi unasked.
+  seatMissing: (state) =>
+    state.mode === "travelling" ? { ...state, mode: "idle", perch: null } : state,
   landed: (state) => moveFrom(state, { landing: "idle" }),
+  focusKept: (state) => ({ ...state, byKeyboard: false }),
   fetchDone: (state) => moveFrom(state, { fetching: "idle" }),
+  wave: (state) =>
+    moveFrom(state, { idle: "waving", watching: "waving", petted: "waving", napping: "waving" }),
+  waveDone: (state) => moveFrom(state, { waving: "idle" }),
 };
 
 function handle<Type extends CorgiEvent["type"]>(

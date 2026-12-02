@@ -95,18 +95,17 @@ export function FirstScreen({ section }: { section: Section }) {
         <p className="col-span-2 font-sign text-base tracking-[0.14em] text-dim uppercase md:col-span-1 md:text-lg">
           <span className="map-label">{profile.location}</span>
         </p>
-        {/* Short laptop screens shrink the portrait so the now boarding row stays in the first view. */}
-        <Portrait className="col-start-2 row-start-2 w-16 self-end md:row-span-2 md:row-start-1 md:self-start md:w-44 lg:w-[min(220px,22svh)]" />
+        <Portrait className="col-start-2 row-start-2 w-16 self-end md:row-span-2 md:row-start-1 md:self-start md:w-44 lg:w-[min(220px,22svh)] short:lg:w-[18svh]" />
         <h1 className="col-start-1 row-start-2 self-end">
           <FlapText text={profile.name} columns={13} size="small" tone="amber" animate={false} />
         </h1>
       </div>
 
-      <div className="flex flex-1 flex-col justify-center gap-6 py-4 md:gap-7 md:py-7">
+      <div className="flex flex-1 flex-col justify-center gap-6 py-4 md:gap-7 md:py-7 short:gap-5 short:py-3">
         <p data-corgi-avoid="if-room">
           <FlapText text={profile.statement} columns={17} size="large" tone="ink" animate />
         </p>
-        <div data-corgi-avoid="if-room" className="mt-2 flex flex-wrap items-end gap-4">
+        <div data-corgi-avoid="if-room" className="mt-2 flex flex-wrap items-end gap-4 short:mt-0">
           <StationButton variant="primary" href={site.bookingUrl}>
             {site.labels.bookCall}
           </StationButton>
@@ -119,7 +118,7 @@ export function FirstScreen({ section }: { section: Section }) {
       <Link
         to="/work/$slug"
         params={{ slug: boarding.slug }}
-        className="grid gap-x-8 gap-y-1 border-t-2 border-flap-edge bg-board py-5 font-sign text-xl tracking-[0.06em] text-dim uppercase transition-colors duration-(--motion-quick) ease-out hover:text-ink md:grid-cols-[11rem_minmax(0,1fr)_auto] md:items-center md:py-7 md:text-[1.75rem]"
+        className="grid gap-x-8 gap-y-1 border-t-2 border-flap-edge bg-board py-5 font-sign text-xl tracking-[0.06em] text-dim uppercase transition-colors duration-(--motion-quick) ease-out hover:text-ink md:grid-cols-[11rem_minmax(0,1fr)_auto] md:items-center md:py-7 md:text-[1.75rem] short:py-4"
       >
         <span data-corgi-avoid="if-room" className="text-amber">
           {site.labels.nowBoarding}

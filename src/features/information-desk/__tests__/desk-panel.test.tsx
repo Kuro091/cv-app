@@ -102,13 +102,13 @@ test("a typed question is sent with Enter and the box empties", async () => {
   expect(question()).toHaveValue("");
 });
 
-test("the conversation sent keeps at most twelve messages, dropping the oldest exchange", async () => {
+test("the conversation sent keeps at most twelve messages, while the desk still shows every exchange", async () => {
   const sent = answerWith(() => streamed("Answer."));
   const { user, desk } = await openDesk();
 
   for (let turn = 1; turn <= 7; turn += 1) {
     await user.type(question(), `Question ${turn}{Enter}`);
-    await waitFor(() => expect(desk.getAllByText("Answer.")).toHaveLength(Math.min(turn, 6)));
+    await waitFor(() => expect(desk.getAllByText("Answer.")).toHaveLength(turn));
   }
 
   const last = sent.at(-1);
@@ -168,6 +168,23 @@ test("a busy desk says so", async () => {
 
   expect(await desk.findByText(site.labels.deskBusy)).toBeInTheDocument();
   expect(question()).toBeEnabled();
+});
+
+test("a question the busy desk turned away is not asked again with the next one", async () => {
+  const replies = [
+    () => HttpResponse.json({ error: "busy" }, { status: 429 }),
+    () => streamed("Yes."),
+  ];
+  const sent = answerWith(() => replies[sent.length - 1]());
+  const { user, desk } = await openDesk();
+
+  await user.type(question(), "First?{Enter}");
+  await desk.findByText(site.labels.deskBusy);
+  await user.type(question(), "Second?{Enter}");
+  await desk.findByText("Yes.");
+
+  expect(sent.at(-1)).toEqual([{ role: "user", content: "Second?" }]);
+  expect(desk.getByText("First?")).toBeInTheDocument();
 });
 
 test("a closed desk offers email instead and stops taking questions", async () => {

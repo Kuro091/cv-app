@@ -1,4 +1,3 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import {
@@ -11,12 +10,12 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+import { z } from "zod";
 import { caseStudies } from "@/content/case-studies";
 import { site } from "@/content/site";
 import { employerNames } from "@/testing/employer-names";
 import { type ChatMessage, REPLY_LIMIT, chatRequest } from "../../chat-request";
-import { answer, failureResponse, respond } from "../answer";
-import { siteContext } from "../site-context";
+import { respond } from "../answer";
 
 const MESSAGES_URL = "https://api.anthropic.com/v1/messages";
 
@@ -27,13 +26,19 @@ afterAll(() => server.close());
 
 const question: ChatMessage[] = [{ role: "user", content: "What does Minh build?" }];
 
-// The client takes the global fetch when it is made, so it must be made after the mock server patches it.
-function ask(): Promise<ReadableStream<Uint8Array>> {
-  return answer({
-    messages: question,
-    client: new Anthropic({ apiKey: "test-key", maxRetries: 0 }),
+const post = (body: unknown) =>
+  new Request("https://minhlc.me/api/chat", {
+    method: "POST",
+    headers: { "cf-connecting-ip": "203.0.113.7" },
+    body: JSON.stringify(body),
   });
-}
+
+const deskEnv = {
+  CHAT_LIMITER: { limit: async () => ({ success: true }) },
+  ANTHROPIC_API_KEY: "test-key",
+};
+
+const ask = () => respond(post({ messages: question }), { open: true, env: deskEnv });
 
 function eventStream(events: ({ type: string } & Record<string, unknown>)[]): HttpResponse<string> {
   const body = events
@@ -79,15 +84,30 @@ function reply(texts: string[], stopReason: string) {
   ];
 }
 
+// The desk retries a failed call once; the header keeps that retry from waiting out its usual backoff.
 function apiError(status: number, type: string, details?: { error_code: string }) {
   return HttpResponse.json(
     { type: "error", error: { type, message: "Test error", details } },
-    { status },
+    { status, headers: { "retry-after-ms": "1" } },
   );
 }
 
 async function answerText(): Promise<string> {
-  return new Response(await ask()).text();
+  return (await ask()).text();
+}
+
+const sentRequest = z.object({ system: z.array(z.object({ text: z.string() })) });
+
+async function systemPrompt(): Promise<string> {
+  const prompts: string[] = [];
+  server.use(
+    http.post(MESSAGES_URL, async ({ request }) => {
+      prompts.push(sentRequest.parse(await request.json()).system[0].text);
+      return eventStream(reply(["Hello."], "end_turn"));
+    }),
+  );
+  await answerText();
+  return prompts[0];
 }
 
 function loggedFailures(): string {
@@ -102,14 +122,18 @@ describe("answer", () => {
     vi.restoreAllMocks();
   });
 
-  it("streams the reply text in order", async () => {
+  it("streams the reply text in order, as plain text that is never cached", async () => {
     server.use(
       http.post(MESSAGES_URL, () =>
         eventStream(reply(["Minh builds ", "offline-first ", "apps."], "end_turn")),
       ),
     );
 
-    expect(await answerText()).toBe("Minh builds offline-first apps.");
+    const response = await ask();
+
+    expect(response.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.text()).toBe("Minh builds offline-first apps.");
   });
 
   it("asks for the low-effort model with fallbacks and a cached system prompt", async () => {
@@ -135,7 +159,7 @@ describe("answer", () => {
       system: [
         {
           type: "text",
-          text: expect.stringContaining(siteContext()),
+          text: expect.stringContaining("Site content:"),
           cache_control: { type: "ephemeral" },
         },
       ],
@@ -169,41 +193,44 @@ describe("answer", () => {
       "the spend limit",
       503,
       "closed",
-      apiError(429, "rate_limit_error", { error_code: "enforced_spend_limit_reached" }),
+      () => apiError(429, "rate_limit_error", { error_code: "enforced_spend_limit_reached" }),
     ],
-    ["a rate limit", 503, "closed", apiError(429, "rate_limit_error")],
-    ["missing credit", 503, "closed", apiError(402, "billing_error")],
-    ["a denied key", 503, "closed", apiError(403, "permission_error")],
-    ["a wrong key", 502, "unavailable", apiError(401, "authentication_error")],
-    ["an outage", 502, "unavailable", apiError(500, "api_error")],
+    ["a rate limit", 503, "closed", () => apiError(429, "rate_limit_error")],
+    ["missing credit", 503, "closed", () => apiError(402, "billing_error")],
+    ["a denied key", 503, "closed", () => apiError(403, "permission_error")],
+    ["a wrong key", 502, "unavailable", () => apiError(401, "authentication_error")],
+    ["an outage", 502, "unavailable", () => apiError(500, "api_error")],
     [
       "an overload as the stream opens",
       502,
       "unavailable",
-      eventStream([{ type: "error", error: { type: "overloaded_error", message: "Overloaded" } }]),
+      () =>
+        eventStream([
+          { type: "error", error: { type: "overloaded_error", message: "Overloaded" } },
+        ]),
     ],
-    ["a network failure", 502, "unavailable", HttpResponse.error()],
+    ["a network failure", 502, "unavailable", () => HttpResponse.error()],
   ])("answers %s before any text with a %i status", async (_, status, error, apiResponse) => {
-    server.use(http.post(MESSAGES_URL, () => apiResponse));
+    server.use(http.post(MESSAGES_URL, apiResponse));
 
-    const failure: unknown = await ask().catch((caught: unknown) => caught);
-    const response = failureResponse(failure);
+    const response = await ask();
 
     expect(response.status).toBe(status);
     expect(await response.json()).toEqual({ error });
+    expect(console.error).toHaveBeenCalledOnce();
     expect(loggedFailures()).toContain("Information desk failed before the reply");
     expect(loggedFailures()).not.toContain(question[0].content);
     expect(loggedFailures()).not.toContain("test-key");
   });
 });
 
-describe("siteContext", () => {
-  it("is identical on every call, so the cached prompt prefix matches", () => {
-    expect(siteContext()).toBe(siteContext());
+describe("the site content in the prompt", () => {
+  it("is identical on every call, so the cached prompt prefix matches", async () => {
+    expect(await systemPrompt()).toBe(await systemPrompt());
   });
 
-  it("covers every case study without tying one to an employer", () => {
-    const context = siteContext();
+  it("covers every case study without tying one to an employer", async () => {
+    const context = await systemPrompt();
     const caseStudySection = context.slice(
       context.indexOf("# Case studies"),
       context.indexOf("# Side projects"),
@@ -261,12 +288,6 @@ describe("chatRequest", () => {
 });
 
 describe("respond", () => {
-  const post = (body: unknown) =>
-    new Request("https://minhlc.me/api/chat", {
-      method: "POST",
-      headers: { "cf-connecting-ip": "203.0.113.7" },
-      body: JSON.stringify(body),
-    });
   const untouchable = {
     CHAT_LIMITER: {
       limit: () => {

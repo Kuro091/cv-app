@@ -18,6 +18,8 @@ export const Route = createFileRoute("/work/$slug")({
       path: `/work/${loaderData.slug}`,
     });
   },
+  // Each platform mounts fresh: its scene reads the line colour once, and its lit and drawn state belong to one study.
+  remountDeps: ({ params }) => params,
   component: Platform,
 });
 

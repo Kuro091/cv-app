@@ -184,6 +184,53 @@ for (const slug of ["driver-tablet-app", "faceless-studio"]) {
   });
 }
 
+const lineColour = (page: Page) =>
+  page.locator("main").evaluate((main) => getComputedStyle(main).getPropertyValue("--line").trim());
+
+// Read from a screenshot: a WebGL canvas's own pixels are gone once the frame is shown.
+async function scenePixelsOf(page: Page, colour: string): Promise<number> {
+  const shot = await page.getByTestId("architecture-scene").screenshot();
+  return page.evaluate(
+    async ({ png, colour }) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const canvas = new OffscreenCanvas(image.width, image.height);
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Expected a 2D context");
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, image.width, image.height);
+      const wanted = [1, 3, 5].map((at) => Number.parseInt(colour.slice(at, at + 2), 16));
+      let matches = 0;
+      for (let at = 0; at < data.length; at += 4) {
+        if (wanted.every((value, channel) => Math.abs(data[at + channel] - value) <= 6))
+          matches += 1;
+      }
+      return matches;
+    },
+    { png: shot.toString("base64"), colour },
+  );
+}
+
+test("the next platform's scene runs on its own line colour", async ({ page }) => {
+  await page.goto(`/work/${caseStudies[0].slug}`);
+  await expect((await sceneInView(page)).getByTestId("architecture-scene")).toHaveAttribute(
+    "data-drawn",
+  );
+  const firstLine = await lineColour(page);
+
+  await page.getByRole("link", { name: new RegExp(site.labels.nextDeparture) }).click();
+  await expect(page).toHaveURL(new RegExp(`/work/${caseStudies[1].slug}$`));
+  await expect((await sceneInView(page)).getByTestId("architecture-scene")).toHaveAttribute(
+    "data-drawn",
+  );
+  const nextLine = await lineColour(page);
+
+  expect(nextLine).not.toBe(firstLine);
+  await expect.poll(() => scenePixelsOf(page, nextLine)).toBeGreaterThan(50);
+  expect(await scenePixelsOf(page, firstLine)).toBe(0);
+});
+
 test("the wheel over the architecture scene scrolls the page", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/work/${caseStudies[0].slug}`);

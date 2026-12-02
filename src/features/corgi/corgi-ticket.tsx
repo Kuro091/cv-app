@@ -26,6 +26,7 @@ import { site } from "@/content/site";
 import { homeSections } from "@/features/navigation/sections";
 import { cn } from "@/lib/cn";
 import type { Side } from "./corgi-machine";
+import { MOUTH, TICKET_TUCK, TICKET_WIDTH } from "./corgi-yard";
 
 const [, departures, earlier, , , contact] = homeSections;
 
@@ -44,7 +45,7 @@ const destinations: Destination[] = [
 ];
 
 const line =
-  "group flex w-full items-center gap-3 px-4 py-2.5 text-left font-sign text-xl tracking-[0.08em] uppercase transition-colors duration-(--motion-quick) ease-out hover:bg-corgi-cream-shade focus-visible:bg-corgi-cream-shade focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-corgi-ink";
+  "group flex w-full items-center gap-3 px-4 py-2 text-left font-sign text-xl tracking-[0.08em] uppercase transition-colors duration-(--motion-quick) ease-out hover:bg-corgi-cream-shade focus-visible:bg-corgi-cream-shade focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-corgi-ink";
 
 const perforation = "border-dashed border-corgi-ink/35";
 
@@ -67,7 +68,7 @@ function DestinationLink({
   onChoose,
 }: {
   destination: Destination;
-  onChoose: (section: string | null) => void;
+  onChoose: (section: string | null, byKeyboard: boolean) => void;
 }) {
   const text = <Line icon={destination.icon}>{site.labels[destination.label]}</Line>;
   if ("section" in destination) {
@@ -75,7 +76,8 @@ function DestinationLink({
       <Link
         to="/"
         hash={destination.section}
-        onClick={() => onChoose(destination.section)}
+        // A click made with Enter has no click count.
+        onClick={(event) => onChoose(destination.section, event.detail === 0)}
         className={line}
       >
         {text}
@@ -84,13 +86,13 @@ function DestinationLink({
   }
   if ("page" in destination) {
     return (
-      <Link to={destination.page} onClick={() => onChoose(null)} className={line}>
+      <Link to={destination.page} onClick={() => onChoose(null, false)} className={line}>
         {text}
       </Link>
     );
   }
   return (
-    <a href={destination.href} onClick={() => onChoose(null)} className={line}>
+    <a href={destination.href} onClick={() => onChoose(null, false)} className={line}>
       {text}
     </a>
   );
@@ -105,7 +107,7 @@ type Props = {
   facing: Side;
   opensUp: boolean;
   room: number;
-  onChoose: (section: string | null) => void;
+  onChoose: (section: string | null, byKeyboard: boolean) => void;
   onTrick: () => void;
 };
 
@@ -155,21 +157,27 @@ function useFeed({ opensUp, facing }: { opensUp: boolean; facing: Side }) {
 export function CorgiTicket({ id, facing, opensUp, room, onChoose, onTrick }: Props) {
   const { scope, clipPath, y } = useFeed({ opensUp, facing });
 
-  // A zero-sized anchor at the mouth: 13 or 87 percent across the drawing, 41 percent of its width down.
+  const tuck = -TICKET_TUCK;
+  // A zero-sized anchor at the mouth; a top margin in percent is a share of the drawing's width.
   return (
     <div
-      className="absolute top-0 mt-[41%] size-0"
-      style={{ left: facing === "left" ? "13%" : "87%" }}
+      className="absolute top-0 size-0"
+      style={{ left: `${MOUTH.across[facing] * 100}%`, marginTop: `${MOUTH.down * 100}%` }}
     >
       <motion.div
         ref={scope}
         id={id}
         data-ticket-paper
-        style={{ clipPath, y, maxHeight: room }}
+        style={{
+          clipPath,
+          y,
+          maxHeight: room,
+          width: TICKET_WIDTH,
+          ...(facing === "left" ? { right: tuck } : { left: tuck }),
+        }}
         className={cn(
-          "absolute flex w-64 flex-col text-corgi-ink",
+          "absolute flex flex-col text-corgi-ink",
           opensUp ? "bottom-0 flex-col-reverse" : "top-0",
-          facing === "left" ? "-right-3" : "-left-3",
         )}
       >
         <div
@@ -184,7 +192,7 @@ export function CorgiTicket({ id, facing, opensUp, room, onChoose, onTrick }: Pr
         <div
           data-ticket-body
           className={cn(
-            "flex min-h-0 flex-col overflow-y-auto bg-corgi-cream py-1.5 shadow-[0_10px_24px_-6px_rgb(0_0_0/0.6)]",
+            "flex min-h-0 flex-col overflow-y-auto bg-corgi-cream py-1 shadow-[0_10px_24px_-6px_rgb(0_0_0/0.6)]",
             opensUp ? "rounded-t-[3px]" : "rounded-b-[3px]",
           )}
         >
@@ -195,7 +203,7 @@ export function CorgiTicket({ id, facing, opensUp, room, onChoose, onTrick }: Pr
               </li>
             ))}
           </ul>
-          <div className={cn("mx-4 my-1.5 border-t-2", perforation)} />
+          <div className={cn("mx-4 my-1 border-t-2", perforation)} />
           <button type="button" onClick={onTrick} className={cn(line, "cursor-pointer")}>
             <Line icon={IconPaw}>{site.labels.corgiTrick}</Line>
           </button>

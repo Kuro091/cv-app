@@ -138,6 +138,64 @@ test("with reduced motion it reaches the heading without trotting", async () => 
   expect(await contact.findByRole("button", { name: site.labels.corgiName })).toBeInTheDocument();
 });
 
+test("a section chosen with the keyboard hands focus to the corgi once it sits there", async () => {
+  preferReducedMotion(true);
+  const user = userEvent.setup();
+  await renderSite();
+  await user.tab();
+  await user.keyboard("{Enter}");
+  await user.tab();
+  await user.tab();
+  expect(ticket().getByRole("link", { name: site.labels.earlierBoards })).toHaveFocus();
+
+  await user.keyboard("{Enter}");
+
+  const earlier = within(screen.getByRole("region", { name: site.labels.earlierBoards }));
+  expect(await earlier.findByRole("button", { name: site.labels.corgiName })).toHaveFocus();
+});
+
+test("moving a seated corgi with the arrow keys keeps it focused", async () => {
+  preferReducedMotion(true);
+  const user = userEvent.setup();
+  await renderSite();
+  await user.click(corgiButton());
+  await user.click(ticket().getByRole("link", { name: site.labels.departures }));
+  const departures = within(screen.getByRole("region", { name: site.labels.departures }));
+  const seated = await departures.findByRole("button", { name: site.labels.corgiName });
+  act(() => seated.focus());
+
+  await user.keyboard("{ArrowUp}");
+
+  expect(departures.queryByRole("button", { name: site.labels.corgiName })).toBeNull();
+  expect(corgiButton()).toHaveFocus();
+});
+
+test("a pointer move into a seat does not take focus from the page", async () => {
+  preferReducedMotion(true);
+  const user = userEvent.setup();
+  await renderSite();
+  await user.click(corgiButton());
+
+  await user.click(ticket().getByRole("link", { name: site.labels.departures }));
+
+  const departures = within(screen.getByRole("region", { name: site.labels.departures }));
+  expect(await departures.findByRole("button", { name: site.labels.corgiName })).not.toHaveFocus();
+});
+
+test("sent to a section the page does not have, it gives up and parks", async () => {
+  preferReducedMotion(true);
+  const user = userEvent.setup();
+  await renderInRouter(<Corgi />);
+  await user.click(corgiButton());
+
+  await user.click(ticket().getByRole("link", { name: site.labels.departures }));
+
+  expect(corgiButton()).toHaveAttribute("data-state", "travelling");
+  await waitFor(() => expect(corgiButton()).toHaveAttribute("data-state", "idle"), {
+    timeout: 5000,
+  });
+});
+
 test("the ticket unrolls from the mouth, and with reduced motion it is simply there", async () => {
   const user = userEvent.setup();
   await renderSite();

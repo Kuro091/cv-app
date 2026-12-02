@@ -39,6 +39,8 @@
   --ease-flap: cubic-bezier(0.16, 1, 0.3, 1);
 
   --spacing-station-bar: 2.75rem;
+  /* The corgi's width; from md up the section menu's column is this plus 0.5rem either side, so it parks there. */
+  --spacing-corgi: 5rem;
 
   /* A flap swinging down from its hinge into place, and the quick half-turn a row's number plate ticks over. */
   --animate-flap-in: flap-in 280ms var(--ease-flap) both;
@@ -61,6 +63,13 @@
 @media (width >= 48rem) {
   :root {
     --spacing-station-bar: 3.5rem;
+    --spacing-corgi: 6rem;
+  }
+}
+
+@media (width >= 64rem) {
+  :root {
+    --spacing-corgi: 8rem;
   }
 }
 

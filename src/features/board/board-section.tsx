@@ -22,12 +22,18 @@ export function BoardSection({ section, icon: Icon, className, children }: Props
       aria-labelledby={headingId}
       className={cn("border-t-2 border-flap-edge py-16 md:py-20", className)}
     >
-      <div data-corgi-seat data-corgi-perch={section.id} className="relative mb-8 md:mb-10">
+      {/* The row keeps the corgi's width free at its end, so a seated corgi never covers the heading;
+          the phone sizes let the longest one-word heading fit beside it down to 360 wide. */}
+      <div
+        data-corgi-seat
+        data-corgi-perch={section.id}
+        className="relative mb-8 pr-corgi md:mb-10"
+      >
         <h2
           {...flap}
           id={headingId}
           className={cn(
-            "flex items-center gap-4 font-sign text-3xl tracking-[0.08em] uppercase md:text-4xl",
+            "flex items-center gap-3 font-sign text-[1.75rem] tracking-[0.08em] uppercase md:gap-4 md:text-4xl",
             flapIn,
           )}
         >
@@ -37,7 +43,7 @@ export function BoardSection({ section, icon: Icon, className, children }: Props
           >
             {section.number}
           </span>
-          <Icon aria-hidden="true" stroke={1.5} className="size-7 shrink-0 text-dim md:size-8" />
+          <Icon aria-hidden="true" stroke={1.5} className="size-6 shrink-0 text-dim md:size-8" />
           {site.labels[section.label]}
         </h2>
       </div>

@@ -4,10 +4,10 @@ import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
 import type { Section } from "./sections";
 
-// Pages with the menu keep their content and station bar clear of its column on the right;
-// --gutter lets a full-bleed backdrop reach back to the window's left edge.
+// Pages with the menu keep their content and station bar clear of its column on the right, which
+// also fits the parked corgi; --gutter lets a full-bleed backdrop reach back to the window's left edge.
 export const besideSectionMenu =
-  "pr-4 pl-(--gutter) [--gutter:--spacing(4)] md:pr-28 md:[--gutter:--spacing(10)] lg:pr-36 lg:[--gutter:--spacing(16)]";
+  "pr-4 pl-(--gutter) [--gutter:--spacing(4)] md:pr-[calc(var(--spacing-corgi)+--spacing(4))] md:[--gutter:--spacing(10)] lg:[--gutter:--spacing(16)]";
 
 // The section crossing the middle of the screen is current; when two sit side by side, the later one wins.
 function useCurrentSection(sections: readonly Section[]): string | undefined {

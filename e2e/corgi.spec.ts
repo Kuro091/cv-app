@@ -49,9 +49,20 @@ async function settledBox(page: Page) {
 
 const statement = (page: Page) => page.locator("p", { hasText: profile.statement });
 
+// Where each element's text is drawn, not its whole row.
+function textBoxes(elements: Element[]) {
+  return elements.map((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const { x, y, width, height } = range.getBoundingClientRect();
+    return { x, y, width, height };
+  });
+}
+
 for (const viewport of [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
+  { width: 375, height: 812 },
   { width: 360, height: 780 },
 ]) {
   test.describe(`at ${viewport.width} by ${viewport.height}`, () => {
@@ -73,18 +84,22 @@ for (const viewport of [
       });
     }
 
-    test("on the first screen it keeps clear of the name, the statement and both actions", async ({
+    test("on the first screen it keeps clear of the name, the statement, both actions and the now boarding row", async ({
       page,
     }) => {
       await page.goto("/");
-      const taken = await Promise.all(
-        [
-          page.getByRole("img", { name: profile.name }),
-          statement(page),
-          page.getByRole("link", { name: site.labels.bookCall }).first(),
-          page.getByRole("link", { name: site.labels.downloadResume }),
-        ].map(boxOf),
-      );
+      const nowBoarding = page.getByRole("link", { name: /Now boarding/i });
+      const taken = [
+        ...(await Promise.all(
+          [
+            page.getByRole("img", { name: profile.name }),
+            statement(page),
+            page.getByRole("link", { name: site.labels.bookCall }).first(),
+            page.getByRole("link", { name: site.labels.downloadResume }),
+          ].map(boxOf),
+        )),
+        ...(await nowBoarding.locator("span").evaluateAll(textBoxes)),
+      ];
 
       for (const box of taken) expect(overlaps(await boxOf(corgi(page)), box)).toBe(false);
     });
@@ -125,7 +140,7 @@ test.describe("on a platform page at 1440", () => {
     await expect.poll(async () => (await boxOf(corgi(page))).y).toBeCloseTo(box.y, 0);
   });
 
-  test("dropped on a section heading it sits there, and comes back when that heading scrolls away", async ({
+  test("dropped on a section heading it sits there while the section is read, and comes back once it is passed", async ({
     page,
   }) => {
     await page.goto(platform);
@@ -135,12 +150,23 @@ test.describe("on a platform page at 1440", () => {
     await carry(page, { x: target.x + 60, y: target.y + target.height / 2 });
 
     const section = page.getByRole("region", { name: site.labels.whatItDoes });
-    await expect(section.getByRole("button", { name: site.labels.corgiName })).toBeVisible();
+    const seated = section.getByRole("button", { name: site.labels.corgiName });
+    await expect(seated).toBeVisible();
     await expect(corgi(page)).toHaveAttribute("data-state", "idle");
 
-    await page.mouse.wheel(0, 1400);
+    await heading.evaluate((element) =>
+      window.scrollBy({ top: element.getBoundingClientRect().bottom + 200, behavior: "instant" }),
+    );
+    await expect(heading).not.toBeInViewport();
+    await expect(section).toBeInViewport();
+    await page.waitForTimeout(300);
+    await expect(seated).toHaveCount(1);
 
-    await expect(section.getByRole("button", { name: site.labels.corgiName })).toHaveCount(0);
+    await section.evaluate((element) =>
+      window.scrollBy({ top: element.getBoundingClientRect().bottom + 50, behavior: "instant" }),
+    );
+
+    await expect(seated).toHaveCount(0);
     await expect(corgi(page)).toBeInViewport({ ratio: 1 });
   });
 
@@ -170,6 +196,73 @@ test.describe("on a platform page at 1440", () => {
       })
       .toBe(true);
   });
+});
+
+for (const width of [375, 390, 414]) {
+  test(`at ${width} a seated corgi never covers its heading's text`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 812 });
+    await page.goto("/");
+
+    for (const label of [
+      site.labels.departures,
+      site.labels.earlierBoards,
+      site.labels.sideProjects,
+      site.labels.credentials,
+      site.labels.contact,
+    ]) {
+      // Back at the top the last seat's section is out of view, so the corgi is parked and in reach.
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await expect(corgi(page)).toBeInViewport({ ratio: 1 });
+      await expect(corgi(page)).toHaveAttribute("data-state", "idle");
+      const heading = page.getByRole("heading", { level: 2, name: label });
+      await heading.evaluate((element) =>
+        element.scrollIntoView({ block: "center", behavior: "instant" }),
+      );
+      const target = await boxOf(heading);
+      await carry(page, { x: target.x + 40, y: target.y + target.height / 2 });
+      const seated = page
+        .getByRole("region", { name: label })
+        .getByRole("button", { name: site.labels.corgiName });
+      await expect(seated).toBeVisible();
+      await expect(corgi(page)).toHaveAttribute("data-state", "idle");
+
+      const [text] = await heading.evaluateAll(textBoxes);
+      expect(overlaps(await boxOf(seated), text), label).toBe(false);
+    }
+  });
+}
+
+test("keyboard moves keep focus on the corgi, also into and out of a seat", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await corgi(page).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(ticketLink(page, site.labels.earlierBoards)).toBeFocused();
+
+  await page.keyboard.press("Enter");
+
+  const earlier = page.getByRole("region", { name: site.labels.earlierBoards });
+  await expect(earlier.getByRole("button", { name: site.labels.corgiName })).toBeFocused({
+    timeout: 6000,
+  });
+  await page.keyboard.press("ArrowUp");
+  await expect(earlier.getByRole("button", { name: site.labels.corgiName })).toHaveCount(0);
+  await expect(corgi(page)).toBeFocused();
+});
+
+test("at 1440 the open ticket stops short of the statement", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  await corgi(page).click();
+
+  const paper = page.locator("[data-ticket-paper]");
+  await expect(paper).toHaveCSS("clip-path", "none");
+  const words = await statement(page).locator("[aria-hidden='true'] > span").all();
+  const ticket = await boxOf(paper);
+  for (const word of words) expect(overlaps(ticket, await boxOf(word))).toBe(false);
 });
 
 test("arrow keys move it along its side, Shift takes larger steps, and left crosses over", async ({

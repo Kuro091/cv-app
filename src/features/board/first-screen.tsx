@@ -106,7 +106,7 @@ export function FirstScreen({ section }: { section: Section }) {
         <p data-corgi-avoid="if-room">
           <FlapText text={profile.statement} columns={17} size="large" tone="ink" animate />
         </p>
-        <div data-corgi-avoid="if-room" className="mt-2 flex w-fit flex-wrap items-end gap-4">
+        <div data-corgi-avoid="if-room" className="mt-2 flex flex-wrap items-end gap-4">
           <StationButton variant="primary" href={site.bookingUrl}>
             {site.labels.bookCall}
           </StationButton>
@@ -121,9 +121,13 @@ export function FirstScreen({ section }: { section: Section }) {
         params={{ slug: boarding.slug }}
         className="grid gap-x-8 gap-y-1 border-t-2 border-flap-edge bg-board py-5 font-sign text-xl tracking-[0.06em] text-dim uppercase transition-colors duration-(--motion-quick) ease-out hover:text-ink md:grid-cols-[11rem_minmax(0,1fr)_auto] md:items-center md:py-7 md:text-[1.75rem]"
       >
-        <span className="text-amber">{site.labels.nowBoarding}</span>
-        <span className="text-ink">{boarding.title}</span>
-        <span>{mainStack(boarding.stack)}</span>
+        <span data-corgi-avoid="if-room" className="text-amber">
+          {site.labels.nowBoarding}
+        </span>
+        <span data-corgi-avoid="if-room" className="text-ink">
+          {boarding.title}
+        </span>
+        <span data-corgi-avoid="if-room">{mainStack(boarding.stack)}</span>
       </Link>
     </section>
   );

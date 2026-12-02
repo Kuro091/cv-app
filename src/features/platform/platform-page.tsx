@@ -43,7 +43,11 @@ function PlatformSection({ label, id, flaps = true, children }: PlatformSectionP
       className="border-t-2 border-flap-edge py-12 md:py-16"
     >
       {/* Sections without an address are told apart by their heading. */}
-      <div data-corgi-seat data-corgi-perch={id ?? label} className="relative mb-6 md:mb-8">
+      <div
+        data-corgi-seat
+        data-corgi-perch={id ?? label}
+        className="relative mb-6 pr-corgi md:mb-8"
+      >
         <h2
           {...(flaps ? flap : {})}
           id={headingId}

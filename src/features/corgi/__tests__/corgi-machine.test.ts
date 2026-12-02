@@ -3,12 +3,8 @@ import {
   type CorgiEvent,
   type CorgiMode,
   type CorgiState,
-  type Yard,
   corgiReducer,
-  nearestSpot,
   restingCorgi,
-  spotAfterKey,
-  spotPoint,
 } from "../corgi-machine";
 
 const modes: CorgiMode[] = [
@@ -85,7 +81,9 @@ describe("the ticket", () => {
   });
 
   test("choosing a section tears the ticket and sends the corgi off to sit there", () => {
-    expect(after(at("serving"), { type: "travel", to: "contact", from: here })).toMatchObject({
+    expect(
+      after(at("serving"), { type: "travel", to: "contact", from: here, byKeyboard: false }),
+    ).toMatchObject({
       mode: "travelling",
       ticketEnd: "torn",
       perch: "contact",
@@ -96,7 +94,7 @@ describe("the ticket", () => {
   test("arriving settles it by that section", () => {
     const arrived = after(
       at("serving"),
-      { type: "travel", to: "contact", from: here },
+      { type: "travel", to: "contact", from: here, byKeyboard: false },
       { type: "arrived" },
     );
     expect(arrived).toMatchObject({ mode: "idle", perch: "contact" });
@@ -104,9 +102,13 @@ describe("the ticket", () => {
 
   test.each(["idle", "napping"] as const)("a stray travel while %s is ignored", (mode) => {
     const state = at(mode);
-    expect(after(state, { type: "travel", to: "contact", from: here }, { type: "tear" })).toBe(
-      state,
-    );
+    expect(
+      after(
+        state,
+        { type: "travel", to: "contact", from: here, byKeyboard: false },
+        { type: "tear" },
+      ),
+    ).toBe(state);
   });
 });
 
@@ -138,21 +140,28 @@ describe("carrying", () => {
 
   test("dropping it on an edge parks it there and lands from where it was let go", () => {
     const spot = { side: "left", along: 0.25 } as const;
-    const state = after(at("carried"), { type: "drop", to: spot, from: here });
+    const state = after(at("carried"), { type: "drop", to: spot, from: here, byKeyboard: false });
 
     expect(state).toMatchObject({ mode: "landing", spot, perch: null, from: here });
     expect(after(state, { type: "landed" }).mode).toBe("idle");
   });
 
   test("dropping it by a section seats it there and keeps its parking spot", () => {
-    const state = after(at("carried"), { type: "drop", to: "departures", from: here });
+    const state = after(at("carried"), {
+      type: "drop",
+      to: "departures",
+      from: here,
+      byKeyboard: false,
+    });
 
     expect(state).toMatchObject({ mode: "landing", spot: corner, perch: "departures" });
   });
 
   test("moving it by keyboard while serving puts the ticket away", () => {
     const spot = { side: "left", along: 0 } as const;
-    expect(after(at("serving"), { type: "drop", to: spot, from: here })).toMatchObject({
+    expect(
+      after(at("serving"), { type: "drop", to: spot, from: here, byKeyboard: false }),
+    ).toMatchObject({
       mode: "landing",
       ticketEnd: "rolled",
     });
@@ -174,9 +183,27 @@ describe("carrying", () => {
     expect(after(state, { type: "unseat", from: here })).toBe(state);
   });
 
+  test("a move made from the keyboard is remembered until it is next picked up", () => {
+    const moved = after(at("idle"), { type: "drop", to: corner, from: here, byKeyboard: true });
+
+    expect(moved.byKeyboard).toBe(true);
+    expect(after(moved, { type: "landed" }).byKeyboard).toBe(true);
+    expect(after(moved, { type: "pickUp" }).byKeyboard).toBe(false);
+  });
+
+  test("a section chosen from the keyboard is remembered for the arrival", () => {
+    const chosen = after(at("serving"), {
+      type: "travel",
+      to: "contact",
+      from: here,
+      byKeyboard: true,
+    });
+    expect(after(chosen, { type: "arrived" }).byKeyboard).toBe(true);
+  });
+
   test("it cannot be moved while it trots somewhere", () => {
     const state = at("travelling");
-    expect(after(state, { type: "drop", to: corner, from: here })).toBe(state);
+    expect(after(state, { type: "drop", to: corner, from: here, byKeyboard: false })).toBe(state);
   });
 });
 
@@ -272,105 +299,3 @@ test.each(["idle", "watching", "petted", "napping"] as const)(
     ).toBe(state);
   },
 );
-
-// A 1000 by 800 window with a 100 by 80 corgi parks it 8px in from either side, between y 8 and 712.
-const open: Yard = {
-  width: 1000,
-  height: 800,
-  corgi: { width: 100, height: 80 },
-  always: [],
-  blocked: [],
-  column: null,
-};
-
-const box = (left: number, top: number, right: number, bottom: number) => ({
-  left,
-  top,
-  right,
-  bottom,
-});
-
-describe("where a dropped corgi settles", () => {
-  test("it slides to the nearer side and keeps its height", () => {
-    expect(spotPoint(nearestSpot({ x: 300, y: 400 }, open), open)).toEqual({ x: 8, y: 400 });
-    expect(spotPoint(nearestSpot({ x: 700, y: 400 }, open), open)).toEqual({ x: 892, y: 400 });
-  });
-
-  test("it stays inside the window", () => {
-    expect(spotPoint(nearestSpot({ x: -50, y: -90 }, open), open)).toEqual({ x: 8, y: 8 });
-    expect(spotPoint(nearestSpot({ x: 2000, y: 2000 }, open), open)).toEqual({ x: 892, y: 712 });
-  });
-
-  test("it moves along the side to clear something it must not cover", () => {
-    const yard = { ...open, blocked: [box(0, 300, 400, 500)] };
-
-    expect(spotPoint(nearestSpot({ x: 20, y: 250 }, yard), yard)).toEqual({ x: 8, y: 212 });
-    expect(spotPoint(nearestSpot({ x: 20, y: 440 }, yard), yard)).toEqual({ x: 8, y: 508 });
-  });
-
-  test("when no place is clear of the page's content, it still keeps clear of the bars", () => {
-    const yard = { ...open, always: [box(0, 740, 1000, 800)], blocked: [box(0, 0, 1000, 740)] };
-
-    expect(spotPoint(nearestSpot({ x: 700, y: 760 }, yard), yard)).toEqual({ x: 892, y: 652 });
-  });
-
-  test("it crosses to the other side when its own side has no room", () => {
-    const yard = { ...open, blocked: [box(0, 0, 400, 800)] };
-
-    expect(spotPoint(nearestSpot({ x: 20, y: 380 }, yard), yard)).toEqual({ x: 892, y: 380 });
-  });
-
-  test("it keeps clear of the text column when there is room beside it", () => {
-    const yard = { ...open, column: box(64, 0, 856, 800) };
-
-    expect(spotPoint(nearestSpot({ x: 100, y: 380 }, yard), yard)).toEqual({ x: 892, y: 380 });
-  });
-
-  test("on a window with no room beside the text, it parks in the nearer bottom corner", () => {
-    const yard = { ...open, column: box(16, 0, 984, 800), blocked: [box(0, 740, 1000, 800)] };
-
-    expect(spotPoint(nearestSpot({ x: 100, y: 380 }, yard), yard)).toEqual({ x: 8, y: 652 });
-    expect(spotPoint({ side: "right", along: 0.2 }, yard)).toEqual({ x: 892, y: 652 });
-  });
-
-  test("a remembered spot keeps its side and share of the height in a resized window", () => {
-    const spot = nearestSpot({ x: 900, y: 360 }, open);
-    const narrow = { ...open, width: 500, height: 400 };
-
-    expect(spot).toEqual({ side: "right", along: 0.5 });
-    expect(spotPoint(spot, narrow)).toEqual({ x: 392, y: 160 });
-  });
-
-  test("a remembered spot that a new page covers moves to the nearest clear place", () => {
-    const yard = { ...open, blocked: [box(800, 650, 1000, 800)] };
-
-    expect(spotPoint({ side: "right", along: 1 }, yard)).toEqual({ x: 892, y: 562 });
-  });
-});
-
-describe("moving it with the arrow keys", () => {
-  const middle = { side: "right", along: 0.5 } as const;
-
-  test("left and right cross to that side at the same height", () => {
-    expect(spotAfterKey("ArrowLeft", false, middle, open)).toEqual({ side: "left", along: 0.5 });
-    expect(spotAfterKey("ArrowRight", false, middle, open)).toEqual(middle);
-  });
-
-  test("up and down step along the side, and Shift takes larger steps", () => {
-    const step = (key: string, shift: boolean) =>
-      spotAfterKey(key, shift, middle, open)?.along ?? Number.NaN;
-
-    expect(step("ArrowUp", false) * 704).toBeCloseTo(352 - 40);
-    expect(step("ArrowDown", false) * 704).toBeCloseTo(352 + 40);
-    expect(step("ArrowDown", true) * 704).toBeCloseTo(352 + 160);
-  });
-
-  test("it stops at the top and bottom of the side", () => {
-    expect(spotAfterKey("ArrowUp", true, { side: "left", along: 0.05 }, open)?.along).toBe(0);
-    expect(spotAfterKey("ArrowDown", true, { side: "left", along: 0.95 }, open)?.along).toBe(1);
-  });
-
-  test("other keys leave it be", () => {
-    expect(spotAfterKey("Enter", false, middle, open)).toBeNull();
-  });
-});

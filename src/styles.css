@@ -36,6 +36,32 @@
 
   --motion-flip: 120ms;
   --motion-quick: 150ms;
+  --ease-flap: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --spacing-station-bar: 2.75rem;
+
+  /* A flap swinging down from its hinge into place, and the quick half-turn a row's number plate ticks over. */
+  --animate-flap-in: flap-in 280ms var(--ease-flap) both;
+  --animate-flap-tick: flap-tick 220ms var(--ease-flap);
+
+  @keyframes flap-in {
+    from {
+      transform: perspective(40rem) rotateX(-80deg);
+      opacity: 0;
+    }
+  }
+
+  @keyframes flap-tick {
+    40% {
+      transform: perspective(10rem) rotateX(-70deg);
+    }
+  }
+}
+
+@media (width >= 48rem) {
+  :root {
+    --spacing-station-bar: 3.5rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

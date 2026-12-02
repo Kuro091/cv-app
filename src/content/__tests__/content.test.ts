@@ -123,3 +123,16 @@ describe("case-study architecture schema", () => {
     expect(issuesOf({ nodes: lonely, edges })).toEqual(["Every node is on an edge"]);
   });
 });
+
+describe("case-study decision schema", () => {
+  const [study] = caseStudies;
+
+  it("refuses a decision that calls at a node outside its architecture", () => {
+    const [first, ...rest] = study.decisions;
+    const decisions = [{ ...first, nodes: [...first.nodes, "missing"] }, ...rest];
+    const result = caseStudySchema.safeParse({ ...study, decisions });
+    expect(result.error?.issues.map((issue) => issue.message)).toEqual([
+      "Every decision calls at nodes of its architecture",
+    ]);
+  });
+});

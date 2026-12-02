@@ -5,6 +5,10 @@ import { roles } from "@/content/experience";
 import { profile } from "@/content/profile";
 import { site } from "@/content/site";
 import { homeSections } from "@/features/navigation/sections";
+import {
+  scrollEverythingIntoView,
+  stubIntersectionObserver,
+} from "@/testing/intersection-observer";
 import { stubMotionPreference } from "@/testing/motion-preference";
 import { renderInRouter } from "@/testing/render-in-router";
 import { HomePage } from "../home-page";
@@ -135,4 +139,18 @@ test("the line map behind the first screen runs one line per case study", async 
     line.getAttribute("data-line"),
   );
   expect(lines).toEqual(caseStudies.map((study) => study.line));
+});
+
+const boardHeadings = () =>
+  homeSections
+    .slice(1)
+    .map((section) => screen.getByRole("heading", { level: 2, name: site.labels[section.label] }));
+
+test("board section headings start closed and flip open as they come into view", async () => {
+  stubIntersectionObserver();
+  await renderInRouter(<HomePage />);
+
+  for (const heading of boardHeadings()) expect(heading).toHaveAttribute("data-flap", "closed");
+  scrollEverythingIntoView();
+  for (const heading of boardHeadings()) expect(heading).toHaveAttribute("data-flap", "open");
 });

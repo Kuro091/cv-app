@@ -16,7 +16,7 @@ const plate = cva(
   },
 );
 
-const numberPlate = cva(
+export const numberPlate = cva(
   "inline-flex min-w-8 items-center justify-center rounded-sm px-2 tabular-nums",
   {
     variants: {

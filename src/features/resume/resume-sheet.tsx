@@ -6,6 +6,8 @@ import { roles } from "@/content/experience";
 import { profile } from "@/content/profile";
 import { sideProjects } from "@/content/side-projects";
 import { site } from "@/content/site";
+import { StationBar } from "@/features/navigation/station-bar";
+import { cn } from "@/lib/cn";
 import { yearSpan } from "@/lib/year-span";
 
 const linkStyle = "underline decoration-dim underline-offset-4 hover:decoration-ink";
@@ -58,9 +60,16 @@ function Entry({ title, detail, period, children }: EntryProps) {
 function SheetHeader() {
   return (
     <header className="flex flex-col gap-3">
-      <h1 className="font-sign text-5xl leading-none tracking-[0.04em] uppercase">
-        {profile.name}
-      </h1>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
+        <h1 className="font-sign text-5xl leading-none tracking-[0.04em] uppercase">
+          {profile.name}
+        </h1>
+        <div className="print:hidden">
+          <StationButton variant="outline" href="/resume.pdf" download>
+            {site.labels.downloadResume}
+          </StationButton>
+        </div>
+      </div>
       <p className="text-lg">{profile.headline}</p>
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-dim">
         <li>{profile.location}</li>
@@ -190,25 +199,24 @@ function Credentials() {
   );
 }
 
+const sheetColumn = "mx-auto max-w-4xl px-4 md:px-10";
+
 export function ResumeSheet() {
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-10 px-4 py-10 md:px-10 md:py-14 print:max-w-none print:gap-5 print:p-0">
-      <nav className="flex flex-wrap items-center justify-between gap-4 print:hidden">
-        <a
-          href="/"
-          className="font-sign text-lg tracking-[0.14em] text-dim uppercase hover:text-ink"
-        >
-          {site.labels.home}
-        </a>
-        <StationButton variant="outline" href="/resume.pdf" download>
-          {site.labels.downloadResume}
-        </StationButton>
-      </nav>
-      <SheetHeader />
-      <Experience />
-      <SelectedSystems />
-      <SideProjects />
-      <Credentials />
-    </main>
+    <>
+      <StationBar className={sheetColumn} />
+      <main
+        className={cn(
+          "flex flex-col gap-10 py-10 md:py-14 print:max-w-none print:gap-5 print:p-0",
+          sheetColumn,
+        )}
+      >
+        <SheetHeader />
+        <Experience />
+        <SelectedSystems />
+        <SideProjects />
+        <Credentials />
+      </main>
+    </>
   );
 }

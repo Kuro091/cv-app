@@ -4,11 +4,16 @@ import { profile } from "@/content/profile";
 import { site } from "@/content/site";
 import type { Section } from "@/features/navigation/sections";
 import { BoardSection } from "./board-section";
+import { iconNudge } from "./flap-in";
 
 const linkStyle =
-  "flex items-center gap-3 underline decoration-dim underline-offset-4 hover:decoration-ink";
+  "group flex items-center gap-3 underline decoration-dim underline-offset-4 hover:decoration-ink";
 const linkLabel = "font-sign text-xl tracking-[0.08em] text-dim uppercase";
-const linkIcon = { "aria-hidden": true, stroke: 1.5, className: "size-6 shrink-0 text-ink" };
+const linkIcon = {
+  "aria-hidden": true,
+  stroke: 1.5,
+  className: `size-6 shrink-0 text-ink ${iconNudge}`,
+};
 
 export function Contact({ section }: { section: Section }) {
   return (

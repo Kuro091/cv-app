@@ -5,9 +5,14 @@ import { useLayoutEffect, useMemo, useState } from "react";
 import type { Architecture } from "@/content/schema";
 import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
-import { ArchitectureCaption, architectureFrame, sceneTracks } from "./architecture-drawing";
+import {
+  ArchitectureCaption,
+  architectureFrame,
+  highlightTone,
+  sceneTracks,
+} from "./architecture-drawing";
 import { layoutArchitecture, type ArchitectureLayout } from "./layout-architecture";
-import { NodeModel, Track, Train, trackCurve, usePalette } from "./scene-parts";
+import { NodeModel, Track, Train, tonedPalette, trackCurve, usePalette } from "./scene-parts";
 
 const POLAR = 1.05;
 // A tall canvas looks down a little more steeply and spreads the yard wider, so neighbouring plates keep a gap.
@@ -44,10 +49,11 @@ const extent = (values: number[]) => Math.max(...values) - Math.min(...values);
 type YardProps = {
   layout: ArchitectureLayout;
   progress: MotionValue<number>;
+  highlighted: string[];
   labels: HTMLElement;
 };
 
-function Yard({ layout, progress, labels }: YardProps) {
+function Yard({ layout, progress, highlighted, labels }: YardProps) {
   const palette = usePalette();
   const reduceMotion = useReducedMotion();
   const invalidate = useThree((state) => state.invalidate);
@@ -77,6 +83,8 @@ function Yard({ layout, progress, labels }: YardProps) {
     -(Math.min(...zs) + Math.max(...zs)) / 2,
   ];
   const trainProgress = () => (reduceMotion ? RESTING_PROGRESS : progress.get());
+  const trackPalette = ({ from, to }: ArchitectureLayout["edges"][number]) =>
+    tonedPalette(palette, highlightTone(highlighted, from, to));
 
   // Runs before Bounds frames the yard, which keeps the camera's direction.
   useLayoutEffect(() => {
@@ -95,7 +103,7 @@ function Yard({ layout, progress, labels }: YardProps) {
             key={`${edge.from}-${edge.to}-${edge.kind}`}
             curve={curve}
             kind={edge.kind}
-            palette={palette}
+            palette={trackPalette(edge)}
           />
         ))}
         {tracks.map(({ edge, curve }) => (
@@ -104,7 +112,7 @@ function Yard({ layout, progress, labels }: YardProps) {
             curve={curve}
             cars={sceneTracks[edge.kind].cars}
             progress={trainProgress}
-            palette={palette}
+            palette={trackPalette(edge)}
           />
         ))}
         {yard.nodes.map((node) => (
@@ -112,6 +120,7 @@ function Yard({ layout, progress, labels }: YardProps) {
             key={node.id}
             node={node}
             palette={palette}
+            tone={highlightTone(highlighted, node.id)}
             labels={labels}
             narrow={narrowPlates}
           />
@@ -121,9 +130,14 @@ function Yard({ layout, progress, labels }: YardProps) {
   );
 }
 
-type Props = { architecture: Architecture; title: string; progress: MotionValue<number> };
+type Props = {
+  architecture: Architecture;
+  title: string;
+  progress: MotionValue<number>;
+  highlighted: string[];
+};
 
-export function ArchitectureScene({ architecture, title, progress }: Props) {
+export function ArchitectureScene({ architecture, title, progress, highlighted }: Props) {
   const layout = layoutArchitecture(architecture);
   const reduceMotion = useReducedMotion();
   // Labels mount straight into their own layer: drei re-creates them when the canvas connects its events, which can leave one empty.
@@ -151,7 +165,7 @@ export function ArchitectureScene({ architecture, title, progress }: Props) {
             <ambientLight intensity={1.4} />
             <directionalLight position={[-6, 10, 8]} intensity={1.6} />
             <Bounds fit clip observe margin={1.15} maxDuration={SNAP}>
-              <Yard layout={layout} progress={progress} labels={labels} />
+              <Yard layout={layout} progress={progress} highlighted={highlighted} labels={labels} />
             </Bounds>
             <OrbitControls
               makeDefault

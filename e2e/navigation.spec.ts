@@ -1,0 +1,122 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { caseStudies } from "../src/content/case-studies";
+import { profile } from "../src/content/profile";
+import { site } from "../src/content/site";
+
+const [study] = caseStudies;
+const pages = ["/", "/resume", `/work/${study.slug}`];
+
+const stationBar = (page: Page) => page.getByRole("navigation", { name: site.labels.stationBar });
+
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error("Expected a visible element");
+  return box;
+}
+
+type Box = Awaited<ReturnType<typeof boxOf>>;
+
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+for (const width of [1440, 390, 360]) {
+  test.describe(`at ${width} wide`, () => {
+    test.use({ viewport: { width, height: 800 } });
+
+    for (const path of pages) {
+      test(`${path} opens under a station bar that fits without sideways scroll`, async ({
+        page,
+      }) => {
+        await page.goto(path);
+        const bar = stationBar(page);
+
+        await expect(bar.getByRole("link")).toHaveText([
+          profile.name,
+          site.labels.departures,
+          site.labels.resume,
+          site.labels.informationDesk,
+        ]);
+        const lastStop = await boxOf(bar.getByRole("link").last());
+        expect(lastStop.x + lastStop.width).toBeLessThanOrEqual(width - 16);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+          width,
+        );
+      });
+    }
+  });
+}
+
+test("the station bar stays clear of the section menu and the corgi", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const bar = await boxOf(stationBar(page));
+  const menu = await boxOf(page.getByRole("navigation", { name: site.labels.sectionMenu }));
+  const corgi = await boxOf(page.getByRole("button", { name: site.labels.corgiName }));
+
+  expect(overlaps(bar, menu)).toBe(false);
+  expect(overlaps(bar, corgi)).toBe(false);
+});
+
+test("the departures stop on a platform leads to the departures board", async ({ page }) => {
+  await page.goto(`/work/${study.slug}`);
+  const departures = stationBar(page).getByRole("link", { name: site.labels.departures });
+  await expect(departures).toHaveAttribute("aria-current", "true");
+
+  await departures.click();
+
+  await expect(page).toHaveURL("/#departures");
+  await expect(page.locator("#departures")).toBeInViewport();
+});
+
+test("printing hides the station bar", async ({ page }) => {
+  await page.goto("/resume");
+  await page.emulateMedia({ media: "print" });
+
+  await expect(stationBar(page)).toBeHidden();
+});
+
+const contactHeading = (page: Page) =>
+  page.getByRole("heading", { level: 2, name: site.labels.contact });
+
+test("a section heading waits closed below the fold and flips open on view", async ({ page }) => {
+  await page.goto("/");
+  const heading = contactHeading(page);
+  await expect(heading).toHaveAttribute("data-flap", "closed");
+  await expect(heading).toHaveCSS("opacity", "0");
+
+  await heading.scrollIntoViewIfNeeded();
+
+  await expect(heading).toHaveAttribute("data-flap", "open");
+  await expect(heading).toHaveCSS("opacity", "1");
+});
+
+test.describe("with reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("section headings show at once and nothing flaps", async ({ page }) => {
+    await page.goto("/");
+    const heading = contactHeading(page);
+    await expect(heading).toHaveCSS("opacity", "1");
+    await expect(heading).toHaveCSS("animation-name", "none");
+
+    const row = page
+      .getByRole("region", { name: site.labels.departures })
+      .getByRole("link")
+      .first();
+    await row.hover();
+    await expect(row).toHaveCSS("transform", "none");
+  });
+
+  test("the platform sign is still on page open", async ({ page }) => {
+    await page.goto(`/work/${study.slug}`);
+    const sign = page
+      .getByRole("main")
+      .locator("header")
+      .getByText(site.labels[study.status], { exact: true });
+
+    await expect(sign).toBeVisible();
+    await expect(
+      sign.locator("xpath=ancestor::span[contains(@class, 'animate-flap-in')]"),
+    ).toHaveCSS("animation-name", "none");
+  });
+});

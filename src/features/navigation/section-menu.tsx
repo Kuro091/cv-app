@@ -4,7 +4,14 @@ import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
 import type { Section } from "./sections";
 
-function MenuSign({ section, onJump }: { section: Section; onJump: (sectionId: string) => void }) {
+type Jump = (sectionId: string) => void;
+
+// Pages with the menu keep their content and station bar clear of its column on the right;
+// --gutter lets a full-bleed backdrop reach back to the window's left edge.
+export const besideSectionMenu =
+  "pr-4 pl-(--gutter) [--gutter:--spacing(4)] md:pr-28 md:[--gutter:--spacing(10)] lg:pr-36 lg:[--gutter:--spacing(16)]";
+
+function MenuSign({ section, onJump }: { section: Section; onJump?: Jump }) {
   const target = useRef<HTMLElement | null>(null);
   // Assigned before useInView's own effect runs, so the observer starts on the section at once.
   useEffect(() => {
@@ -17,7 +24,7 @@ function MenuSign({ section, onJump }: { section: Section; onJump: (sectionId: s
       <a
         href={`#${section.id}`}
         aria-current={isCurrent ? "location" : undefined}
-        onClick={() => onJump(section.id)}
+        onClick={() => onJump?.(section.id)}
         className={cn(
           "group relative flex h-10 w-10 items-center justify-center rounded-sm font-sign text-xl tabular-nums transition-colors duration-(--motion-quick) ease-out md:w-14",
           isCurrent ? "bg-amber text-board" : "bg-flap text-dim hover:text-ink",
@@ -32,7 +39,7 @@ function MenuSign({ section, onJump }: { section: Section; onJump: (sectionId: s
   );
 }
 
-type Props = { sections: readonly Section[]; onJump: (sectionId: string) => void };
+type Props = { sections: readonly Section[]; onJump?: Jump };
 
 export function SectionMenu({ sections, onJump }: Props) {
   return (

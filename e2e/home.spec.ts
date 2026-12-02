@@ -224,7 +224,7 @@ test("Tab reaches the corgi and Enter makes it bark", async ({ page }) => {
   await page.goto("/");
   const corgi = page.getByRole("button", { name: corgiName });
 
-  for (let presses = 0; presses < 10; presses += 1) {
+  for (let presses = 0; presses < 20; presses += 1) {
     await page.keyboard.press("Tab");
     if (await corgi.evaluate((button) => button === document.activeElement)) break;
   }

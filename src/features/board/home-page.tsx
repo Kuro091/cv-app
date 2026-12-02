@@ -1,6 +1,8 @@
 import { CorgiProvider, useCorgiCompanion } from "@/features/corgi/corgi";
-import { SectionMenu } from "@/features/navigation/section-menu";
+import { SectionMenu, besideSectionMenu } from "@/features/navigation/section-menu";
 import { homeSections } from "@/features/navigation/sections";
+import { StationBar } from "@/features/navigation/station-bar";
+import { cn } from "@/lib/cn";
 import { Contact } from "./contact";
 import { Credentials } from "./credentials";
 import { Departures } from "./departures";
@@ -14,8 +16,9 @@ export function HomePage() {
 
   return (
     <CorgiProvider corgi={corgi}>
+      <StationBar className={besideSectionMenu} />
       <SectionMenu sections={homeSections} onJump={corgi.travel} />
-      <main className="overflow-x-clip px-4 pb-16 md:pr-28 md:pb-0 md:pl-10 lg:pr-36 lg:pl-16">
+      <main className={cn("overflow-x-clip pb-16 md:pb-0", besideSectionMenu)}>
         <FirstScreen section={start} />
         <Departures section={departures} />
         <EarlierBoards section={earlier} />

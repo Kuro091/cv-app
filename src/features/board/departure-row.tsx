@@ -43,13 +43,16 @@ export function BoardRow({ period, title, detail, stack, tone, status }: BoardRo
       <span className="col-span-2 text-sm text-dim md:col-span-1">
         {stack ? mainStack(stack) : null}
       </span>
-      <span className="col-start-2 row-start-1 justify-self-end md:col-start-4">{status}</span>
+      <span className="col-start-2 row-start-1 origin-center justify-self-end motion-safe:group-hover/row:animate-flap-tick motion-safe:group-focus-visible/row:animate-flap-tick md:col-start-4">
+        {status}
+      </span>
     </div>
   );
 }
 
+// A row lifts off the board under the pointer or focus while its sign ticks over.
 const rowLink =
-  "block rounded-sm transition-colors duration-(--motion-quick) ease-out hover:bg-flap";
+  "group/row block rounded-sm transition-[background-color,transform] duration-(--motion-quick) ease-out hover:bg-flap focus-visible:bg-flap motion-safe:hover:-translate-y-0.5 motion-safe:focus-visible:-translate-y-0.5";
 
 export function BoardRowLink({ href, ...row }: BoardRowProps & { href: string }) {
   return (

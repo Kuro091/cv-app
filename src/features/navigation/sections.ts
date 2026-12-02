@@ -10,3 +10,9 @@ export const homeSections = [
   { id: "credentials", label: "credentials", number: "5" },
   { id: "contact", label: "contact", number: "6" },
 ] as const satisfies readonly Section[];
+
+export const platformSections = [
+  { id: "what-it-does", label: "whatItDoes", number: "1" },
+  { id: "architecture", label: "architecture", number: "2" },
+  { id: "decisions", label: "decisions", number: "3" },
+] as const satisfies readonly Section[];

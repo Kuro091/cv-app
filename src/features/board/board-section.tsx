@@ -4,6 +4,7 @@ import { site } from "@/content/site";
 import { CorgiDock } from "@/features/corgi/corgi";
 import type { Section } from "@/features/navigation/sections";
 import { cn } from "@/lib/cn";
+import { flapIn, useFlapIn } from "./flap-in";
 
 type Props = {
   section: Section;
@@ -14,6 +15,7 @@ type Props = {
 
 export function BoardSection({ section, icon: Icon, className, children }: Props) {
   const headingId = `${section.id}-heading`;
+  const flap = useFlapIn<HTMLHeadingElement>();
 
   return (
     <section
@@ -23,8 +25,12 @@ export function BoardSection({ section, icon: Icon, className, children }: Props
     >
       <div className="relative mb-8 md:mb-10">
         <h2
+          {...flap}
           id={headingId}
-          className="flex items-center gap-4 font-sign text-3xl tracking-[0.08em] uppercase md:text-4xl"
+          className={cn(
+            "flex items-center gap-4 font-sign text-3xl tracking-[0.08em] uppercase md:text-4xl",
+            flapIn,
+          )}
         >
           <span
             aria-hidden="true"

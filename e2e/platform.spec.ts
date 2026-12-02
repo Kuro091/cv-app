@@ -24,7 +24,7 @@ test("the header's line runs on the study's color and its text keeps 4.5:1 over 
 }) => {
   const [, study] = caseStudies;
   await page.goto(`/work/${study.slug}`);
-  const header = page.locator("header");
+  const header = page.getByRole("main").locator("header");
   const map = header.getByTestId("line-map");
 
   await expect(map.locator("[data-line]")).toHaveAttribute("data-line", study.line);
@@ -128,13 +128,17 @@ test("keyboard focus passes over the architecture scene", async ({ page }) => {
   await page.goto(`/work/${caseStudies[0].slug}`);
   const scene = (await sceneInView(page)).getByTestId("architecture-scene");
 
-  await page.getByRole("link", { name: site.labels.home }).focus();
+  await page
+    .getByRole("navigation", { name: site.labels.stationBar })
+    .getByRole("link", { name: site.labels.informationDesk })
+    .focus();
   const backToDepartures = page.getByRole("link", { name: site.labels.backToDepartures });
-  await expect(async () => {
+  for (let presses = 0; presses < 60; presses += 1) {
     await page.keyboard.press("Tab");
     expect(await scene.evaluate((element) => element.contains(document.activeElement))).toBe(false);
-    await expect(backToDepartures).toBeFocused({ timeout: 0 });
-  }).toPass({ timeout: 5_000 });
+    if (await backToDepartures.evaluate((link) => link === document.activeElement)) break;
+  }
+  await expect(backToDepartures).toBeFocused();
 });
 
 test.describe("with reduced motion", () => {
@@ -202,6 +206,31 @@ test.describe("at 390 by 844", () => {
 });
 
 test.describe("without WebGL", { tag: "@no-webgl" }, () => {
+  test("hovering a decision signal lights its nodes in the drawing and dims the rest", async ({
+    page,
+  }) => {
+    const [study] = caseStudies;
+    const [decision] = study.decisions;
+    await page.goto(`/work/${study.slug}`);
+    const drawing = page.getByRole("img", {
+      name: `${site.labels.architectureDrawing}: ${study.title}`,
+    });
+
+    await page
+      .getByRole("region", { name: site.labels.decisions, exact: true })
+      .getByRole("article")
+      .first()
+      .hover();
+
+    const lit = drawing.locator("[data-highlighted]");
+    await expect(lit).toHaveCount(decision.nodes.length);
+    for (const id of decision.nodes) {
+      await expect(drawing.locator(`[data-node="${id}"]`)).toHaveAttribute("data-highlighted");
+    }
+    const unlit = study.architecture.nodes.find((node) => !decision.nodes.includes(node.id));
+    await expect(drawing.locator(`[data-node="${unlit?.id}"]`)).toHaveCSS("opacity", "0.3");
+  });
+
   test("the platform shows the architecture drawing in place of the scene", async ({ page }) => {
     const [study] = caseStudies;
     await page.goto(`/work/${study.slug}`);

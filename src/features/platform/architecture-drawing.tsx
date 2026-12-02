@@ -48,6 +48,26 @@ export const sceneTracks = {
 
 const railStrokes = { dim: "stroke-dim", ink: "stroke-ink" } as const;
 
+export type HighlightTone = "plain" | "lit" | "back";
+
+// While a decision is lit, its nodes and the tracks between them light up and everything else steps back.
+export function highlightTone(highlighted: string[], ...ids: string[]): HighlightTone {
+  if (highlighted.length === 0) return "plain";
+  return ids.every((id) => highlighted.includes(id)) ? "lit" : "back";
+}
+
+const toneChange = "transition-[opacity,stroke] duration-(--motion-quick) ease-out";
+const nodeTones = { plain: "", lit: "", back: "opacity-30" } satisfies Record<
+  HighlightTone,
+  string
+>;
+const trackTones = {
+  plain: "stroke-dim",
+  lit: "stroke-(--line)",
+  back: "stroke-dim opacity-20",
+} satisfies Record<HighlightTone, string>;
+const RING = 8;
+
 // A platform with its edge strip, a station sign, a dashed siding, a depot under its roof, a signal lamp.
 const shapes = {
   client: ({ left, top, width, height }) => (
@@ -261,9 +281,9 @@ export function ArchitectureCaption({ layout, view }: { layout: ArchitectureLayo
   );
 }
 
-type Props = { architecture: Architecture; title: string };
+type Props = { architecture: Architecture; title: string; highlighted: string[] };
 
-export function ArchitectureDrawing({ architecture, title }: Props) {
+export function ArchitectureDrawing({ architecture, title, highlighted }: Props) {
   const arrowId = useId();
   const layout = layoutArchitecture(architecture);
   const frame = drawingBounds(layout);
@@ -312,20 +332,37 @@ export function ArchitectureDrawing({ architecture, title }: Props) {
               strokeLinecap="round"
               strokeLinejoin="round"
               markerEnd={`url(#${arrowId})`}
-              className="stroke-dim"
+              className={cn(toneChange, trackTones[highlightTone(highlighted, edge.from, edge.to)])}
             />
           ))}
-          {layout.nodes.map((node) => (
-            <g key={node.id}>
-              {shapes[node.kind]({
-                left: node.x * UNIT - NODE_WIDTH / 2,
-                top: node.z * UNIT - NODE_HEIGHT / 2,
-                width: NODE_WIDTH,
-                height: NODE_HEIGHT,
-              })}
-              <NodeLabel label={node.label} x={node.x * UNIT} y={node.z * UNIT} />
-            </g>
-          ))}
+          {layout.nodes.map((node) => {
+            const left = node.x * UNIT - NODE_WIDTH / 2;
+            const top = node.z * UNIT - NODE_HEIGHT / 2;
+            const roof = node.kind === "store" ? 12 : 0;
+            const tone = highlightTone(highlighted, node.id);
+            return (
+              <g
+                key={node.id}
+                data-node={node.id}
+                data-highlighted={tone === "lit" || undefined}
+                className={cn(toneChange, nodeTones[tone])}
+              >
+                {tone === "lit" ? (
+                  <rect
+                    x={left - RING}
+                    y={top - RING - roof}
+                    width={NODE_WIDTH + 2 * RING}
+                    height={NODE_HEIGHT + 2 * RING + roof}
+                    rx={8}
+                    strokeWidth={3}
+                    className="fill-none stroke-(--line)"
+                  />
+                ) : null}
+                {shapes[node.kind]({ left, top, width: NODE_WIDTH, height: NODE_HEIGHT })}
+                <NodeLabel label={node.label} x={node.x * UNIT} y={node.z * UNIT} />
+              </g>
+            );
+          })}
         </svg>
       </section>
       <ArchitectureCaption layout={layout} view="drawing" />

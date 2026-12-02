@@ -26,7 +26,6 @@ const labelKeySchema = z.enum([
   "linkedin",
   "github",
   "resume",
-  "home",
   "experience",
   "selectedSystems",
   "certifications",
@@ -40,6 +39,12 @@ const labelKeySchema = z.enum([
   "share",
   "stack",
   "backToDepartures",
+  "previousDeparture",
+  "nextDeparture",
+  "stationBar",
+  "signal",
+  "signalMark",
+  "callsAt",
   "nodeClient",
   "nodeService",
   "nodeQueue",
@@ -124,23 +129,57 @@ const architectureSchema = z
 
 export type Architecture = z.infer<typeof architectureSchema>;
 
-export const caseStudySchema = z.object({
-  slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+const decisionSchema = z.object({
   title: text,
-  domain: text,
-  summary: text,
-  period: z.object({ start: month, end: month.nullable() }),
-  status: z.enum(["now", "live", "archived"]),
-  line: z.enum(["teal", "red", "blue", "green", "violet"]),
-  pictogram: z.enum(["truck", "crane", "robot", "stethoscope", "film"]),
-  share: text,
-  stack: z.array(text).min(1),
-  decisions: z
-    .array(z.object({ title: text, why: text }))
-    .min(3)
-    .max(5),
-  architecture: architectureSchema,
+  why: text,
+  pictogram: z.enum([
+    "queue",
+    "replay",
+    "cache",
+    "component",
+    "socket",
+    "contract",
+    "compare",
+    "address",
+    "shape",
+    "marker",
+    "pointer",
+    "stop",
+    "check",
+    "schema",
+    "query",
+    "admin",
+    "offload",
+    "update",
+    "approval",
+    "budget",
+    "worker",
+    "recording",
+  ]),
+  nodes: z.array(text).min(1),
 });
+
+export type Decision = z.infer<typeof decisionSchema>;
+
+export const caseStudySchema = z
+  .object({
+    slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+    title: text,
+    domain: text,
+    summary: text,
+    period: z.object({ start: month, end: month.nullable() }),
+    status: z.enum(["now", "live", "archived"]),
+    line: z.enum(["teal", "red", "blue", "green", "violet"]),
+    pictogram: z.enum(["truck", "crane", "robot", "stethoscope", "film"]),
+    share: text,
+    stack: z.array(text).min(1),
+    decisions: z.array(decisionSchema).min(3).max(5),
+    architecture: architectureSchema,
+  })
+  .refine(({ decisions, architecture }) => {
+    const ids = new Set(architecture.nodes.map((node) => node.id));
+    return decisions.every((decision) => decision.nodes.every((id) => ids.has(id)));
+  }, "Every decision calls at nodes of its architecture");
 
 export type CaseStudy = z.infer<typeof caseStudySchema>;
 export type Line = CaseStudy["line"];

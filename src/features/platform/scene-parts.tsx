@@ -10,7 +10,7 @@ import {
   type Group,
 } from "three";
 import { cn } from "@/lib/cn";
-import { sceneTracks } from "./architecture-drawing";
+import { sceneTracks, type HighlightTone } from "./architecture-drawing";
 import type { ArchitectureLayout } from "./layout-architecture";
 
 type PlacedNode = ArchitectureLayout["nodes"][number];
@@ -46,6 +46,29 @@ export function usePalette() {
 }
 
 type Palette = ReturnType<typeof usePalette>;
+
+const tonedPalettes = {
+  plain: (palette: Palette) => palette,
+  lit: (palette: Palette) => ({ ...palette, ink: palette.line, dim: palette.line }),
+  back: (palette: Palette) => ({
+    ...palette,
+    flap: palette.board,
+    flapEdge: palette.flap,
+    ink: palette.flapEdge,
+    dim: palette.flapEdge,
+    line: palette.flapEdge,
+  }),
+} satisfies Record<HighlightTone, (palette: Palette) => Palette>;
+
+export function tonedPalette(palette: Palette, tone: HighlightTone): Palette {
+  return tonedPalettes[tone](palette);
+}
+
+const plateTones = {
+  plain: "border-flap-edge bg-flap text-ink",
+  lit: "border-(--line) bg-(--line) text-board",
+  back: "border-flap-edge bg-flap text-ink opacity-30",
+} satisfies Record<HighlightTone, string>;
 
 function Body({
   size,
@@ -189,11 +212,13 @@ const parts = {
 export function NodeModel({
   node,
   palette,
+  tone,
   labels,
   narrow,
 }: {
   node: PlacedNode;
   palette: Palette;
+  tone: HighlightTone;
   labels: HTMLElement;
   narrow: boolean;
 }) {
@@ -201,7 +226,7 @@ export function NodeModel({
 
   return (
     <group position={[node.x, 0, node.z]}>
-      <Part palette={palette} />
+      <Part palette={tonedPalette(palette, tone)} />
       {/* The plate stands just above the roof, so the building stays in view below it. */}
       <Html
         position={[0, height, 0]}
@@ -213,8 +238,9 @@ export function NodeModel({
       >
         <span
           className={cn(
-            "block w-max rounded-sm border border-flap-edge bg-flap px-0.5 py-0.5 text-center font-sign text-xs leading-none text-ink uppercase md:max-w-36 md:px-1.5 md:text-sm md:leading-tight md:tracking-[0.04em]",
+            "block w-max rounded-sm border px-0.5 py-0.5 text-center font-sign text-xs leading-none uppercase transition-[opacity,background-color,border-color,color] duration-(--motion-quick) ease-out md:max-w-36 md:px-1.5 md:text-sm md:leading-tight md:tracking-[0.04em]",
             narrow ? "max-w-[3.75rem]" : "max-w-[4.375rem]",
+            plateTones[tone],
           )}
         >
           {node.label}

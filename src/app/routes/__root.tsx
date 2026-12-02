@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { HeadContent, Link, Scripts, createRootRoute } from "@tanstack/react-router";
 import { site } from "@/content/site";
+import { besideSectionMenu } from "@/features/navigation/section-menu";
 import { StationBar } from "@/features/navigation/station-bar";
 import { cn } from "@/lib/cn";
 import stylesUrl from "@/styles.css?url";
@@ -22,30 +23,25 @@ export const Route = createRootRoute({
   notFoundComponent: NotFound,
 });
 
-const notFoundColumn = "mx-auto max-w-7xl px-4 md:px-10";
-
 function NotFound() {
   return (
-    <>
-      <StationBar className={notFoundColumn} />
-      <main
-        className={cn(
-          "flex min-h-[calc(100svh-var(--spacing-station-bar))] flex-col justify-center gap-8",
-          notFoundColumn,
-        )}
+    <main
+      className={cn(
+        "flex min-h-[calc(100svh-var(--spacing-station-bar))] flex-col justify-center gap-8",
+        besideSectionMenu,
+      )}
+    >
+      <h1 className="font-sign text-4xl tracking-[0.04em] uppercase md:text-6xl">
+        {site.labels.notFound}
+      </h1>
+      <Link
+        to="/"
+        hash="departures"
+        className="font-sign text-2xl tracking-[0.08em] text-dim uppercase underline decoration-flap-edge underline-offset-4 hover:text-ink hover:decoration-ink"
       >
-        <h1 className="font-sign text-4xl tracking-[0.04em] uppercase md:text-6xl">
-          {site.labels.notFound}
-        </h1>
-        <Link
-          to="/"
-          hash="departures"
-          className="font-sign text-2xl tracking-[0.08em] text-dim uppercase underline decoration-flap-edge underline-offset-4 hover:text-ink hover:decoration-ink"
-        >
-          {site.labels.backToDepartures}
-        </Link>
-      </main>
-    </>
+        {site.labels.backToDepartures}
+      </Link>
+    </main>
   );
 }
 
@@ -56,6 +52,7 @@ function RootDocument({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <StationBar />
         {children}
         <Scripts />
       </body>

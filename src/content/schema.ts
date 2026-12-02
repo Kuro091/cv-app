@@ -43,7 +43,6 @@ const labelKeySchema = z.enum([
   "nextDeparture",
   "stationBar",
   "signal",
-  "signalMark",
   "callsAt",
   "nodeClient",
   "nodeService",

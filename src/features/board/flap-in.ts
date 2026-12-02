@@ -1,9 +1,10 @@
 import { useRef } from "react";
 import { useInView } from "motion/react";
 
-// Closed only once scripts run and motion is welcome, so without either the heading simply shows.
+// Closed only once scripts run and motion is welcome, so without either the heading simply shows;
+// paper always shows it, scrolled into view or not.
 export const flapIn =
-  "origin-top motion-safe:in-[.js]:data-[flap=closed]:opacity-0 motion-safe:data-[flap=open]:animate-flap-in";
+  "origin-top motion-safe:in-[.js]:data-[flap=closed]:opacity-0 motion-safe:data-[flap=open]:animate-flap-in print:opacity-100!";
 
 export function useFlapIn<Element extends HTMLElement>() {
   const ref = useRef<Element>(null);

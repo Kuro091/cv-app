@@ -1,4 +1,4 @@
-import { useId, type PointerEvent } from "react";
+import { useId, useRef, type PointerEvent } from "react";
 import {
   IconArchive,
   IconArrowsLeftRight,
@@ -61,39 +61,35 @@ type SignalProps = {
   decision: Decision;
   number: number;
   stops: string;
-  onHighlight: Highlight;
+  onPoint: (nodes: string[]) => void;
+  onFocusChange: (nodes: string[]) => void;
 };
 
-function Signal({ decision, number, stops, onHighlight }: SignalProps) {
+function Signal({ decision, number, stops, onPoint, onFocusChange }: SignalProps) {
   const titleId = useId();
   const Pictogram = pictograms[decision.pictogram];
   // A tap already focuses the card, which lights it; touch pointers would clear it again as they lift.
-  const hover = (nodes: string[]) => (event: PointerEvent) => {
-    if (event.pointerType !== "touch") onHighlight(nodes);
+  const point = (nodes: string[]) => (event: PointerEvent) => {
+    if (event.pointerType !== "touch") onPoint(nodes);
   };
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- hover and focus only mirror the card onto the architecture; they act on nothing
     <article
       aria-labelledby={titleId}
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- focus lights the decision's nodes in the architecture above
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- focus lights the decision's nodes in the architecture
       tabIndex={0}
-      onPointerEnter={hover(decision.nodes)}
-      onPointerLeave={hover([])}
-      onFocus={() => onHighlight(decision.nodes)}
-      onBlur={() => onHighlight([])}
+      onPointerEnter={point(decision.nodes)}
+      onPointerLeave={point([])}
+      onFocus={() => onFocusChange(decision.nodes)}
+      onBlur={() => onFocusChange([])}
       className="group relative flex h-full flex-col gap-4 overflow-hidden rounded-md border-2 border-flap-edge bg-flap px-5 pt-7 pb-5 transition-[border-color,transform] duration-(--motion-quick) ease-out hover:border-(--line) focus-visible:border-(--line) motion-safe:hover:-translate-y-0.5 motion-safe:focus-visible:-translate-y-0.5 md:px-7 md:pt-8 md:pb-6"
     >
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5 bg-(--line)" />
       <div className="flex items-center gap-3 font-sign text-lg tracking-[0.1em] uppercase">
         <span className={cn(numberPlate({ tone: "live" }), "py-0.5")}>
-          <span aria-hidden="true">
-            {site.labels.signalMark}
-            {number}
-          </span>
-          <span className="sr-only">
-            {site.labels.signal} {number}
-          </span>
+          <span className="sr-only">{site.labels.signal} </span>
+          {number}
         </span>
         <Pictogram
           aria-hidden="true"
@@ -121,21 +117,33 @@ function Signal({ decision, number, stops, onHighlight }: SignalProps) {
 type Props = { study: CaseStudy; onHighlight: Highlight };
 
 export function DecisionSignals({ study, onHighlight }: Props) {
+  // The pointer previews a card; when it leaves, the keyboard-focused card, if any, lights again.
+  const focused = useRef<string[]>([]);
   const stopsOf = (decision: Decision) =>
     study.architecture.nodes
       .filter((node) => decision.nodes.includes(node.id))
       .map((node) => node.label)
       .join(" · ");
 
+  function point(nodes: string[]) {
+    onHighlight(nodes.length > 0 ? nodes : focused.current);
+  }
+
+  function focusChange(nodes: string[]) {
+    focused.current = nodes;
+    onHighlight(nodes);
+  }
+
   return (
-    <ol className="grid gap-4 md:grid-cols-2 md:gap-5">
+    <ol className="grid gap-4 md:grid-cols-2 md:gap-5 lg:grid-cols-1">
       {study.decisions.map((decision, index) => (
-        <li key={decision.title}>
+        <li key={decision.title} className="md:max-lg:odd:last:col-span-2">
           <Signal
             decision={decision}
             number={index + 1}
             stops={stopsOf(decision)}
-            onHighlight={onHighlight}
+            onPoint={point}
+            onFocusChange={focusChange}
           />
         </li>
       ))}

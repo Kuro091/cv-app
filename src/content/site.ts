@@ -45,7 +45,6 @@ export const site = siteSchema.parse({
     nextDeparture: "Next departure",
     stationBar: "Station",
     signal: "Signal",
-    signalMark: "S",
     callsAt: "Calls at",
     nodeClient: "App",
     nodeService: "Service",

@@ -37,7 +37,8 @@ test("each decision is a numbered signal naming the nodes it calls at", async ()
     expect(signal(index)).toHaveTextContent(`${site.labels.signal} ${index + 1}`);
     for (const id of decision.nodes) {
       const node = study.architecture.nodes.find((candidate) => candidate.id === id);
-      expect(signal(index)).toHaveTextContent(node?.label ?? id);
+      if (!node) throw new Error(`The architecture has no node ${id}`);
+      expect(signal(index)).toHaveTextContent(node.label);
     }
   }
 });
@@ -63,4 +64,16 @@ test("keyboard focus on a signal lights its nodes, and moving on clears them", a
 
   act(() => signal(0).blur());
   expect(highlightedNodes()).toEqual([]);
+});
+
+test("leaving a hovered signal hands the light back to the keyboard-focused one", async () => {
+  await renderInRouter(<PlatformPage study={study} />);
+  const [first, second] = study.decisions;
+
+  act(() => signal(0).focus());
+  fireEvent.pointerEnter(signal(1), { pointerType: "mouse" });
+  expect(new Set(highlightedNodes())).toEqual(new Set(second.nodes));
+
+  fireEvent.pointerLeave(signal(1), { pointerType: "mouse" });
+  expect(new Set(highlightedNodes())).toEqual(new Set(first.nodes));
 });

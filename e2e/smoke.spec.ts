@@ -11,3 +11,19 @@ test("home is prerendered", async ({ page }) => {
   expect(prerendered).toContain('property="og:title"');
   expect(prerendered).toContain('content="https://minhlc.me/og.png"');
 });
+
+test("each prerendered page already marks its place in the station bar", async () => {
+  const marks = [
+    { file: "index.html", mark: /<a[^>]*aria-current="page"[^>]*>Luu Cong Minh</ },
+    { file: "resume/index.html", mark: /<a[^>]*aria-current="page"[^>]*>Résumé</ },
+    {
+      file: "work/driver-tablet-app/index.html",
+      mark: /<a[^>]*aria-current="true"[^>]*>Departures</,
+    },
+  ];
+
+  for (const { file, mark } of marks) {
+    const prerendered = await readFile(new URL(`../dist/client/${file}`, import.meta.url), "utf8");
+    expect(prerendered, file).toMatch(mark);
+  }
+});

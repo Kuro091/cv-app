@@ -46,6 +46,22 @@ for (const width of [1440, 390, 360]) {
   });
 }
 
+for (const width of [1440, 390]) {
+  test(`at ${width} wide the station bar's name stands at one spot on every page`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const spots: number[] = [];
+    for (const path of pages) {
+      await page.goto(path);
+      const name = await boxOf(stationBar(page).getByRole("link", { name: profile.name }));
+      spots.push(name.x);
+    }
+
+    expect(new Set(spots).size).toBe(1);
+  });
+}
+
 test("the station bar stays clear of the section menu and the corgi", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
@@ -73,6 +89,24 @@ test("printing hides the station bar", async ({ page }) => {
   await page.emulateMedia({ media: "print" });
 
   await expect(stationBar(page)).toBeHidden();
+});
+
+test("printing shows section headings that never came into view", async ({ page }) => {
+  await page.goto("/");
+  await page.emulateMedia({ media: "print" });
+
+  await expect(page.getByRole("heading", { level: 2, name: site.labels.contact })).toHaveCSS(
+    "opacity",
+    "1",
+  );
+});
+
+test("the first platform heading shows at once instead of waiting to flap", async ({ page }) => {
+  await page.goto(`/work/${study.slug}`);
+
+  const heading = page.getByRole("heading", { level: 2, name: site.labels.whatItDoes });
+  await expect(heading).not.toHaveAttribute("data-flap");
+  await expect(heading).toHaveCSS("opacity", "1");
 });
 
 const contactHeading = (page: Page) =>

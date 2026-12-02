@@ -6,8 +6,6 @@ import { roles } from "@/content/experience";
 import { profile } from "@/content/profile";
 import { sideProjects } from "@/content/side-projects";
 import { site } from "@/content/site";
-import { StationBar } from "@/features/navigation/station-bar";
-import { cn } from "@/lib/cn";
 import { yearSpan } from "@/lib/year-span";
 
 const linkStyle = "underline decoration-dim underline-offset-4 hover:decoration-ink";
@@ -199,24 +197,14 @@ function Credentials() {
   );
 }
 
-const sheetColumn = "mx-auto max-w-4xl px-4 md:px-10";
-
 export function ResumeSheet() {
   return (
-    <>
-      <StationBar className={sheetColumn} />
-      <main
-        className={cn(
-          "flex flex-col gap-10 py-10 md:py-14 print:max-w-none print:gap-5 print:p-0",
-          sheetColumn,
-        )}
-      >
-        <SheetHeader />
-        <Experience />
-        <SelectedSystems />
-        <SideProjects />
-        <Credentials />
-      </main>
-    </>
+    <main className="mx-auto flex max-w-4xl flex-col gap-10 px-4 py-10 md:px-10 md:py-14 print:max-w-none print:gap-5 print:p-0">
+      <SheetHeader />
+      <Experience />
+      <SelectedSystems />
+      <SideProjects />
+      <Credentials />
+    </main>
   );
 }

@@ -13,7 +13,6 @@ import { flapIn, useFlapIn } from "@/features/board/flap-in";
 import { LineMap, type Route } from "@/features/board/line-map";
 import { SectionMenu, besideSectionMenu } from "@/features/navigation/section-menu";
 import { platformSections } from "@/features/navigation/sections";
-import { StationBar } from "@/features/navigation/station-bar";
 import { cn } from "@/lib/cn";
 import { yearSpan } from "@/lib/year-span";
 import { ArchitectureDrawing } from "./architecture-drawing";
@@ -25,9 +24,15 @@ const ArchitectureScene = lazy(() =>
   import("./architecture-scene").then((module) => ({ default: module.ArchitectureScene })),
 );
 
-type PlatformSectionProps = { label: LabelKey; id?: string; children: ReactNode };
+type PlatformSectionProps = {
+  label: LabelKey;
+  id?: string;
+  // A heading already in view when the page opens shows at once instead of waiting for scripts.
+  flaps?: boolean;
+  children: ReactNode;
+};
 
-function PlatformSection({ label, id, children }: PlatformSectionProps) {
+function PlatformSection({ label, id, flaps = true, children }: PlatformSectionProps) {
   const headingId = useId();
   const flap = useFlapIn<HTMLHeadingElement>();
 
@@ -38,11 +43,11 @@ function PlatformSection({ label, id, children }: PlatformSectionProps) {
       className="border-t-2 border-flap-edge py-12 md:py-16"
     >
       <h2
-        {...flap}
+        {...(flaps ? flap : {})}
         id={headingId}
         className={cn(
           "mb-6 flex items-center gap-4 font-sign text-3xl tracking-[0.08em] uppercase md:mb-8 md:text-4xl",
-          flapIn,
+          flaps && flapIn,
         )}
       >
         <span
@@ -72,7 +77,7 @@ function ArchitectureView({ study, highlighted }: { study: CaseStudy; highlighte
   );
 
   return (
-    <div ref={ref}>
+    <div ref={ref} className="lg:sticky lg:top-8">
       {webGL ? (
         <Suspense fallback={drawing}>
           <ArchitectureScene
@@ -171,7 +176,6 @@ export function PlatformPage({ study }: { study: CaseStudy }) {
 
   return (
     <>
-      <StationBar className={besideSectionMenu} />
       <SectionMenu sections={platformSections} />
       {/* The header's line runs the full window width; the page clips it at the window's edges. */}
       <main
@@ -210,18 +214,20 @@ export function PlatformPage({ study }: { study: CaseStudy }) {
           </div>
         </header>
 
-        <PlatformSection label={whatItDoes.label} id={whatItDoes.id}>
+        <PlatformSection label={whatItDoes.label} id={whatItDoes.id} flaps={false}>
           <p className="mb-10 max-w-[65ch] text-lg leading-relaxed md:mb-12">{study.summary}</p>
           <Interface />
         </PlatformSection>
 
-        <PlatformSection label={architecture.label} id={architecture.id}>
-          <ArchitectureView study={study} highlighted={highlighted} />
-        </PlatformSection>
-
-        <PlatformSection label={decisions.label} id={decisions.id}>
-          <DecisionSignals study={study} onHighlight={setHighlighted} />
-        </PlatformSection>
+        {/* From lg the decisions run beside the architecture, which stays in view while they scroll. */}
+        <div className="lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
+          <PlatformSection label={architecture.label} id={architecture.id}>
+            <ArchitectureView study={study} highlighted={highlighted} />
+          </PlatformSection>
+          <PlatformSection label={decisions.label} id={decisions.id}>
+            <DecisionSignals study={study} onHighlight={setHighlighted} />
+          </PlatformSection>
+        </div>
 
         <div className="grid md:grid-cols-2 md:gap-12">
           <PlatformSection label="share">

@@ -5,7 +5,7 @@ export const sideProjects = z.array(sideProjectSchema).parse([
   {
     name: "CVA Preview",
     summary:
-      "A published VS Code extension that renders every variant of a class-variance-authority definition next to the code, styled with the project's own Tailwind theme.",
+      "A published VS Code extension that renders every variant of a class-variance-authority definition next to the code, styled with the project’s own Tailwind theme.",
     url: "https://marketplace.visualstudio.com/items?itemName=Minhh.cva-preview",
     stack: ["TypeScript", "VS Code API", "Tailwind CSS"],
     icon: { src: "/images/projects/cva-preview-icon.svg", width: 128, height: 128 },
@@ -14,7 +14,7 @@ export const sideProjects = z.array(sideProjectSchema).parse([
       src: "/images/projects/cva-preview-screenshot.webp",
       width: 760,
       height: 500,
-      alt: "The CVA Preview panel: a button's variants as rows and its rest, hover, focus and disabled states as columns, each drawn with the project's own theme.",
+      alt: "The CVA Preview panel: a button’s variants as rows and its rest, hover, focus and disabled states as columns, each drawn with the project’s own theme.",
     },
   },
   {
@@ -28,7 +28,7 @@ export const sideProjects = z.array(sideProjectSchema).parse([
   {
     name: "GPS video web component",
     summary:
-      "A drop-in web component that plays a vehicle's GPS camera video live, as a replay or from history, in any page or framework.",
+      "A drop-in web component that plays a vehicle’s GPS camera video live, as a replay or from history, in any page or framework.",
     stack: ["Web Components", "TypeScript"],
     visual: { kind: "recreated", drawing: "videoPlayer" },
   },

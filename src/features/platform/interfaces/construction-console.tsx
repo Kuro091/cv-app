@@ -116,7 +116,7 @@ function TaskDrawer() {
             {drawer.keepTheirs}
           </span>
           <span className="rounded-sm border border-app-ink px-3 py-1.5 font-semibold">
-            {drawer.useMine}
+            {drawer.takeMine}
           </span>
         </p>
       </div>

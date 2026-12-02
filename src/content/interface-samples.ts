@@ -2,7 +2,7 @@
 
 export const driverTablet = {
   summary:
-    "A driver's tablet showing today's route sheet: a list of stops with their bins and time windows, a map of the route with the truck at the current stop, and a banner sending the changes the driver saved while offline.",
+    "A driver’s tablet showing today’s route sheet: a list of stops with their bins and time windows, a map of the route with the truck at the current stop, and a banner sending the changes the driver saved while offline.",
   title: "Route sheet",
   round: "Tuesday morning round",
   vehicle: "Truck 3",
@@ -66,7 +66,7 @@ export const driverTablet = {
 
 export const constructionConsole = {
   summary:
-    "An office planner's day board: construction-site tasks waiting to be placed, each truck's route sheet with the tasks placed on it, and a task drawer where the driver changed the weight meanwhile, offering to keep the driver's value or use the planner's own.",
+    "An office planner’s day board: construction-site tasks waiting to be placed, each truck’s route sheet with the tasks placed on it, and a task drawer where the driver changed the weight meanwhile, offering to keep the driver’s value or use the planner’s own.",
   windowTitle: "Planning console",
   navigation: ["Overview", "Day plan", "Route sheets", "Tasks"],
   activeTab: "Day plan",
@@ -138,13 +138,13 @@ export const constructionConsole = {
     mine: "5.8 t",
     changedBy: "The driver set it to 6.2 t at 10:42",
     keepTheirs: "Keep theirs",
-    useMine: "Use mine",
+    takeMine: "Use mine",
   },
 } as const;
 
 export const helpdeskAutomation = {
   summary:
-    "A workflow editor following one helpdesk ticket through the triage workflow: the ticket arrives, an AI agent answers with a fixed topic and team, a switch sends it down the development branch, a task is being created in the task tracker, and the task's link is then written back onto the ticket.",
+    "A workflow editor following one helpdesk ticket through the triage workflow: the ticket arrives, an AI agent answers with a fixed topic and team, a switch sends it down the development branch, a task is being created in the task tracker, and the task’s link is then written back onto the ticket.",
   windowTitle: "Workflow editor",
   workflow: "Ticket triage",
   status: "Active",
@@ -182,7 +182,7 @@ export const helpdeskAutomation = {
     kind: "Task tracker",
     name: "Create the task",
     state: "running",
-    detail: "On the development board, with the ticket's attachments",
+    detail: "On the development board, with the ticket’s attachments",
   },
   writeBack: {
     kind: "Helpdesk",
@@ -194,7 +194,7 @@ export const helpdeskAutomation = {
 
 export const medicalSalesApp = {
   summary:
-    "Two phone screens from a medical-device sales representative's app: the day's call plan with each visit's time, doctor and status, and the barcode scanner reading a device label into the case log of a hospital visit.",
+    "Two phone screens from a medical-device sales representative’s app: the day’s call plan with each visit’s time, doctor and status, and the barcode scanner reading a device label into the case log of a hospital visit.",
   tabs: ["Home", "Plan", "Scan", "Profile"],
   plan: {
     tab: "Plan",
@@ -260,7 +260,7 @@ export const medicalSalesApp = {
 
 export const facelessStudio = {
   summary:
-    "A video studio's pipeline board: story videos move through story, voice, art, render and publish columns, and one video waits at the art approval gate, where rendering starts only after a person approves its drawings.",
+    "A video studio’s pipeline board: story videos move through story, voice, art, render and publish columns, and one video waits at the art approval gate, where rendering starts only after a person approves its drawings.",
   appName: "Studio",
   page: "Videos",
   gate: "Approval gate",
@@ -282,13 +282,13 @@ export const facelessStudio = {
       name: "Art",
       gated: true,
       videos: [
-        { title: "The lighthouse keeper's cat", series: "Bedtime fables", state: "waiting" },
+        { title: "The lighthouse keeper’s cat", series: "Bedtime fables", state: "waiting" },
       ],
     },
     {
       name: "Render",
       gated: false,
-      videos: [{ title: "Grandmother's clock", series: "Night stories", state: "working" }],
+      videos: [{ title: "Grandmother’s clock", series: "Night stories", state: "working" }],
     },
     {
       name: "Publish",
@@ -301,7 +301,7 @@ export const facelessStudio = {
   ],
   review: {
     note: "The scene drawings are ready. Rendering starts once you approve them.",
-    cost: "Within this video's spending cap",
+    cost: "Within this video’s spending cap",
     approve: "Approve drawings",
     changes: "Ask for changes",
   },
@@ -335,7 +335,7 @@ export const claudeSounds = {
 
 export const videoPlayer = {
   summary:
-    "A web component playing a vehicle's camera video beside its position on a map, with tabs for live, replay and history and a timeline of the trip.",
+    "A web component playing a vehicle’s camera video beside its position on a map, with tabs for live, replay and history and a timeline of the trip.",
   vehicle: "Truck 3",
   modes: [
     { label: "Live", current: false },

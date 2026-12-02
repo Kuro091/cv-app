@@ -37,7 +37,7 @@ export const caseStudies = z.array(caseStudySchema).parse([
       },
       {
         title: "Each kind of data gets its own cache rule",
-        why: "The service worker serves route and waypoint lists from the network with a cached copy behind them, and map tiles and static files from the cache first. The app opens with the day's work even when it starts without signal.",
+        why: "The service worker serves route and waypoint lists from the network with a cached copy behind them, and map tiles and static files from the cache first. The app opens with the day’s work even when it starts without signal.",
         nodes: ["tablet-app", "response-cache"],
       },
       {
@@ -87,7 +87,7 @@ export const caseStudies = z.array(caseStudySchema).parse([
     title: "Construction office console",
     domain: "Construction",
     summary:
-      'Gives construction office staff a modern console that runs inside a ten-year-old PHP business system, without rewriting that system. When two people edit the same record, the second one chooses "keep theirs" or "use mine".',
+      "Gives construction office staff a modern console that runs inside a ten-year-old PHP business system, without rewriting that system. When two people edit the same record, the second one chooses “keep theirs” or “use mine”.",
     period: { start: "2026-11", end: null },
     status: "live",
     line: "red",
@@ -105,12 +105,12 @@ export const caseStudies = z.array(caseStudySchema).parse([
     decisions: [
       {
         title: "A web component inside the legacy ERP",
-        why: "The console is a custom element with its own shadow root, built as one script that the ERP's pages load. The ERP keeps its pages and sign-in, and its global styles cannot reach the console's controls.",
+        why: "The console is a custom element with its own shadow root, built as one script that the ERP’s pages load. The ERP keeps its pages and sign-in, and its global styles cannot reach the console’s controls.",
         nodes: ["erp-pages", "script-delivery", "office-console"],
       },
       {
         title: "One typed contract from PHP to React",
-        why: "The ERP's endpoints describe themselves in OpenAPI annotations; the console generates its types from that spec, calls through a typed client and mocks the same spec in tests. A changed response breaks the build instead of a screen.",
+        why: "The ERP’s endpoints describe themselves in OpenAPI annotations; the console generates its types from that spec, calls through a typed client and mocks the same spec in tests. A changed response breaks the build instead of a screen.",
         nodes: ["office-console", "construction-api"],
       },
       {
@@ -120,7 +120,7 @@ export const caseStudies = z.array(caseStudySchema).parse([
       },
       {
         title: "The view lives in the address",
-        why: "Filters, tabs, dates and search are validated URL parameters, so back, reload and a shared link reopen the same view. Only a planner's lasting preferences are kept on the device.",
+        why: "Filters, tabs, dates and search are validated URL parameters, so back, reload and a shared link reopen the same view. Only a planner’s lasting preferences are kept on the device.",
         nodes: ["office-console"],
       },
     ],
@@ -168,22 +168,22 @@ export const caseStudies = z.array(caseStudySchema).parse([
       },
       {
         title: "Copied messages carry their source",
-        why: "Messages copied between the helpdesk and the task tracker start with a marker naming where they came from, and each trigger skips the other side's marker. Without it a two-way sync would echo every message back and forth.",
+        why: "Messages copied between the helpdesk and the task tracker start with a marker naming where they came from, and each trigger skips the other side’s marker. Without it a two-way sync would echo every message back and forth.",
         nodes: ["task-tracker", "reply-relay", "business-erp"],
       },
       {
         title: "Both records point at each other",
-        why: "After it files the task, the triage writes the task's id back onto the helpdesk ticket. A reply written in the task tracker then finds its ticket and reaches the customer as a helpdesk email.",
+        why: "After it files the task, the triage writes the task’s id back onto the helpdesk ticket. A reply written in the task tracker then finds its ticket and reaches the customer as a helpdesk email.",
         nodes: ["ticket-triage", "task-tracker", "reply-relay", "business-erp"],
       },
       {
         title: "A failed write stops the run",
-        why: "The ERP's RPC endpoint reports a failure inside a successful HTTP answer, so each write checks the body and stops the run with the error. Otherwise a lost update would look like a finished run.",
+        why: "The ERP’s RPC endpoint reports a failure inside a successful HTTP answer, so each write checks the body and stops the run with the error. Otherwise a lost update would look like a finished run.",
         nodes: ["ticket-triage", "reply-relay", "business-erp"],
       },
       {
         title: "Staff sync checks before it imports",
-        why: "The staff sync runs as small sub-workflows: check steps list what would change before import steps write, and departments import level by level, parents first. Each department finds its parent's new id.",
+        why: "The staff sync runs as small sub-workflows: check steps list what would change before import steps write, and departments import level by level, parents first. Each department finds its parent’s new id.",
         nodes: ["hr-system", "staff-sync", "business-erp"],
       },
     ],
@@ -243,7 +243,7 @@ export const caseStudies = z.array(caseStudySchema).parse([
     decisions: [
       {
         title: "One database schema generates the API types",
-        why: "Prisma owns the schema and its migrations, and generates both the GraphQL object types and the query builder's types from it. A new column reaches the API and the queries without a hand-written type in between.",
+        why: "Prisma owns the schema and its migrations, and generates both the GraphQL object types and the query builder’s types from it. A new column reaches the API and the queries without a hand-written type in between.",
         nodes: ["graphql-api", "sales-database"],
       },
       {

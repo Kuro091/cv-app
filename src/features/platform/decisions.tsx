@@ -35,7 +35,7 @@ function DecisionItem({ decision, number, stops, lit, onPoint, onFocusChange }: 
     >
       <h3
         id={titleId}
-        className="col-span-2 grid grid-cols-subgrid font-sign text-2xl leading-tight tracking-[0.04em] uppercase"
+        className="col-span-2 grid grid-cols-subgrid font-sign text-2xl leading-tight tracking-[0.04em] text-balance uppercase"
       >
         <span
           aria-hidden="true"

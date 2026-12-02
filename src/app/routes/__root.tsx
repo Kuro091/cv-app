@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { HeadContent, Link, Scripts, createRootRoute } from "@tanstack/react-router";
 import { site } from "@/content/site";
 import { Corgi } from "@/features/corgi/corgi";
@@ -7,6 +7,17 @@ import { besideSectionMenu } from "@/features/navigation/section-menu";
 import { StationBar } from "@/features/navigation/station-bar";
 import { cn } from "@/lib/cn";
 import stylesUrl from "@/styles.css?url";
+import signFontUrl from "@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2?url";
+import bodyFontUrl from "@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2?url";
+
+// The first screen is set in both faces; fetched only once the stylesheet names them, they arrive late and shift it.
+const fontPreloads = [signFontUrl, bodyFontUrl].map((href): ComponentProps<"link"> => ({
+  rel: "preload",
+  href,
+  as: "font",
+  type: "font/woff2",
+  crossOrigin: "anonymous",
+}));
 
 export const Route = createRootRoute({
   head: () => ({
@@ -16,6 +27,7 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "stylesheet", href: stylesUrl },
+      ...fontPreloads,
       { rel: "icon", href: "/favicon.ico" },
     ],
     // Marks a page whose scripts run, before first paint, so a flap that will flip can start closed.

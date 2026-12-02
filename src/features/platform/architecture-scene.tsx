@@ -14,7 +14,12 @@ import {
   highlightTone,
   sceneTracks,
 } from "./architecture-drawing";
-import { layoutArchitecture, type ArchitectureLayout } from "./layout-architecture";
+import {
+  layoutArchitecture,
+  type ArchitectureLayout,
+  type PlacedNode,
+  type Point,
+} from "./layout-architecture";
 import {
   CORGI_BOX,
   CorgiGuide,
@@ -37,7 +42,6 @@ import {
   usePalette,
 } from "./scene-parts";
 
-type Point = [number, number, number];
 type Size = { width: number; height: number };
 type Spread = { column: number; row: number };
 
@@ -136,7 +140,7 @@ function plateExtents(yard: ArchitectureLayout, pose: Pose): Extent[] {
   });
 }
 
-const corners = (node: ArchitectureLayout["nodes"][number], heights: number[]): Point[] =>
+const corners = (node: PlacedNode, heights: number[]): Point[] =>
   [-1, 1].flatMap((side) =>
     [-1, 1].flatMap((end) =>
       heights.map((y): Point => [

@@ -6,7 +6,7 @@ import { certifications, education } from "@/content/credentials";
 import { roles } from "@/content/experience";
 import { profile } from "@/content/profile";
 import { site } from "@/content/site";
-import { yearSpan } from "@/lib/year-span";
+import { periodOf } from "@/content/periods";
 
 test("the résumé lists every role, certification, school and language", async ({ page }) => {
   await page.goto("/resume");
@@ -15,7 +15,7 @@ test("the résumé lists every role, certification, school and language", async 
   for (const role of roles) {
     const row = page.getByRole("listitem").filter({ hasText: role.employer });
     await expect(row).toContainText(role.title);
-    await expect(row).toContainText(yearSpan(role.start, role.end, site.labels.present));
+    await expect(row).toContainText(periodOf(role));
   }
   for (const certification of certifications) {
     await expect(page.getByText(certification.name)).toBeVisible();

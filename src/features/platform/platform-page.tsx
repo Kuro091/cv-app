@@ -11,7 +11,7 @@ import { FlapText } from "@/components/ui/flap-text";
 import { SectionMenu, besideSectionMenu } from "@/features/navigation/section-menu";
 import { departuresId, mainContentId, platformSections } from "@/content/sections";
 import { cn } from "@/lib/cn";
-import { yearSpan } from "@/lib/year-span";
+import { periodOf } from "@/content/periods";
 import { ArchitectureDrawing, crossFade } from "./architecture-drawing";
 import { DomainLabel } from "./domain-label";
 import { PlatformSign } from "./platform-sign";
@@ -129,14 +129,11 @@ export function PlatformPage({ study }: { study: CaseStudy }) {
               columns={28}
               size="small"
               tone={study.status === "now" ? "amber" : "ink"}
-              animate={false}
             />
           </h1>
           <div className="flex w-fit flex-wrap items-center gap-x-6 gap-y-3 font-sign text-lg tracking-[0.06em] text-dim uppercase md:text-xl">
             <DomainLabel study={study} />
-            <span className="tabular-nums">
-              {yearSpan(study.period.start, study.period.end, site.labels.present)}
-            </span>
+            <span className="tabular-nums">{periodOf(study.period)}</span>
             <span className="inline-block origin-top motion-safe:animate-flap-in motion-safe:[animation-delay:150ms]">
               <PlatformSign study={study} />
             </span>

@@ -196,15 +196,24 @@ function FlippingTile({ char, size, clock }: FlippingTileProps) {
   );
 }
 
+const lettersIn = (text: string) => Array.from(graphemes.segment(text)).length;
+
 type Props = {
   lines: readonly string[];
-  columns: number;
+  // The widest row, in tiles; by default the longest line fits on one row.
+  columns?: number;
   size: Size;
   tone: Tone;
-  animate: boolean;
+  flipOnMount?: boolean;
 };
 
-export function FlapText({ lines, columns, size, tone, animate: flipOnMount }: Props) {
+export function FlapText({
+  lines,
+  columns = Math.max(...lines.map(lettersIn)),
+  size,
+  tone,
+  flipOnMount = false,
+}: Props) {
   const reduceMotion = useReducedMotion();
   const clock = useMotionValue(0);
   const { maxTile, minTile, gap, rowGap } = sizes[size];

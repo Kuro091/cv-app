@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { StationButton } from "@/components/ui/station-button";
 import { caseStudies } from "@/content/case-studies";
 import { profile } from "@/content/profile";
-import { emailLink, site } from "@/content/site";
+import { emailLink, resumePdf, site } from "@/content/site";
 import type { Section } from "@/content/sections";
 import { mainStack } from "./board-row";
 import { FlapText } from "@/components/ui/flap-text";
@@ -10,7 +10,6 @@ import { FlapText } from "@/components/ui/flap-text";
 const [boarding] = caseStudies.filter((study) => study.status === "now");
 
 const PHOTO_SIZE = 440;
-const statementColumns = Math.max(...profile.statement.map((line) => line.length));
 
 export function FirstScreen({ section }: { section: Section }) {
   return (
@@ -21,7 +20,7 @@ export function FirstScreen({ section }: { section: Section }) {
     >
       <div className="grid grid-cols-[minmax(0,1fr)_auto] content-start items-start gap-x-4 gap-y-2 pt-4 md:grid-rows-[auto_1fr] md:gap-x-6 md:gap-y-3 md:pt-5">
         <h1>
-          <FlapText lines={[profile.name]} columns={13} size="small" tone="ink" animate={false} />
+          <FlapText lines={[profile.name]} size="small" tone="ink" />
         </h1>
         <p className="col-span-2 row-start-2 text-base text-dim md:col-span-1 md:text-lg">
           {profile.role}
@@ -38,19 +37,13 @@ export function FirstScreen({ section }: { section: Section }) {
       <div className="flex flex-1 flex-col justify-center gap-6 py-4 md:gap-7 md:py-7 short:gap-5 short:py-3">
         {/* On short laptop windows the tiles size to the window's height, so the board still ends on the now boarding row. */}
         <p className="short:max-w-[140svh]">
-          <FlapText
-            lines={profile.statement}
-            columns={statementColumns}
-            size="large"
-            tone="ink"
-            animate
-          />
+          <FlapText lines={profile.statement} size="large" tone="ink" flipOnMount />
         </p>
         <div className="mt-2 flex flex-wrap items-end gap-4 short:mt-0">
           <StationButton variant="primary" href={emailLink}>
             {site.labels.emailMe}
           </StationButton>
-          <StationButton variant="outline" href="/resume.pdf" download>
+          <StationButton variant="outline" href={resumePdf} download>
             {site.labels.downloadResume}
           </StationButton>
         </div>

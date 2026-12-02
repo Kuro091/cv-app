@@ -3,11 +3,11 @@ import { Link } from "@tanstack/react-router";
 import type { CaseStudy } from "@/content/schema";
 import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
-import { yearSpan } from "@/lib/year-span";
+import { periodOf } from "@/content/periods";
 import { interfaces } from "@/features/platform/interfaces/registry";
 import { PlatformSign } from "@/features/platform/platform-sign";
 import { DomainLabel } from "@/features/platform/domain-label";
-import { lift } from "@/components/ui/board-motion";
+import { lift, rowHover } from "@/components/ui/board-motion";
 
 export function mainStack(stack: string[]): string {
   return stack.slice(0, 3).join(" · ");
@@ -68,9 +68,10 @@ export function BoardRow({
   );
 }
 
-// A row lifts off the board under the pointer or focus while its sign ticks over.
 const rowLink = cn(
-  "group/row relative block rounded-sm transition-[background-color,transform] duration-(--motion-quick) ease-out hover:bg-flap focus-visible:bg-flap",
+  "group/row relative block rounded-sm",
+  rowHover,
+  "transition-[background-color,transform]",
   lift,
 );
 
@@ -102,7 +103,7 @@ export function DepartureRow({ study }: { study: CaseStudy }) {
     <Link to="/work/$slug" params={{ slug: study.slug }} className={rowLink}>
       <BoardRow
         kind="departure"
-        period={yearSpan(study.period.start, study.period.end, site.labels.present)}
+        period={periodOf(study.period)}
         title={study.title}
         detail={<DomainLabel study={study} />}
         stack={study.stack}

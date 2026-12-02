@@ -2,11 +2,18 @@ import type { Architecture } from "@/content/schema";
 
 type ArchitectureNode = Architecture["nodes"][number];
 type ArchitectureEdge = Architecture["edges"][number];
-type NodeKind = ArchitectureNode["kind"];
-type EdgeKind = ArchitectureEdge["kind"];
-type Point = [number, number, number];
+export type NodeKind = ArchitectureNode["kind"];
+export type EdgeKind = ArchitectureEdge["kind"];
+export type Point = [number, number, number];
 
-type PlacedNode = { id: string; x: number; y: number; z: number; kind: NodeKind; label: string };
+export type PlacedNode = {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+  kind: NodeKind;
+  label: string;
+};
 type RoutedEdge = { from: string; to: string; kind: EdgeKind; points: Point[] };
 export type ArchitectureLayout = { nodes: PlacedNode[]; edges: RoutedEdge[] };
 

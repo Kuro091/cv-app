@@ -3,7 +3,7 @@ import { Sign } from "@/components/ui/sign";
 import { roles } from "@/content/experience";
 import { site } from "@/content/site";
 import type { Section } from "@/content/sections";
-import { yearSpan } from "@/lib/year-span";
+import { periodOf } from "@/content/periods";
 import { BoardSection } from "@/components/ui/board-section";
 import { BoardRow } from "./board-row";
 
@@ -17,7 +17,7 @@ export function Experience({ section }: { section: Section }) {
             <li key={role.id}>
               <BoardRow
                 kind="role"
-                period={yearSpan(role.start, role.end, site.labels.present)}
+                period={periodOf(role)}
                 title={role.employer}
                 detail={role.title}
                 stack={role.stack}

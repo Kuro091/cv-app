@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
+import { profile } from "@/content/profile";
+import { shareImage } from "@/content/site";
 import { seo } from "../seo";
 
 describe("seo", () => {
@@ -13,25 +15,17 @@ describe("seo", () => {
     expect(tags.meta).toContainEqual({ name: "description", content: "D" });
   });
 
-  it("sets Open Graph tags with the default image", () => {
+  it("sets Open Graph tags with the share image, its size and its description", () => {
+    expect(tags.meta).toContainEqual({ property: "og:site_name", content: profile.name });
     expect(tags.meta).toContainEqual({ property: "og:title", content: "T" });
     expect(tags.meta).toContainEqual({ property: "og:url", content: "https://minhlc.me/resume" });
     expect(tags.meta).toContainEqual({ property: "og:image", content: "https://minhlc.me/og.png" });
+    expect(tags.meta).toContainEqual({ property: "og:image:width", content: "1200" });
+    expect(tags.meta).toContainEqual({ property: "og:image:height", content: "630" });
+    expect(tags.meta).toContainEqual({ property: "og:image:alt", content: shareImage.alt });
   });
 
   it("sets a large image Twitter card", () => {
     expect(tags.meta).toContainEqual({ name: "twitter:card", content: "summary_large_image" });
-    expect(tags.meta).toContainEqual({
-      name: "twitter:image",
-      content: "https://minhlc.me/og.png",
-    });
-  });
-
-  it("accepts a custom image path", () => {
-    const custom = seo({ title: "T", description: "D", path: "/", image: "/x.png" });
-    expect(custom.meta).toContainEqual({
-      property: "og:image",
-      content: "https://minhlc.me/x.png",
-    });
   });
 });

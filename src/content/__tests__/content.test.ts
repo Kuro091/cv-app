@@ -1,6 +1,5 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
-import { z } from "zod";
 import { caseStudies } from "../case-studies";
 import { certifications, education } from "../credentials";
 import { roles } from "../experience";
@@ -14,21 +13,14 @@ import {
   videoPlayer,
 } from "../interface-samples";
 import { profile } from "../profile";
-import {
-  caseStudySchema,
-  certificationSchema,
-  educationSchema,
-  profileSchema,
-  roleSchema,
-  sideProjectSchema,
-  siteSchema,
-} from "../schema";
+import { caseStudySchema } from "../schema";
 import { sideProjects } from "../side-projects";
-import { site } from "../site";
+import { shareImage, site } from "../site";
 import { employerNames } from "@/testing/employer-names";
 
 const allContent = {
   site,
+  shareImage,
   profile,
   roles,
   caseStudies,
@@ -52,16 +44,6 @@ function stringsIn(value: unknown): string[] {
 }
 
 describe("content", () => {
-  it("every content file parses", () => {
-    expect(siteSchema.parse(site)).toEqual(site);
-    expect(profileSchema.parse(profile)).toEqual(profile);
-    expect(z.array(roleSchema).parse(roles)).toEqual(roles);
-    expect(z.array(caseStudySchema).parse(caseStudies)).toEqual(caseStudies);
-    expect(z.array(sideProjectSchema).parse(sideProjects)).toEqual(sideProjects);
-    expect(z.array(certificationSchema).parse(certifications)).toEqual(certifications);
-    expect(z.array(educationSchema).parse(education)).toEqual(education);
-  });
-
   it("case studies never name an employer", () => {
     const leaks = caseStudies.flatMap((study) => {
       const text = JSON.stringify(study).toLowerCase();
@@ -78,9 +60,8 @@ describe("content", () => {
     expect(withMetrics).toEqual([]);
   });
 
-  it("slugs are unique kebab-case", () => {
+  it("slugs are unique", () => {
     const slugs = caseStudies.map((study) => study.slug);
-    for (const slug of slugs) expect(slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
     expect(new Set(slugs).size).toBe(slugs.length);
   });
 

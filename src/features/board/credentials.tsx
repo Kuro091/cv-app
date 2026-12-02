@@ -2,12 +2,13 @@ import { IconCertificate, IconSchool } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { OutboundArrow } from "@/components/ui/outbound-arrow";
 import { certifications, education } from "@/content/credentials";
-import { site } from "@/content/site";
 import type { Section } from "@/content/sections";
-import { yearSpan } from "@/lib/year-span";
+import { rowHover } from "@/components/ui/board-motion";
+import { cn } from "@/lib/cn";
+import { schoolYears } from "@/content/periods";
 import { BoardSection } from "@/components/ui/board-section";
 
-// Each badge hangs on a charcoal plate with the board's hinge line behind it.
+// The hinge line runs behind the badge rather than across it, as it does on a flap.
 const plate =
   "relative grid size-24 shrink-0 place-items-center rounded-sm bg-flap shadow-flap before:absolute before:inset-x-0 before:top-1/2 before:h-px before:bg-board md:size-28";
 
@@ -45,10 +46,7 @@ export function Credentials({ section }: { section: Section }) {
         {certifications.map((certification) => (
           <li key={certification.name}>
             {/* The badge sits beside its own name, so it adds nothing for a screen reader. */}
-            <a
-              href={certification.url}
-              className={`group ${cell} rounded-sm transition-colors duration-(--motion-quick) ease-out hover:bg-flap focus-visible:bg-flap`}
-            >
+            <a href={certification.url} className={cn("group rounded-sm", cell, rowHover)}>
               <Credential
                 badge={
                   <img
@@ -76,7 +74,7 @@ export function Credentials({ section }: { section: Section }) {
               }
               title={school.degree}
               detail={school.school}
-              period={yearSpan(String(school.start), String(school.end), site.labels.present)}
+              period={schoolYears(school)}
             />
           </li>
         ))}

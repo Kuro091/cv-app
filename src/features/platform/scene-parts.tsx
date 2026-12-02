@@ -16,11 +16,8 @@ import {
 } from "three";
 import { cn } from "@/lib/cn";
 import { labelLines, type HighlightTone } from "./architecture-drawing";
-import type { ArchitectureLayout } from "./layout-architecture";
+import type { NodeKind, PlacedNode, Point } from "./layout-architecture";
 
-type PlacedNode = ArchitectureLayout["nodes"][number];
-type NodeKind = PlacedNode["kind"];
-type Point = ArchitectureLayout["edges"][number]["points"][number];
 type Box = [number, number, number];
 
 export const NODE_WIDTH = 3;

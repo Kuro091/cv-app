@@ -1,8 +1,7 @@
 import { useRef } from "react";
 import { useInView } from "motion/react";
 
-// Closed only once scripts run and motion is welcome, so without either the heading simply shows;
-// paper always shows it, scrolled into view or not.
+// Closed only where scripts run and motion is welcome, and never on paper.
 export const flapIn =
   "origin-top motion-safe:in-[.js]:data-[flap=closed]:opacity-0 motion-safe:data-[flap=open]:animate-flap-in print:opacity-100!";
 
@@ -11,6 +10,10 @@ export function useFlapIn<Element extends HTMLElement>() {
   const isInView = useInView(ref, { once: true, margin: "0px 0px -10% 0px" });
   return { ref, "data-flap": isInView ? "open" : "closed" };
 }
+
+// A row lights up under the pointer or focus.
+export const rowHover =
+  "transition-colors duration-(--motion-quick) ease-out hover:bg-flap focus-visible:bg-flap";
 
 // A card or row lifts off the board under the pointer or focus.
 export const lift = "motion-safe:hover:-translate-y-0.5 motion-safe:focus-visible:-translate-y-0.5";

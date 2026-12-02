@@ -25,8 +25,7 @@ import {
   useSpring,
 } from "motion/react";
 import { useRouterState } from "@tanstack/react-router";
-import type { LabelKey } from "@/content/schema";
-import { site } from "@/content/site";
+import { type LabelKey, site } from "@/content/site";
 import { cn } from "@/lib/cn";
 import { type CorgiPose, CorgiDrawing, type Look } from "@/components/ui/corgi-drawing";
 import {

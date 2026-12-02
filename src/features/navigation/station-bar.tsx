@@ -6,8 +6,7 @@ import { departuresId } from "@/content/sections";
 import { cn } from "@/lib/cn";
 import { besideSectionMenu } from "./section-menu";
 
-// The pathname alone decides the mark, so the prerendered page carries it before scripts run;
-// section links only light at their exact address, which the server never sees.
+// Section links light only at their exact address, which the server never sees, so the prerendered page leaves them dark.
 const pageOnly = { exact: true };
 const sectionOnly = { exact: true, includeHash: true };
 
@@ -49,12 +48,7 @@ export function StationBar() {
             </Link>
           </li>
           <li>
-            <Link
-              to="/resume"
-              activeOptions={pageOnly}
-              aria-current={pathname === "/resume" ? "page" : undefined}
-              className={stop}
-            >
+            <Link to="/resume" activeOptions={pageOnly} className={stop}>
               {site.labels.resume}
             </Link>
           </li>

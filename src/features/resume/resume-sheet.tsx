@@ -5,18 +5,14 @@ import { certifications, education } from "@/content/credentials";
 import { roles } from "@/content/experience";
 import { profile } from "@/content/profile";
 import { sideProjects } from "@/content/side-projects";
-import { emailLink, site } from "@/content/site";
+import { emailLink, resumePdf, site } from "@/content/site";
 import { besideSectionMenu } from "@/features/navigation/section-menu";
 import { mainContentId } from "@/content/sections";
 import { cn } from "@/lib/cn";
-import { yearSpan } from "@/lib/year-span";
+import { displayUrl } from "@/lib/display-url";
+import { periodOf, schoolYears } from "@/content/periods";
 
 const linkStyle = "underline decoration-dim underline-offset-4 hover:decoration-ink";
-
-function displayUrl(url: string): string {
-  const { hostname, pathname } = new URL(url);
-  return `${hostname.replace(/^www\./, "")}${pathname}`.replace(/\/$/, "");
-}
 
 const contacts = [site.url, site.linkedin, site.github].map((url) => ({
   href: url,
@@ -81,7 +77,7 @@ function SheetHeader() {
         ))}
       </ul>
       <a
-        href="/resume.pdf"
+        href={resumePdf}
         download
         className={cn(linkStyle, "flex w-fit items-center gap-2 text-sm print:hidden")}
       >
@@ -103,7 +99,7 @@ function Experience() {
             key={role.id}
             title={role.employer}
             detail={`${role.title} · ${role.location}`}
-            period={yearSpan(role.start, role.end, site.labels.present)}
+            period={periodOf(role)}
           >
             <p className="max-w-[75ch] leading-relaxed">{role.summary}</p>
             <p className="text-sm text-dim">{role.stack.join(" · ")}</p>
@@ -127,7 +123,7 @@ function SelectedSystems() {
               </a>
             }
             detail={study.domain}
-            period={yearSpan(study.period.start, study.period.end, site.labels.present)}
+            period={periodOf(study.period)}
           />
         ))}
       </ul>
@@ -161,7 +157,7 @@ function SideProjects() {
   );
 }
 
-function Credentials() {
+function ResumeCredentials() {
   return (
     <div className="grid gap-10 md:grid-cols-[3fr_2fr] print:grid-cols-[3fr_2fr] print:gap-8">
       <SheetSection title={site.labels.certifications}>
@@ -188,7 +184,7 @@ function Credentials() {
                 key={school.degree}
                 title={school.degree}
                 detail={school.school}
-                period={yearSpan(String(school.start), String(school.end), site.labels.present)}
+                period={schoolYears(school)}
               />
             ))}
           </ul>
@@ -210,7 +206,7 @@ export function ResumeSheet() {
         <Experience />
         <SelectedSystems />
         <SideProjects />
-        <Credentials />
+        <ResumeCredentials />
       </div>
     </main>
   );

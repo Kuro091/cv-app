@@ -8,18 +8,14 @@ import {
 import { OutboundArrow } from "@/components/ui/outbound-arrow";
 import { StationButton } from "@/components/ui/station-button";
 import { profile } from "@/content/profile";
-import type { LabelKey } from "@/content/schema";
-import { emailLink, site } from "@/content/site";
+import { emailLink, type LabelKey, site } from "@/content/site";
 import { DeskButton } from "@/features/information-desk/desk-panel";
 import type { Section } from "@/content/sections";
+import { displayUrl } from "@/lib/display-url";
 import { BoardSection } from "@/components/ui/board-section";
 import { FlapText } from "@/components/ui/flap-text";
-import { iconNudge } from "@/components/ui/board-motion";
-
-const bareAddress = (url: string) => {
-  const { host, pathname } = new URL(url);
-  return `${host.replace(/^www\./, "")}${pathname}`;
-};
+import { iconNudge, rowHover } from "@/components/ui/board-motion";
+import { cn } from "@/lib/cn";
 
 const connections: { label: LabelKey; icon: TablerIcon; href: string; shown: string }[] = [
   { label: "email", icon: IconMail, href: emailLink, shown: site.email },
@@ -27,12 +23,11 @@ const connections: { label: LabelKey; icon: TablerIcon; href: string; shown: str
     label: "linkedin",
     icon: IconBrandLinkedin,
     href: site.linkedin,
-    shown: bareAddress(site.linkedin),
+    shown: displayUrl(site.linkedin),
   },
-  { label: "github", icon: IconBrandGithub, href: site.github, shown: bareAddress(site.github) },
+  { label: "github", icon: IconBrandGithub, href: site.github, shown: displayUrl(site.github) },
 ];
 
-// The track runs out into a buffer stop: the last station on the board.
 function BufferStop() {
   return (
     <div aria-hidden="true" className="flex items-center">
@@ -59,13 +54,7 @@ export function Contact({ section }: { section: Section }) {
       >
         <BufferStop />
         <h3>
-          <FlapText
-            lines={[site.labels.endOfTheLine]}
-            columns={15}
-            size="large"
-            tone="ink"
-            animate={false}
-          />
+          <FlapText lines={[site.labels.endOfTheLine]} size="large" tone="ink" />
         </h3>
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
           <div className="flex flex-col items-start gap-6">
@@ -96,7 +85,10 @@ export function Contact({ section }: { section: Section }) {
               <li key={label}>
                 <a
                   href={href}
-                  className="group flex items-center gap-4 border-b border-flap-edge px-2 py-4 transition-colors duration-(--motion-quick) ease-out hover:bg-flap focus-visible:bg-flap"
+                  className={cn(
+                    "group flex items-center gap-4 border-b border-flap-edge px-2 py-4",
+                    rowHover,
+                  )}
                 >
                   <span className="grid size-12 shrink-0 place-items-center rounded-sm bg-flap shadow-flap">
                     <Icon

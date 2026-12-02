@@ -1,12 +1,16 @@
 import { useId, useSyncExternalStore, type ReactNode } from "react";
-import type { Architecture, LabelKey } from "@/content/schema";
-import { site } from "@/content/site";
+import type { Architecture } from "@/content/schema";
+import { type LabelKey, site } from "@/content/site";
 import { cn } from "@/lib/cn";
-import { layoutArchitecture, placedNode, type ArchitectureLayout } from "./layout-architecture";
+import {
+  layoutArchitecture,
+  placedNode,
+  type ArchitectureLayout,
+  type EdgeKind,
+  type NodeKind,
+  type Point,
+} from "./layout-architecture";
 
-type NodeKind = ArchitectureLayout["nodes"][number]["kind"];
-type EdgeKind = ArchitectureLayout["edges"][number]["kind"];
-type Point = ArchitectureLayout["edges"][number]["points"][number];
 type Box = { left: number; top: number; width: number; height: number };
 
 const UNIT = 56;

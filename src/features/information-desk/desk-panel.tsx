@@ -12,8 +12,7 @@ import {
 import { IconSend, IconX } from "@tabler/icons-react";
 import { MotionConfig, useMotionValue } from "motion/react";
 import { StationButton } from "@/components/ui/station-button";
-import type { LabelKey } from "@/content/schema";
-import { emailLink, site } from "@/content/site";
+import { emailLink, type LabelKey, site } from "@/content/site";
 import { tileFace } from "@/components/ui/flap-text";
 import { CorgiDrawing } from "@/components/ui/corgi-drawing";
 import { useFeature } from "@/features/flags/feature-flags";

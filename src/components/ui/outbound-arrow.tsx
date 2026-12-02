@@ -1,7 +1,6 @@
 import { IconArrowUpRight } from "@tabler/icons-react";
 import { cn } from "@/lib/cn";
 
-// Inside a group link: brightens and edges toward where the link leads.
 export function OutboundArrow({ className }: { className?: string }) {
   return (
     <IconArrowUpRight

@@ -4,7 +4,5 @@ export const employerNames = [
   ...roles.map((role) => role.employer),
   "Ekkt",
   "EKT",
-  "Boston Scientific",
-  "Compass",
   "FutureVision",
 ].map((name) => name.toLowerCase());

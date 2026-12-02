@@ -1,6 +1,7 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { caseStudies } from "../src/content/case-studies";
 import { site } from "../src/content/site";
+import { type Box, boxOf, overlaps } from "./geometry";
 
 const [study] = caseStudies;
 const platform = `/work/${study.slug}`;
@@ -9,17 +10,6 @@ const pages = ["/", "/resume", platform];
 const corgi = (page: Page) => page.getByRole("button", { name: site.labels.corgiName });
 const ticketLink = (page: Page, name: string) =>
   page.locator("[data-ticket-paper]").getByRole("link", { name });
-
-type Box = { x: number; y: number; width: number; height: number };
-
-async function boxOf(locator: Locator) {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error("Expected a visible element");
-  return box;
-}
-
-const overlaps = (a: Box, b: Box) =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 async function windowSize(page: Page) {
   return page.evaluate(() => ({

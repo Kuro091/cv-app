@@ -1,7 +1,6 @@
 import { type ReactNode, useId } from "react";
 import type { TablerIcon } from "@tabler/icons-react";
-import type { LabelKey } from "@/content/schema";
-import { site } from "@/content/site";
+import { type LabelKey, site } from "@/content/site";
 import { cn } from "@/lib/cn";
 import { flapIn, useFlapIn } from "./board-motion";
 

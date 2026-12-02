@@ -10,7 +10,7 @@ beforeAll(stubMotionPreference);
 
 function renderFlaps(lines: string[], columns: number) {
   const { container } = render(
-    <FlapText lines={lines} columns={columns} size="large" tone="ink" animate />,
+    <FlapText lines={lines} columns={columns} size="large" tone="ink" flipOnMount />,
   );
   return container.querySelector("[aria-hidden='true']");
 }

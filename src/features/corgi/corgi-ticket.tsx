@@ -21,8 +21,7 @@ import {
   useTransform,
 } from "motion/react";
 import { useEffect, useLayoutEffect, useState } from "react";
-import type { LabelKey } from "@/content/schema";
-import { emailLink, site } from "@/content/site";
+import { emailLink, type LabelKey, site } from "@/content/site";
 import { DeskLinkItem } from "@/features/information-desk/desk-panel";
 import type { HomeSectionId } from "@/content/sections";
 import { cn } from "@/lib/cn";

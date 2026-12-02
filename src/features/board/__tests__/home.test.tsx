@@ -6,7 +6,7 @@ import { claudeSounds, videoPlayer } from "@/content/interface-samples";
 import { sideProjects } from "@/content/side-projects";
 import { roles } from "@/content/experience";
 import { profile } from "@/content/profile";
-import { emailLink, site } from "@/content/site";
+import { emailLink, resumePdf, site } from "@/content/site";
 import { homeSections } from "@/content/sections";
 import {
   scrollEverythingIntoView,
@@ -36,7 +36,7 @@ test("offers an email and the résumé download", async () => {
     emailLink,
   );
   const resume = screen.getByRole("link", { name: site.labels.downloadResume });
-  expect(resume).toHaveAttribute("href", "/resume.pdf");
+  expect(resume).toHaveAttribute("href", resumePdf);
   expect(resume).toHaveAttribute("download");
 });
 

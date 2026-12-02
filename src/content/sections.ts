@@ -1,4 +1,4 @@
-import type { LabelKey } from "./schema";
+import type { LabelKey } from "./site";
 
 export type Section = { id: string; label: LabelKey };
 

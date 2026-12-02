@@ -1,22 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { z } from "zod";
 import { site } from "@/content/site";
+import type { ChatMessage } from "../chat-request";
 import { siteContext } from "./site-context";
-
-const chatMessage = z.object({
-  role: z.enum(["user", "assistant"]),
-  content: z.string().min(1).max(800),
-});
-
-export const chatRequest = z.object({
-  messages: z
-    .array(chatMessage)
-    .min(1)
-    .max(12)
-    .refine((messages) => messages.at(-1)?.role === "user", "The last message is the visitor's"),
-});
-
-export type ChatMessage = z.infer<typeof chatMessage>;
 
 const SYSTEM_RULES = `You are the information desk on the portfolio site of Minh, a software engineer. Answer visitors' questions about Minh's work.
 

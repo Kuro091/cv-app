@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { HeadContent, Link, Scripts, createRootRoute } from "@tanstack/react-router";
 import { site } from "@/content/site";
 import { Corgi } from "@/features/corgi/corgi";
+import { InformationDesk } from "@/features/information-desk/desk-panel";
 import { besideSectionMenu } from "@/features/navigation/section-menu";
 import { StationBar } from "@/features/navigation/station-bar";
 import { cn } from "@/lib/cn";
@@ -54,9 +55,11 @@ function RootDocument({ children }: { children: ReactNode }) {
       </head>
       {/* On a phone the last content scrolls up clear of the corgi resting in the corner. */}
       <body className="max-md:pb-corgi-room print:pb-0">
-        <StationBar />
-        <Corgi />
-        {children}
+        <InformationDesk>
+          <StationBar />
+          <Corgi />
+          {children}
+        </InformationDesk>
         <Scripts />
       </body>
     </html>

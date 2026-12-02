@@ -10,6 +10,7 @@ import { StationButton } from "@/components/ui/station-button";
 import { profile } from "@/content/profile";
 import type { LabelKey } from "@/content/schema";
 import { emailLink, site } from "@/content/site";
+import { DeskButton } from "@/features/information-desk/desk-panel";
 import type { Section } from "@/features/navigation/sections";
 import { BoardSection } from "./board-section";
 import { FlapText } from "./flap-text";
@@ -70,10 +71,20 @@ export function Contact({ section }: { section: Section }) {
               />
               {profile.availability}
             </p>
-            <StationButton variant="primary" href={emailLink}>
-              <IconMail aria-hidden="true" stroke={1.75} className={`size-6 ${iconNudge}`} />
-              {site.labels.emailMe}
-            </StationButton>
+            <div className="flex flex-wrap gap-4">
+              <StationButton variant="primary" href={emailLink}>
+                <IconMail aria-hidden="true" stroke={1.75} className={`size-6 ${iconNudge}`} />
+                {site.labels.emailMe}
+              </StationButton>
+              <DeskButton>
+                <IconInfoCircle
+                  aria-hidden="true"
+                  stroke={1.75}
+                  className={`size-6 ${iconNudge}`}
+                />
+                {site.labels.informationDesk}
+              </DeskButton>
+            </div>
           </div>
           <ul className="border-t border-flap-edge">
             {connections.map(({ label, icon: Icon, href, shown }) => (

@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
-import { answer, chatRequest, failureResponse } from "@/features/information-desk/server/answer";
+import { chatRequest } from "@/features/information-desk/chat-request";
+import { answer, failureResponse } from "@/features/information-desk/server/answer";
 
 export const Route = createFileRoute("/api/chat")({
   server: {

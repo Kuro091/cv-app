@@ -411,8 +411,10 @@ function useControls({ mode, send, still, refs, x, y }: ControlOptions) {
     send({ type: "press" });
   }
 
+  // The chosen line tears off with the ticket, so focus waits on the corgi instead.
   function choose() {
     send({ type: "tear" });
+    mounted(refs).button.focus();
   }
 
   function doTrick() {

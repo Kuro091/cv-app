@@ -1,0 +1,176 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
+import { afterAll, afterEach, beforeAll, expect, test } from "vite-plus/test";
+import { emailLink, site } from "@/content/site";
+import { HomePage } from "@/features/board/home-page";
+import { StationBar } from "@/features/navigation/station-bar";
+import { stubMotionPreference } from "@/testing/motion-preference";
+import { renderInRouter } from "@/testing/render-in-router";
+import { type ChatMessage, chatRequest } from "../chat-request";
+import { InformationDesk } from "../desk-panel";
+
+const server = setupServer();
+beforeAll(() => {
+  stubMotionPreference();
+  server.listen({ onUnhandledFrame: "error" });
+});
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
+
+const [firstSuggestion] = site.deskSuggestions;
+
+function streamed(...chunks: string[]) {
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      chunks.forEach((chunk) => controller.enqueue(encoder.encode(chunk)));
+      controller.close();
+    },
+  });
+  return new HttpResponse(body, { headers: { "content-type": "text/plain; charset=utf-8" } });
+}
+
+// Records each conversation the panel sends, and answers with the given reply.
+function answerWith(reply: () => Response) {
+  const sent: ChatMessage[][] = [];
+  server.use(
+    http.post("/api/chat", async ({ request }) => {
+      sent.push(chatRequest.parse(await request.json()).messages);
+      return reply();
+    }),
+  );
+  return sent;
+}
+
+async function openDesk() {
+  const user = userEvent.setup();
+  await renderInRouter(
+    <InformationDesk>
+      <StationBar />
+    </InformationDesk>,
+  );
+  const opener = screen.getByRole("link", { name: site.labels.informationDesk });
+  await user.click(opener);
+  return {
+    user,
+    opener,
+    desk: within(screen.getByRole("dialog", { name: site.labels.informationDesk })),
+  };
+}
+
+const question = () => screen.getByRole("textbox", { name: site.labels.askPlaceholder });
+
+test("the information desk link opens the desk with the question box focused", async () => {
+  await openDesk();
+
+  expect(question()).toHaveFocus();
+});
+
+test("a suggested question is sent and its answer streams into the desk", async () => {
+  const sent = answerWith(() => streamed("Minh is building ", "a construction console."));
+  const { user, desk } = await openDesk();
+
+  await user.click(desk.getByRole("button", { name: firstSuggestion }));
+
+  expect(await desk.findByText("Minh is building a construction console.")).toBeInTheDocument();
+  expect(sent).toEqual([[{ role: "user", content: firstSuggestion }]]);
+  expect(desk.getByText(firstSuggestion)).toBeInTheDocument();
+});
+
+test("a typed question is sent with Enter and the box empties", async () => {
+  const sent = answerWith(() => streamed("Yes."));
+  const { user, desk } = await openDesk();
+
+  await user.type(question(), "Does Minh write tests?{Enter}");
+
+  expect(await desk.findByText("Yes.")).toBeInTheDocument();
+  expect(sent).toEqual([[{ role: "user", content: "Does Minh write tests?" }]]);
+  expect(question()).toHaveValue("");
+});
+
+test("the conversation sent keeps at most twelve messages, dropping the oldest exchange", async () => {
+  const sent = answerWith(() => streamed("Answer."));
+  const { user, desk } = await openDesk();
+
+  for (let turn = 1; turn <= 7; turn += 1) {
+    await user.type(question(), `Question ${turn}{Enter}`);
+    await waitFor(() => expect(desk.getAllByText("Answer.")).toHaveLength(Math.min(turn, 6)));
+  }
+
+  const last = sent.at(-1);
+  expect(last).toHaveLength(11);
+  expect(last?.[0]).toEqual({ role: "user", content: "Question 2" });
+});
+
+test("a busy desk says so", async () => {
+  answerWith(() => HttpResponse.json({ error: "busy" }, { status: 429 }));
+  const { user, desk } = await openDesk();
+
+  await user.click(desk.getByRole("button", { name: firstSuggestion }));
+
+  expect(await desk.findByText(site.labels.deskBusy)).toBeInTheDocument();
+  expect(question()).toBeEnabled();
+});
+
+test("a closed desk offers email instead and stops taking questions", async () => {
+  answerWith(() => HttpResponse.json({ error: "closed" }, { status: 503 }));
+  const { user, desk } = await openDesk();
+
+  await user.click(desk.getByRole("button", { name: firstSuggestion }));
+
+  expect(await desk.findByText(site.labels.deskClosed)).toBeInTheDocument();
+  expect(desk.getByRole("link", { name: site.labels.emailMe })).toHaveAttribute("href", emailLink);
+  expect(question()).toBeDisabled();
+});
+
+test("a lost connection says the desk was cut off", async () => {
+  answerWith(() => HttpResponse.error());
+  const { user, desk } = await openDesk();
+
+  await user.click(desk.getByRole("button", { name: firstSuggestion }));
+
+  expect(await desk.findByText(site.labels.deskUnavailable)).toBeInTheDocument();
+});
+
+test("Escape closes the desk and hands focus back to the link that opened it", async () => {
+  const { user, opener } = await openDesk();
+
+  await user.keyboard("{Escape}");
+
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(opener).toHaveFocus();
+});
+
+test("the close button closes the desk", async () => {
+  const { user, desk } = await openDesk();
+
+  await user.click(desk.getByRole("button", { name: site.labels.deskClose }));
+
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("the question box stops at 800 characters", async () => {
+  const { user } = await openDesk();
+
+  await user.click(question());
+  await user.paste("a".repeat(900));
+
+  expect(question()).toHaveValue("a".repeat(800));
+});
+
+test("the contact board opens the desk too", async () => {
+  const user = userEvent.setup();
+  await renderInRouter(
+    <InformationDesk>
+      <HomePage />
+    </InformationDesk>,
+  );
+  const contact = within(screen.getByRole("region", { name: site.labels.contact }));
+
+  await user.click(contact.getByRole("button", { name: site.labels.informationDesk }));
+
+  expect(screen.getByRole("dialog", { name: site.labels.informationDesk })).toBeInTheDocument();
+  expect(question()).toHaveFocus();
+});

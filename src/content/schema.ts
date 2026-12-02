@@ -16,9 +16,12 @@ const labelKeySchema = z.enum([
   "contact",
   "endOfTheLine",
   "askPlaceholder",
+  "deskBusy",
   "deskClosed",
   "deskDeclined",
   "deskUnavailable",
+  "deskSend",
+  "deskClose",
   "sectionMenu",
   "now",
   "live",
@@ -68,6 +71,7 @@ export const siteSchema = z.object({
   email: z.email(),
   linkedin: z.url(),
   github: z.url(),
+  deskSuggestions: z.array(text).length(3),
   labels: z.record(labelKeySchema, text),
 });
 

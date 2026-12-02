@@ -36,7 +36,7 @@ const sizes = {
   },
 };
 
-const tileFace =
+export const tileFace =
   "rounded-sm bg-flap shadow-flap before:absolute before:inset-x-0 before:top-0 before:h-1/2 before:bg-flap-edge after:absolute after:inset-x-0 after:top-1/2 after:h-px after:-translate-y-1/2 after:bg-board";
 
 const half = "absolute inset-0 flex items-center justify-center rounded-sm";

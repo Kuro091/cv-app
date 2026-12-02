@@ -14,7 +14,8 @@ import {
 import { caseStudies } from "@/content/case-studies";
 import { site } from "@/content/site";
 import { employerNames } from "@/testing/employer-names";
-import { answer, chatRequest, failureResponse, type ChatMessage } from "../answer";
+import { type ChatMessage, chatRequest } from "../../chat-request";
+import { answer, failureResponse } from "../answer";
 import { siteContext } from "../site-context";
 
 const MESSAGES_URL = "https://api.anthropic.com/v1/messages";

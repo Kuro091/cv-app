@@ -23,16 +23,18 @@ import {
 import { useEffect, useLayoutEffect, useState } from "react";
 import type { LabelKey } from "@/content/schema";
 import { emailLink, site } from "@/content/site";
+import { DeskLink } from "@/features/information-desk/desk-panel";
 import { homeSections } from "@/features/navigation/sections";
 import { cn } from "@/lib/cn";
 import { MOUTH, TICKET_TUCK, TICKET_WIDTH, paperRoom } from "./corgi-yard";
 
-const [, departures, experience, , , contact] = homeSections;
+const [, departures, experience] = homeSections;
 
 type Destination = { label: LabelKey; icon: TablerIcon } & (
   | { section: string }
   | { page: "/resume" }
   | { href: string }
+  | { desk: true }
 );
 
 const destinations: Destination[] = [
@@ -40,7 +42,7 @@ const destinations: Destination[] = [
   { label: "experience", icon: IconHistory, section: experience.id },
   { label: "resume", icon: IconFileText, page: "/resume" },
   { label: "emailMe", icon: IconMail, href: emailLink },
-  { label: "informationDesk", icon: IconInfoCircle, section: contact.id },
+  { label: "informationDesk", icon: IconInfoCircle, desk: true },
 ];
 
 const line =
@@ -75,6 +77,13 @@ function DestinationLink({
       <Link to="/" hash={destination.section} onClick={onChoose} className={line}>
         {text}
       </Link>
+    );
+  }
+  if ("desk" in destination) {
+    return (
+      <DeskLink onClick={onChoose} className={line}>
+        {text}
+      </DeskLink>
     );
   }
   if ("page" in destination) {

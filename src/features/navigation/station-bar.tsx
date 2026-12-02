@@ -1,6 +1,7 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { profile } from "@/content/profile";
 import { site } from "@/content/site";
+import { DeskLink } from "@/features/information-desk/desk-panel";
 import { cn } from "@/lib/cn";
 import { besideSectionMenu } from "./section-menu";
 
@@ -57,9 +58,7 @@ export function StationBar() {
             </Link>
           </li>
           <li>
-            <Link to="/" hash="contact" activeOptions={sectionOnly} className={stop}>
-              {site.labels.informationDesk}
-            </Link>
+            <DeskLink className={stop}>{site.labels.informationDesk}</DeskLink>
           </li>
         </ul>
       </nav>

@@ -22,4 +22,26 @@ window.IntersectionObserver = class {
   }
 };
 
+// jsdom has no modal dialogs; these open and close them as browsers do, Escape and focus hand-back included.
+const openedFrom = new WeakMap<HTMLDialogElement, Element | null>();
+
+HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+  openedFrom.set(this, document.activeElement);
+  this.open = true;
+};
+
+HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+  if (!this.open) return;
+  this.open = false;
+  this.dispatchEvent(new Event("close"));
+  const opener = openedFrom.get(this);
+  if (opener instanceof HTMLElement) opener.focus();
+};
+
+document.addEventListener("keydown", (event) => {
+  const dialog = document.querySelector("dialog[open]");
+  if (event.key !== "Escape" || !(dialog instanceof HTMLDialogElement)) return;
+  if (dialog.dispatchEvent(new Event("cancel", { cancelable: true }))) dialog.close();
+});
+
 afterEach(cleanup);

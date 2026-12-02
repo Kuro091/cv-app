@@ -223,7 +223,7 @@ export function SideProjects({ section }: { section: Section }) {
         {sideProjects.map((project) => (
           <li
             key={project.name}
-            className="flex flex-col gap-4 md:row-span-4 md:grid md:grid-rows-subgrid"
+            className="flex flex-col gap-4 md:row-span-4 md:grid md:grid-rows-subgrid md:items-start"
           >
             <ProjectPicture visual={project.visual} />
             <h3 className="flex items-center gap-3 font-sign text-2xl tracking-[0.04em] uppercase">

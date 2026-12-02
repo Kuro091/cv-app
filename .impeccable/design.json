@@ -1,0 +1,661 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T18:11:33+00:00",
+  "title": "Design System: Departures Hall",
+  "extensions": {
+    "colorMeta": {
+      "amber": {
+        "role": "primary",
+        "displayName": "Platform Amber",
+        "canonical": "#f3a521",
+        "oklch": "oklch(77.9% 0.158 73.4)",
+        "tonalRamp": [
+          "#180600",
+          "#3c1c00",
+          "#633500",
+          "#8e5100",
+          "#b96f00",
+          "#d69737",
+          "#f3bf79",
+          "#f5ede3"
+        ]
+      },
+      "board": {
+        "role": "neutral",
+        "displayName": "Board Black",
+        "canonical": "#0f0f0e",
+        "oklch": "oklch(16.8% 0.002 106.6)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252524",
+          "#424241",
+          "#616160",
+          "#828281",
+          "#a5a5a4",
+          "#c9c9c8",
+          "#eeeeee"
+        ]
+      },
+      "flap": {
+        "role": "neutral",
+        "displayName": "Flap Charcoal",
+        "canonical": "#1f1f1d",
+        "oklch": "oklch(23.9% 0.004 106.7)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252524",
+          "#424240",
+          "#61615f",
+          "#828280",
+          "#a5a5a3",
+          "#c9c9c7",
+          "#eeeeee"
+        ]
+      },
+      "flap-edge": {
+        "role": "neutral",
+        "displayName": "Hinge Charcoal",
+        "canonical": "#2a2a27",
+        "oklch": "oklch(28.4% 0.005 106.7)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252524",
+          "#424240",
+          "#61615e",
+          "#82827f",
+          "#a5a5a2",
+          "#c9c9c7",
+          "#eeeeee"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Flap Ink",
+        "canonical": "#f1ece0",
+        "oklch": "oklch(94.4% 0.017 88.0)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#272520",
+          "#44423b",
+          "#656158",
+          "#868277",
+          "#a9a59b",
+          "#ccc9c1",
+          "#efeeed"
+        ]
+      },
+      "dim": {
+        "role": "neutral",
+        "displayName": "Archive Grey",
+        "canonical": "#a39e92",
+        "oklch": "oklch(70.0% 0.018 88.0)",
+        "tonalRamp": [
+          "#0c0b08",
+          "#272520",
+          "#45423b",
+          "#656157",
+          "#878276",
+          "#a9a59b",
+          "#ccc9c0",
+          "#efeeed"
+        ]
+      },
+      "line-teal": {
+        "role": "secondary",
+        "displayName": "Teal Line",
+        "canonical": "#37bab6",
+        "oklch": "oklch(71.9% 0.110 192.0)",
+        "tonalRamp": [
+          "#00100f",
+          "#002d2c",
+          "#004e4c",
+          "#00726f",
+          "#009693",
+          "#56b7b4",
+          "#8fd9d5",
+          "#e7f1f0"
+        ]
+      },
+      "line-red": {
+        "role": "secondary",
+        "displayName": "Red Line",
+        "canonical": "#e45d53",
+        "oklch": "oklch(64.9% 0.170 27.1)",
+        "tonalRamp": [
+          "#1d0101",
+          "#470c0b",
+          "#74201c",
+          "#a43630",
+          "#d45047",
+          "#f17f73",
+          "#ffaca1",
+          "#faeae8"
+        ]
+      },
+      "line-blue": {
+        "role": "secondary",
+        "displayName": "Blue Line",
+        "canonical": "#5b9ddf",
+        "oklch": "oklch(68.0% 0.119 250.0)",
+        "tonalRamp": [
+          "#010c1b",
+          "#092642",
+          "#1a446c",
+          "#2e6499",
+          "#4586c6",
+          "#74aae1",
+          "#a2cefc",
+          "#e9eff6"
+        ]
+      },
+      "line-green": {
+        "role": "secondary",
+        "displayName": "Green Line",
+        "canonical": "#67bb75",
+        "oklch": "oklch(72.1% 0.130 147.9)",
+        "tonalRamp": [
+          "#001002",
+          "#072e10",
+          "#184f24",
+          "#2c723b",
+          "#449754",
+          "#74b87e",
+          "#a3d9a9",
+          "#e9f1ea"
+        ]
+      },
+      "line-violet": {
+        "role": "secondary",
+        "displayName": "Violet Line",
+        "canonical": "#a281d9",
+        "oklch": "oklch(67.0% 0.131 300.2)",
+        "tonalRamp": [
+          "#0e061a",
+          "#2b1c41",
+          "#4a356a",
+          "#6c5097",
+          "#8f6ec4",
+          "#b095df",
+          "#d2bdfa",
+          "#f0edf6"
+        ]
+      },
+      "app": {
+        "role": "tertiary",
+        "displayName": "App Paper",
+        "canonical": "#f4f2ec",
+        "oklch": "oklch(96.1% 0.008 91.5)",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#262523",
+          "#43423f",
+          "#63615d",
+          "#84827d",
+          "#a6a5a0",
+          "#cac9c5",
+          "#eeeeee"
+        ]
+      },
+      "app-panel": {
+        "role": "tertiary",
+        "displayName": "App Panel",
+        "canonical": "#e7e3d8",
+        "oklch": "oklch(91.6% 0.015 90.2)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262521",
+          "#44423c",
+          "#646159",
+          "#868278",
+          "#a8a59c",
+          "#ccc9c2",
+          "#efeeed"
+        ]
+      },
+      "app-line": {
+        "role": "tertiary",
+        "displayName": "App Line",
+        "canonical": "#cfcabd",
+        "oklch": "oklch(83.9% 0.019 89.4)",
+        "tonalRamp": [
+          "#0c0b08",
+          "#272520",
+          "#45423a",
+          "#656157",
+          "#878276",
+          "#a9a59a",
+          "#ccc9c0",
+          "#efeeed"
+        ]
+      },
+      "app-ink": {
+        "role": "tertiary",
+        "displayName": "App Ink",
+        "canonical": "#1c1b19",
+        "oklch": "oklch(22.2% 0.004 84.6)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252524",
+          "#434240",
+          "#62615f",
+          "#838280",
+          "#a6a5a3",
+          "#cac9c7",
+          "#eeeeee"
+        ]
+      },
+      "app-dim": {
+        "role": "tertiary",
+        "displayName": "App Dim",
+        "canonical": "#5a574f",
+        "oklch": "oklch(45.7% 0.013 89.8)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262521",
+          "#44423d",
+          "#64615a",
+          "#85827a",
+          "#a8a59d",
+          "#cbc9c3",
+          "#efeeed"
+        ]
+      },
+      "app-done": {
+        "role": "tertiary",
+        "displayName": "App Done",
+        "canonical": "#2c6748",
+        "oklch": "oklch(46.5% 0.080 158.1)",
+        "tonalRamp": [
+          "#030e07",
+          "#112b1d",
+          "#264b37",
+          "#3d6d52",
+          "#579170",
+          "#81b295",
+          "#add4bc",
+          "#eaf0ec"
+        ]
+      },
+      "app-alert": {
+        "role": "tertiary",
+        "displayName": "App Alert",
+        "canonical": "#9b3920",
+        "oklch": "oklch(47.9% 0.137 35.3)",
+        "tonalRamp": [
+          "#1a0401",
+          "#41150a",
+          "#6b2c1c",
+          "#984530",
+          "#c56047",
+          "#e38a73",
+          "#ffb4a1",
+          "#f7ebe8"
+        ]
+      },
+      "corgi-ink": {
+        "role": "tertiary",
+        "displayName": "Corgi Ink",
+        "canonical": "#1c130c",
+        "oklch": "oklch(19.6% 0.020 59.1)",
+        "tonalRamp": [
+          "#0d0b08",
+          "#292420",
+          "#48403b",
+          "#695f58",
+          "#8c8077",
+          "#ada39b",
+          "#d0c7c1",
+          "#efeeed"
+        ]
+      },
+      "corgi-coat": {
+        "role": "tertiary",
+        "displayName": "Corgi Coat",
+        "canonical": "#e08a3c",
+        "oklch": "oklch(71.0% 0.139 59.4)",
+        "tonalRamp": [
+          "#180500",
+          "#3d1a00",
+          "#663200",
+          "#914d00",
+          "#bd6b12",
+          "#da9256",
+          "#f7bb8b",
+          "#f6ece5"
+        ]
+      },
+      "corgi-cream": {
+        "role": "tertiary",
+        "displayName": "Corgi Cream",
+        "canonical": "#f6ead6",
+        "oklch": "oklch(94.1% 0.030 80.7)",
+        "tonalRamp": [
+          "#0d0b07",
+          "#29241d",
+          "#484136",
+          "#696051",
+          "#8c816f",
+          "#ada494",
+          "#d0c8bb",
+          "#efeeec"
+        ]
+      },
+      "corgi-cream-shade": {
+        "role": "tertiary",
+        "displayName": "Corgi Cream Shade",
+        "canonical": "#dccab0",
+        "oklch": "oklch(84.7% 0.040 77.1)",
+        "tonalRamp": [
+          "#0e0a06",
+          "#2b241a",
+          "#4a4031",
+          "#6c5f4b",
+          "#908068",
+          "#b1a38e",
+          "#d3c7b6",
+          "#f0eeeb"
+        ]
+      },
+      "corgi-inner-ear": {
+        "role": "tertiary",
+        "displayName": "Corgi Inner Ear",
+        "canonical": "#f0c4a0",
+        "oklch": "oklch(85.0% 0.069 61.0)",
+        "tonalRamp": [
+          "#120903",
+          "#322112",
+          "#553c27",
+          "#7a593e",
+          "#a17957",
+          "#c09d80",
+          "#e0c3ab",
+          "#f2edea"
+        ]
+      },
+      "corgi-cap": {
+        "role": "tertiary",
+        "displayName": "Corgi Cap",
+        "canonical": "#b23d2a",
+        "oklch": "oklch(52.4% 0.156 31.8)",
+        "tonalRamp": [
+          "#1c0201",
+          "#441109",
+          "#70261a",
+          "#9f3d2d",
+          "#ce5844",
+          "#eb8471",
+          "#ffb09f",
+          "#f9ebe8"
+        ]
+      },
+      "corgi-tongue": {
+        "role": "tertiary",
+        "displayName": "Corgi Tongue",
+        "canonical": "#e2736c",
+        "oklch": "oklch(68.2% 0.139 25.1)",
+        "tonalRamp": [
+          "#1b0303",
+          "#421312",
+          "#6c2927",
+          "#99413d",
+          "#c85c57",
+          "#e58780",
+          "#ffb2aa",
+          "#f8ebea"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display flap",
+        "purpose": "Large split-flap statement and end-of-line flap; letter at 1.3x a tile 30-74px wide."
+      },
+      "display-small": {
+        "displayName": "Small flap",
+        "purpose": "Name row and small flap rows; tiles 20-30px wide."
+      },
+      "headline": {
+        "displayName": "Section sign",
+        "purpose": "Board section headings, 1.75rem on phones, 2.25rem from tablet, led by a Tabler pictogram or line ring."
+      },
+      "title": {
+        "displayName": "Row title",
+        "purpose": "Row titles, credential names, résumé employers; 1.25rem to 1.5rem."
+      },
+      "button": {
+        "displayName": "Station button",
+        "purpose": "Station buttons; 1.25rem on phones, 1.5rem from tablet."
+      },
+      "label": {
+        "displayName": "Signage label",
+        "purpose": "Station bar, section menu, sign plates; 0.875-1.125rem, 0.08-0.14em tracking."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descriptions and case-study prose, 60-75ch."
+      },
+      "body-small": {
+        "displayName": "Body small",
+        "purpose": "Details, captions and stack lists in dim."
+      }
+    },
+    "lineColors": {
+      "mechanism": "[data-line=teal|red|blue|green|violet] sets --line for everything inside it; one line per case study."
+    },
+    "browserSurfaces": {
+      "focusRing": "outline: 2px solid var(--color-amber); outline-offset: 3px",
+      "selection": "background var(--color-amber), text var(--color-board)",
+      "caret": "caret-color: var(--color-amber)",
+      "scrollbar": "scrollbar-color: var(--color-flap-edge) var(--color-board)"
+    },
+    "shadows": [
+      {
+        "name": "flap",
+        "value": "inset 0 -2px 0 #000",
+        "purpose": "The bottom edge of every flap tile and the skip link."
+      },
+      {
+        "name": "lifted-preview",
+        "value": "0 18px 32px -12px rgb(0 0 0 / 0.8)",
+        "purpose": "A departure row's hover preview of its recreated interface."
+      },
+      {
+        "name": "lifted-ticket",
+        "value": "0 10px 24px -6px rgb(0 0 0 / 0.6)",
+        "purpose": "The corgi's ticket."
+      },
+      {
+        "name": "lifted-corgi",
+        "value": "drop-shadow(0 14px 10px rgb(0 0 0 / 0.55))",
+        "purpose": "The corgi while carried."
+      }
+    ],
+    "motion": [
+      {
+        "name": "motion-flip",
+        "value": "120ms",
+        "purpose": "Flap turns; 0ms under reduced motion."
+      },
+      {
+        "name": "motion-quick",
+        "value": "150ms",
+        "purpose": "Hover, focus and colour transitions; 0ms under reduced motion."
+      },
+      {
+        "name": "motion-fade",
+        "value": "320ms",
+        "purpose": "Fades; 0ms under reduced motion."
+      },
+      {
+        "name": "ease-flap",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "A flap swinging on its hinge."
+      },
+      {
+        "name": "flap-in",
+        "value": "280ms ease-flap, from perspective(40rem) rotateX(-80deg) and opacity 0",
+        "purpose": "A heading or row swinging down into place when scrolled into view; skipped under reduced motion and in print."
+      },
+      {
+        "name": "flap-tick",
+        "value": "220ms ease-flap, perspective(10rem) rotateX(-70deg) at 40%",
+        "purpose": "A row's number plate ticking over on hover or focus."
+      },
+      {
+        "name": "drum-step",
+        "value": "65ms per drum letter, linear",
+        "purpose": "The split-flap statement turning through blank, A-Z, period, digits, hyphen on load; final letters at once under reduced motion."
+      },
+      {
+        "name": "press",
+        "value": "translateY(2px) scale(0.98)",
+        "purpose": "Station button press, motion-safe only."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "md",
+        "value": "48rem"
+      },
+      {
+        "name": "lg",
+        "value": "64rem"
+      },
+      {
+        "name": "short",
+        "value": "(width >= 48rem) and (height < 56rem)"
+      },
+      {
+        "name": "print",
+        "value": "A4, 14mm 16mm margins, 12.5px root, white paper"
+      }
+    ],
+    "featureFlags": {
+      "informationDesk": false
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Station Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one primary action (Email me): amber with board-black signage letters.",
+      "html": "<button class=\"ds-station-primary\">EMAIL ME</button>",
+      "css": ".ds-station-primary { display: inline-flex; align-items: center; gap: 12px; padding: 16px 28px; border: 2px solid var(--color-amber, #f3a521); border-radius: 0.375rem; background: var(--color-amber, #f3a521); color: var(--color-board, #0f0f0e); font-family: var(--font-sign, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-weight: 600; font-size: 1.5rem; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, transform 150ms ease-out; } .ds-station-primary:hover { background: var(--color-ink, #f1ece0); border-color: var(--color-ink, #f1ece0); } .ds-station-primary:focus-visible { outline: 2px solid var(--color-amber, #f3a521); outline-offset: 3px; } .ds-station-primary:active { transform: translateY(2px) scale(0.98); }"
+    },
+    {
+      "name": "Outline Station Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary actions (Download résumé): ink outline on the board.",
+      "html": "<button class=\"ds-station-outline\">DOWNLOAD RÉSUMÉ</button>",
+      "css": ".ds-station-outline { display: inline-flex; align-items: center; gap: 12px; padding: 16px 28px; border: 2px solid var(--color-ink, #f1ece0); border-radius: 0.375rem; background: var(--color-board, #0f0f0e); color: var(--color-ink, #f1ece0); font-family: var(--font-sign, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-weight: 600; font-size: 1.5rem; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: background-color 150ms ease-out, transform 150ms ease-out; } .ds-station-outline:hover { background: var(--color-flap, #1f1f1d); } .ds-station-outline:focus-visible { outline: 2px solid var(--color-amber, #f3a521); outline-offset: 3px; } .ds-station-outline:active { transform: translateY(2px) scale(0.98); }"
+    },
+    {
+      "name": "Split-flap Tiles",
+      "kind": "custom",
+      "refersTo": "flap-tile",
+      "description": "One letter per charcoal tile with a lighter upper half, a hinge line and an inset bottom edge.",
+      "html": "<span class=\"ds-flaps\"><span class=\"ds-flap\"><span>B</span></span><span class=\"ds-flap\"><span>U</span></span><span class=\"ds-flap\"><span>I</span></span><span class=\"ds-flap\"><span>L</span></span><span class=\"ds-flap\"><span>D</span></span></span>",
+      "css": ".ds-flaps { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 56px; column-gap: 6px; font-family: var(--font-sign, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-weight: 600; line-height: 1; color: var(--color-ink, #f1ece0); } .ds-flap { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 74 / 112; border-radius: 0.25rem; background: var(--color-flap, #1f1f1d); box-shadow: inset 0 -2px 0 #000; font-size: 72px; } .ds-flap::before { content: ''; position: absolute; inset: 0 0 50% 0; background: var(--color-flap-edge, #2a2a27); border-radius: 0.25rem 0.25rem 0 0; } .ds-flap::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; transform: translateY(-50%); background: var(--color-board, #0f0f0e); } .ds-flap > span { position: relative; }"
+    },
+    {
+      "name": "Sign Plate",
+      "kind": "chip",
+      "refersTo": "sign-plate",
+      "description": "Platform number in the line colour, status word and lamp; amber lamp only when now.",
+      "html": "<span class=\"ds-sign\" style=\"--line:#67bb75\"><span class=\"ds-sign-number\">1</span><span class=\"ds-sign-word\">NOW</span><span class=\"ds-sign-lamp\"></span></span>",
+      "css": ".ds-sign { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border: 2px solid var(--color-flap-edge, #2a2a27); border-radius: 0.375rem; background: var(--color-flap, #1f1f1d); color: var(--color-ink, #f1ece0); font-family: var(--font-sign, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-weight: 600; font-size: 1.125rem; letter-spacing: 0.1em; text-transform: uppercase; } .ds-sign-number { display: inline-flex; min-width: 32px; justify-content: center; padding: 0 8px; border-radius: 0.25rem; background: var(--line); color: var(--color-board, #0f0f0e); font-variant-numeric: tabular-nums; } .ds-sign-word { padding: 0 8px; } .ds-sign-lamp { width: 8px; height: 8px; margin-right: 8px; border-radius: 9999px; background: var(--color-amber, #f3a521); }"
+    },
+    {
+      "name": "Board Row",
+      "kind": "card",
+      "refersTo": "board-row-hover",
+      "description": "A departure or credential row on hinge-charcoal rules that lights to flap charcoal under pointer or focus.",
+      "html": "<a class=\"ds-row\" href=\"#\"><span class=\"ds-row-date\">2023 - PRESENT</span><span class=\"ds-row-title\">OFFLINE-FIRST DRIVER TABLET APP</span><span class=\"ds-row-detail\">React · Workbox · Dexie</span></a>",
+      "css": ".ds-row { display: grid; grid-template-columns: 10rem 1fr auto; align-items: center; gap: 24px; padding: 20px 12px; border-bottom: 1px solid var(--color-flap-edge, #2a2a27); color: var(--color-ink, #f1ece0); text-decoration: none; transition: background-color 150ms ease-out; } .ds-row:hover, .ds-row:focus-visible { background: var(--color-flap, #1f1f1d); } .ds-row:focus-visible { outline: 2px solid var(--color-amber, #f3a521); outline-offset: 3px; } .ds-row-date { font-family: var(--font-sign, 'Barlow Condensed', sans-serif); font-weight: 600; font-size: 1.25rem; letter-spacing: 0.06em; color: var(--color-dim, #a39e92); font-variant-numeric: tabular-nums; } .ds-row-title { font-family: var(--font-sign, 'Barlow Condensed', sans-serif); font-weight: 600; font-size: 1.5rem; letter-spacing: 0.04em; } .ds-row-detail { font-family: var(--font-body, 'Public Sans Variable', system-ui, sans-serif); font-size: 0.875rem; color: var(--color-dim, #a39e92); }"
+    },
+    {
+      "name": "Section Menu",
+      "kind": "nav",
+      "refersTo": "",
+      "description": "Quiet vertical word list on the right edge from tablet; the current section turns ink with a short ink tick.",
+      "html": "<nav class=\"ds-menu\"><a href=\"#\" aria-current=\"true\">START</a><a href=\"#\">DEPARTURES</a><a href=\"#\">EXPERIENCE</a><a href=\"#\">CONTACT</a></nav>",
+      "css": ".ds-menu { display: flex; flex-direction: column; font-family: var(--font-sign, 'Barlow Condensed', sans-serif); font-weight: 600; font-size: 1rem; letter-spacing: 0.1em; text-transform: uppercase; } .ds-menu a { display: flex; align-items: center; gap: 10px; padding: 6px 0; color: var(--color-dim, #a39e92); text-decoration: none; transition: color 150ms ease-out; } .ds-menu a::before { content: ''; width: 12px; height: 2px; background: var(--color-ink, #f1ece0); opacity: 0; transition: opacity 150ms ease-out; } .ds-menu a:hover, .ds-menu a[aria-current] { color: var(--color-ink, #f1ece0); } .ds-menu a[aria-current]::before { opacity: 1; } .ds-menu a:focus-visible { outline: 2px solid var(--color-amber, #f3a521); outline-offset: 3px; }"
+    },
+    {
+      "name": "Stack Tags",
+      "kind": "chip",
+      "refersTo": "stack-tag",
+      "description": "Plain charcoal tags for a system's stack.",
+      "html": "<ul class=\"ds-tags\"><li>NestJS</li><li>PostgreSQL</li><li>Socket.IO</li></ul>",
+      "css": ".ds-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; } .ds-tags li { padding: 4px 10px; border-radius: 0.25rem; background: var(--color-flap, #1f1f1d); color: var(--color-ink, #f1ece0); font-family: var(--font-body, 'Public Sans Variable', system-ui, sans-serif); font-size: 0.875rem; }"
+    },
+    {
+      "name": "Recreated Interface",
+      "kind": "custom",
+      "refersTo": "app-window",
+      "description": "A product screen rebuilt on the light app palette in a hinge-charcoal frame, always captioned as sample data.",
+      "html": "<figure class=\"ds-recreated\"><div class=\"ds-app\"><div class=\"ds-app-bar\">Route sheet <span class=\"ds-app-chip\">Sending</span></div><div class=\"ds-app-row\">Stop 1 emptied <span class=\"ds-app-done\">Sent</span></div></div><figcaption>Recreated illustration with sample data</figcaption></figure>",
+      "css": ".ds-recreated { display: flex; flex-direction: column; gap: 16px; margin: 0; } .ds-app { overflow: hidden; border: 2px solid var(--color-flap-edge, #2a2a27); border-radius: 0.5rem; background: var(--color-app, #f4f2ec); color: var(--color-app-ink, #1c1b19); font-family: var(--font-body, 'Public Sans Variable', system-ui, sans-serif); font-size: 0.875rem; } .ds-app-bar { display: flex; justify-content: space-between; padding: 10px 14px; background: var(--color-app-panel, #e7e3d8); border-bottom: 1px solid var(--color-app-line, #cfcabd); font-weight: 600; } .ds-app-row { display: flex; justify-content: space-between; padding: 10px 14px; } .ds-app-chip { padding: 2px 6px; border-radius: 0.25rem; background: var(--color-amber, #f3a521); color: var(--color-app-ink, #1c1b19); font-size: 0.75rem; } .ds-app-done { color: var(--color-app-done, #2c6748); font-weight: 600; } .ds-recreated figcaption { font-family: var(--font-body, 'Public Sans Variable', system-ui, sans-serif); font-size: 0.875rem; color: var(--color-dim, #a39e92); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Departures Hall",
+    "overview": "**Creative North Star: \"The Departures Hall\"**\n\nThe site is a station's departure board at night. A near-black board ground carries charcoal split-flap tiles with a visible hinge line, warm white flap ink, and condensed station-signage capitals. Each case study is a departure with its own metro line colour; opening one steps onto its platform, where a 3D architecture scene runs trains along tracks as the page scrolls. Body copy is a plain, readable sans that steps back so the board does the talking.\n\nDensity is low and deliberate: the first screen holds a name row, one plain line, a three-row statement in large flaps, two station buttons and a single \"Now boarding\" row, and nothing else. The board ground stays plain (owner, 2026-12-02: no background map, the hero was too busy). Depth comes from the flaps themselves, not from effects: no gradients, no glass, no glow.\n\nOne warm counterpoint lives on every page: an original station-master corgi in hand-drawn ink line, orange and cream, resting in the window's bottom-right corner. It is the only drawn character and keeps a palette of its own.",
+    "keyCharacteristics": [
+      "Board black ground, charcoal flaps with a hinge line, warm white ink.",
+      "Amber means \"now\" and the primary action, and nothing else.",
+      "Five muted-saturated line colours carry the identity of each case study.",
+      "Barlow Condensed capitals for every sign; Public Sans for every sentence.",
+      "Recreated product interfaces sit on a separate light app palette, always captioned as sample data.",
+      "Motion is mechanical (flaps turning on a hinge); reduced motion shows final states."
+    ],
+    "rules": [
+      {
+        "name": "The Now Rule",
+        "body": "Amber marks only what is current (role, availability, in-progress state) and the one primary action, plus the browser's focus ring, selection and caret. If it is not now and not the main action, it is not amber.",
+        "section": "colors"
+      },
+      {
+        "name": "The Line Identity Rule",
+        "body": "Each case study owns one line colour, carried on its number plate, markers, scene and trains; line colours never signal status.",
+        "section": "colors"
+      },
+      {
+        "name": "The Separate Palettes Rule",
+        "body": "Recreated interfaces use only the app palette and the corgi uses only corgi tokens; neither leaks onto the board.",
+        "section": "colors"
+      },
+      {
+        "name": "The Signage Rule",
+        "body": "Anything that names, labels or commands is Barlow Condensed uppercase with tracking; anything that explains is Public Sans in sentence case.",
+        "section": "typography"
+      },
+      {
+        "name": "The Plate Rule",
+        "body": "Depth is drawn as a physical plate (hinge line, inset edge), never as gradient, glass or glow; soft shadows belong only to things momentarily lifted off the board.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep amber for \"now\" and the primary action, and for the focus ring, selection and caret.",
+      "**Do** give each case study one line colour and carry it through number plate, markers, scene and trains.",
+      "**Do** set every sign, heading, label and button in Barlow Condensed 600 uppercase with tracking, and every sentence in Public Sans.",
+      "**Do** use Tabler line icons for pictograms (domain, section, contact).",
+      "**Do** build product visuals as recreated interfaces on the app palette with the caption \"Recreated illustration with sample data\".",
+      "**Do** draw the corgi only from the corgi tokens.",
+      "**Do** show final states under reduced motion: letters in place, trains stopped, corgi still.",
+      "**Do** keep the board ground plain and the portrait a plain photo."
+    ],
+    "donts": [
+      "**Don't** use gradients, glass, blur or glow anywhere.",
+      "**Don't** use amber for decoration, identity or anything archived.",
+      "**Don't** use emoji or any icon set other than Tabler.",
+      "**Don't** put a background map or texture behind the board.",
+      "**Don't** frame the portrait in flaps or give it a hinge line.",
+      "**Don't** let app-palette or corgi colours leak onto the board, or line colours stand for status.",
+      "**Don't** show real client screenshots of client work; recreate and caption them."
+    ]
+  }
+}

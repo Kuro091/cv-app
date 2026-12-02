@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import { useInView } from "motion/react";
+import { useEffect, useState } from "react";
+import { inView } from "motion/react";
 import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
 import type { Section } from "./sections";
@@ -11,14 +11,30 @@ type Jump = (sectionId: string) => void;
 export const besideSectionMenu =
   "pr-4 pl-(--gutter) [--gutter:--spacing(4)] md:pr-28 md:[--gutter:--spacing(10)] lg:pr-36 lg:[--gutter:--spacing(16)]";
 
-function MenuSign({ section, onJump }: { section: Section; onJump?: Jump }) {
-  const target = useRef<HTMLElement | null>(null);
-  // Assigned before useInView's own effect runs, so the observer starts on the section at once.
-  useEffect(() => {
-    target.current = document.getElementById(section.id);
-  }, [section.id]);
-  const isCurrent = useInView(target, { margin: "-50% 0px -50% 0px" });
+// The section crossing the middle of the screen is current; when two sit side by side, the later one wins.
+function useCurrentSection(sections: readonly Section[]): string | undefined {
+  const [crossing, setCrossing] = useState<string[]>([]);
 
+  useEffect(() => {
+    const stops = sections.map(({ id }) =>
+      inView(
+        `#${id}`,
+        () => {
+          setCrossing((ids) => [...ids, id]);
+          return () => setCrossing((ids) => ids.filter((other) => other !== id));
+        },
+        { margin: "-50% 0px -50% 0px" },
+      ),
+    );
+    return () => stops.forEach((stop) => stop());
+  }, [sections]);
+
+  return sections.findLast((section) => crossing.includes(section.id))?.id;
+}
+
+type MenuSignProps = { section: Section; isCurrent: boolean; onJump?: Jump };
+
+function MenuSign({ section, isCurrent, onJump }: MenuSignProps) {
   return (
     <li>
       <a
@@ -42,6 +58,8 @@ function MenuSign({ section, onJump }: { section: Section; onJump?: Jump }) {
 type Props = { sections: readonly Section[]; onJump?: Jump };
 
 export function SectionMenu({ sections, onJump }: Props) {
+  const current = useCurrentSection(sections);
+
   return (
     <nav
       aria-label={site.labels.sectionMenu}
@@ -49,7 +67,12 @@ export function SectionMenu({ sections, onJump }: Props) {
     >
       <ol className="flex justify-between gap-1 md:flex-col md:gap-2.5">
         {sections.map((section) => (
-          <MenuSign key={section.id} section={section} onJump={onJump} />
+          <MenuSign
+            key={section.id}
+            section={section}
+            isCurrent={section.id === current}
+            onJump={onJump}
+          />
         ))}
       </ol>
     </nav>

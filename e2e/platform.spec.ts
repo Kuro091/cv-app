@@ -151,32 +151,66 @@ test.describe("with reduced motion", () => {
   });
 });
 
+test("at 1440 the architecture stays in view beside the decisions, and only Decisions is current", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const [study] = caseStudies;
+  await page.goto(`/work/${study.slug}`);
+  const decisions = page.getByRole("region", { name: site.labels.decisions, exact: true });
+
+  await decisions
+    .getByRole("article")
+    .nth(2)
+    .evaluate((card) => card.scrollIntoView({ block: "center", behavior: "instant" }));
+
+  await expect(page.getByTestId("architecture-scene")).toBeInViewport({ ratio: 1 });
+  const menu = page.getByRole("navigation", { name: site.labels.sectionMenu });
+  await expect(menu.locator("[aria-current]")).toHaveCount(1);
+  await expect(menu.getByRole("link", { name: site.labels.decisions })).toHaveAttribute(
+    "aria-current",
+    "location",
+  );
+});
+
+// A phone, and the sticky column beside the decisions at three desktop widths.
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 1024, height: 900 },
+  { width: 1280, height: 900 },
+  { width: 1440, height: 900 },
+]) {
+  test.describe(`scene labels at ${viewport.width} by ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    for (const study of caseStudies) {
+      test(`${study.slug} scene labels keep a clear gap and stay inside the frame`, async ({
+        page,
+      }) => {
+        await page.goto(`/work/${study.slug}`);
+        const scene = (await sceneInView(page)).getByTestId("architecture-scene");
+        await expect(scene.getByTestId("scene-labels").locator("span")).toHaveCount(
+          study.architecture.nodes.length,
+        );
+
+        await expect(async () => {
+          const { frame, plates } = await scene.evaluate(plateLayout);
+          for (const plate of plates) {
+            expect(isInside(plate, frame), plate.label).toBe(true);
+          }
+          for (const [index, a] of plates.entries()) {
+            for (const b of plates.slice(index + 1)) {
+              expect(gapBetween(a, b), `${a.label} and ${b.label}`).toBeGreaterThanOrEqual(8);
+            }
+          }
+        }).toPass({ timeout: 5_000 });
+      });
+    }
+  });
+}
+
 test.describe("at 390 by 844", () => {
   test.use({ viewport: { width: 390, height: 844 } });
-
-  for (const study of caseStudies) {
-    test(`${study.slug} scene labels keep a clear gap and stay inside the frame`, async ({
-      page,
-    }) => {
-      await page.goto(`/work/${study.slug}`);
-      const scene = (await sceneInView(page)).getByTestId("architecture-scene");
-      await expect(scene.getByTestId("scene-labels").locator("span")).toHaveCount(
-        study.architecture.nodes.length,
-      );
-
-      await expect(async () => {
-        const { frame, plates } = await scene.evaluate(plateLayout);
-        for (const plate of plates) {
-          expect(isInside(plate, frame), plate.label).toBe(true);
-        }
-        for (const [index, a] of plates.entries()) {
-          for (const b of plates.slice(index + 1)) {
-            expect(gapBetween(a, b), `${a.label} and ${b.label}`).toBeGreaterThanOrEqual(8);
-          }
-        }
-      }).toPass({ timeout: 5_000 });
-    });
-  }
 
   for (const study of caseStudies) {
     test(`${study.slug} recreated interface fits the width without sideways scroll`, async ({

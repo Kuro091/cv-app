@@ -209,18 +209,21 @@ const parts = {
   external: { Part: Signal, height: 1.25 },
 } satisfies Record<NodeKind, { Part: (props: { palette: Palette }) => ReactNode; height: number }>;
 
+// Below this width a plate drops to the smaller lettering so a long name still wraps into few lines.
+const ROOMY_PLATE = 100;
+
 export function NodeModel({
   node,
   palette,
   tone,
   labels,
-  narrow,
+  plateWidth,
 }: {
   node: PlacedNode;
   palette: Palette;
   tone: HighlightTone;
   labels: HTMLElement;
-  narrow: boolean;
+  plateWidth: number;
 }) {
   const { Part, height } = parts[node.kind];
 
@@ -237,9 +240,12 @@ export function NodeModel({
         className="pb-1"
       >
         <span
+          style={{ maxWidth: plateWidth }}
           className={cn(
-            "block w-max rounded-sm border px-0.5 py-0.5 text-center font-sign text-xs leading-none uppercase transition-[opacity,background-color,border-color,color] duration-(--motion-quick) ease-out md:max-w-36 md:px-1.5 md:text-sm md:leading-tight md:tracking-[0.04em]",
-            narrow ? "max-w-[3.75rem]" : "max-w-[4.375rem]",
+            "block w-max rounded-sm border py-0.5 text-center font-sign uppercase transition-[opacity,background-color,border-color,color] duration-(--motion-quick) ease-out",
+            plateWidth < ROOMY_PLATE
+              ? "px-0.5 text-xs leading-none"
+              : "px-1.5 text-sm leading-tight tracking-[0.04em]",
             plateTones[tone],
           )}
         >

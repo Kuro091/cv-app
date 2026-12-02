@@ -1,6 +1,6 @@
 import { Bounds, OrbitControls } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
-import { useMotionValueEvent, useReducedMotion, type MotionValue } from "motion/react";
+import { clamp, useMotionValueEvent, useReducedMotion, type MotionValue } from "motion/react";
 import { useLayoutEffect, useMemo, useState } from "react";
 import type { Architecture } from "@/content/schema";
 import { site } from "@/content/site";
@@ -18,6 +18,8 @@ const POLAR = 1.05;
 // A tall canvas looks down a little more steeply and spreads the yard wider, so neighbouring plates keep a gap.
 const STEEP_POLAR = 0.85;
 const TALL_STRETCH = 1.5;
+// A canvas not clearly wider than tall, such as the column beside the decisions, is treated as tall.
+const NEAR_SQUARE = 1.3;
 // A wide canvas shows the yard turned a little, so buildings show their sides and rows their depth.
 const YARD_TURN = -0.45;
 const ORBIT_REACH = Math.PI / 4;
@@ -27,6 +29,8 @@ const COLUMN_SPREAD = 1.5;
 const ROW_SPREAD = 1.8;
 // Trains stop halfway along their tracks when motion is reduced.
 const RESTING_PROGRESS = 0.5;
+const PLATE_RANGE = [56, 144] as const;
+const PLATE_SHARE = 0.6;
 // Bounds eases the camera into frame over this many seconds; framing should snap, not animate.
 const SNAP = 0.001;
 
@@ -57,7 +61,8 @@ function Yard({ layout, progress, highlighted, labels }: YardProps) {
   const palette = usePalette();
   const reduceMotion = useReducedMotion();
   const invalidate = useThree((state) => state.invalidate);
-  const tallCanvas = useThree((state) => state.size.width < state.size.height);
+  const tallCanvas = useThree((state) => state.size.width < state.size.height * NEAR_SQUARE);
+  const canvasWidth = useThree((state) => state.size.width);
   const camera = useThree((state) => state.camera);
   const wideYard =
     extent(layout.nodes.map((node) => node.x)) > extent(layout.nodes.map((node) => node.z));
@@ -72,9 +77,13 @@ function Yard({ layout, progress, highlighted, labels }: YardProps) {
     () => yard.edges.map((edge) => ({ edge, curve: trackCurve(edge.points) })),
     [yard],
   );
-  // Five plates side by side only fit across a phone when they are narrower.
+  // Plates side by side share the canvas's own width, whatever the window: a phone, or the column beside the decisions.
   const lanes = new Set(yard.nodes.map((node) => (swapAxes ? node.z : node.x)));
-  const narrowPlates = tallCanvas && lanes.size >= 5;
+  const plateWidth = clamp(
+    PLATE_RANGE[0],
+    PLATE_RANGE[1],
+    (canvasWidth / lanes.size) * PLATE_SHARE,
+  );
   const xs = yard.nodes.map((node) => node.x);
   const zs = yard.nodes.map((node) => node.z);
   const center: [number, number, number] = [
@@ -122,7 +131,7 @@ function Yard({ layout, progress, highlighted, labels }: YardProps) {
             palette={palette}
             tone={highlightTone(highlighted, node.id)}
             labels={labels}
-            narrow={narrowPlates}
+            plateWidth={plateWidth}
           />
         ))}
       </group>

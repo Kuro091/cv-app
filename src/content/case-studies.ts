@@ -28,31 +28,26 @@ export const caseStudies = z.array(caseStudySchema).parse([
       {
         title: "Every change is queued on the device first",
         why: "Each driver action is written to a queue in IndexedDB before it is sent, and replay processors send the queues in priority order once the network returns. A driver in a dead zone keeps working and never loses a finished stop.",
-        pictogram: "queue",
         nodes: ["tablet-app", "request-queue", "queue-replay"],
       },
       {
         title: "The server answers a replay the same way twice",
         why: "A queued start, break or finish can arrive again after a lost response, so the API treats a repeat as already done: the first write wins and no second interval opens. The tablet can retry freely without creating duplicates.",
-        pictogram: "replay",
         nodes: ["queue-replay", "logistics-api"],
       },
       {
         title: "Each kind of data gets its own cache rule",
         why: "The service worker serves route and waypoint lists from the network with a cached copy behind them, and map tiles and static files from the cache first. The app opens with the day's work even when it starts without signal.",
-        pictogram: "cache",
         nodes: ["tablet-app", "response-cache"],
       },
       {
         title: "The map is a web component",
         why: "The live map ships as one package, built both as a React library and as a custom element with its own shadow root. The driver tablet, the construction office console and the customer self-service site all embed the same map.",
-        pictogram: "component",
         nodes: ["live-map", "tablet-app"],
       },
       {
         title: "Positions travel on their own socket",
         why: "Vehicle positions stream on a separate socket channel from route events, with their own reconnect rules. A burst of positions never delays a route change on its way to the driver.",
-        pictogram: "socket",
         nodes: ["vehicle-tracking", "socket-gateways", "tablet-app"],
       },
     ],
@@ -111,25 +106,21 @@ export const caseStudies = z.array(caseStudySchema).parse([
       {
         title: "A web component inside the legacy ERP",
         why: "The console is a custom element with its own shadow root, built as one script that the ERP's pages load. The ERP keeps its pages and sign-in, and its global styles cannot reach the console's controls.",
-        pictogram: "component",
         nodes: ["erp-pages", "script-delivery", "office-console"],
       },
       {
         title: "One typed contract from PHP to React",
         why: "The ERP's endpoints describe themselves in OpenAPI annotations; the console generates its types from that spec, calls through a typed client and mocks the same spec in tests. A changed response breaks the build instead of a screen.",
-        pictogram: "contract",
         nodes: ["office-console", "construction-api"],
       },
       {
         title: "Edits carry the values they were based on",
         why: "Every office edit sends the values the planner read, and the server refuses it when someone has changed them since. The planner sees who changed the field and chooses keep theirs or use mine, instead of one save silently replacing another.",
-        pictogram: "compare",
         nodes: ["office-console", "construction-api", "construction-database"],
       },
       {
         title: "The view lives in the address",
         why: "Filters, tabs, dates and search are validated URL parameters, so back, reload and a shared link reopen the same view. Only a planner's lasting preferences are kept on the device.",
-        pictogram: "address",
         nodes: ["office-console"],
       },
     ],
@@ -173,31 +164,26 @@ export const caseStudies = z.array(caseStudySchema).parse([
       {
         title: "The model answers in a fixed shape",
         why: "Each AI agent replies through a structured output parser into set topic and team fields, and a switch routes the ticket on them. Free text cannot drive routing; a fixed shape keeps every branch plain.",
-        pictogram: "shape",
         nodes: ["ticket-triage", "language-model", "task-tracker"],
       },
       {
         title: "Copied messages carry their source",
         why: "Messages copied between the helpdesk and the task tracker start with a marker naming where they came from, and each trigger skips the other side's marker. Without it a two-way sync would echo every message back and forth.",
-        pictogram: "marker",
         nodes: ["task-tracker", "reply-relay", "business-erp"],
       },
       {
         title: "Both records point at each other",
         why: "After it files the task, the triage writes the task's id back onto the helpdesk ticket. A reply written in the task tracker then finds its ticket and reaches the customer as a helpdesk email.",
-        pictogram: "pointer",
         nodes: ["ticket-triage", "task-tracker", "reply-relay", "business-erp"],
       },
       {
         title: "A failed write stops the run",
         why: "The ERP's RPC endpoint reports a failure inside a successful HTTP answer, so each write checks the body and stops the run with the error. Otherwise a lost update would look like a finished run.",
-        pictogram: "stop",
         nodes: ["ticket-triage", "reply-relay", "business-erp"],
       },
       {
         title: "Staff sync checks before it imports",
         why: "The staff sync runs as small sub-workflows: check steps list what would change before import steps write, and departments import level by level, parents first. Each department finds its parent's new id.",
-        pictogram: "check",
         nodes: ["hr-system", "staff-sync", "business-erp"],
       },
     ],
@@ -258,31 +244,26 @@ export const caseStudies = z.array(caseStudySchema).parse([
       {
         title: "One database schema generates the API types",
         why: "Prisma owns the schema and its migrations, and generates both the GraphQL object types and the query builder's types from it. A new column reaches the API and the queries without a hand-written type in between.",
-        pictogram: "schema",
         nodes: ["graphql-api", "sales-database"],
       },
       {
         title: "Kysely for the reporting queries",
         why: "Leaderboards and sales summaries are grouped, filtered SQL that an ORM writes poorly, so they are built with Kysely on types generated from the same schema. They stay readable as SQL and still type-checked.",
-        pictogram: "query",
         nodes: ["graphql-api", "sales-database"],
       },
       {
         title: "The admin panel is generated from the models",
         why: "Operations staff manage every table through AdminJS on the same Prisma models the API uses, so the admin screens follow the schema instead of being built by hand.",
-        pictogram: "admin",
         nodes: ["admin-panel", "sales-database"],
       },
       {
         title: "The API keeps nothing on its own disk",
         why: "Case photos go to object storage and the database runs as a managed service, so Kubernetes can run several copies of the API behind the ingress and replace any of them.",
-        pictogram: "offload",
         nodes: ["cluster-ingress", "graphql-api", "sales-database", "photo-storage"],
       },
       {
         title: "Fixes ship over the air",
         why: "Script changes reach the phones through an over-the-air update service, so a fix lands without waiting for an app store review.",
-        pictogram: "update",
         nodes: ["sales-app", "update-service"],
       },
     ],
@@ -339,31 +320,26 @@ export const caseStudies = z.array(caseStudySchema).parse([
       {
         title: "Durable workflows with approval gates",
         why: "Each video runs as one durable workflow whose stages retry on their own and resume after a restart, and which waits at the story, art, frame and clip gates until a person approves. Paid work never repeats after a crash and never goes ahead without sign-off.",
-        pictogram: "approval",
         nodes: ["studio-web", "studio-api", "workflow-queue"],
       },
       {
         title: "Spending is checked before every paid call",
         why: "Each job, series and month has a cost cap, checked before a paid call and booked afterwards from the price the provider itself reports. A runaway job is refused instead of spending.",
-        pictogram: "budget",
         nodes: ["studio-api", "studio-database", "call-recorder"],
       },
       {
         title: "Contract first, end to end",
         why: "Every request and response is declared once as a zod contract that the NestJS API implements and the web app imports directly. The two sides cannot disagree about a shape, and nothing is generated.",
-        pictogram: "contract",
         nodes: ["studio-web", "studio-api"],
       },
       {
         title: "The render worker never touches the database",
         why: "The render worker gets its inputs in the task payload and writes its outputs to object storage. It stays stateless and can run on whichever machine has the render tools.",
-        pictogram: "worker",
         nodes: ["workflow-queue", "render-worker", "media-storage"],
       },
       {
         title: "Every provider call can be replayed",
         why: "All calls to the model and voice providers go through one recorder, so a saved job can rerun the whole pipeline from its recordings in its own database and bucket. Pipeline changes are tested end to end without paying again.",
-        pictogram: "recording",
         nodes: [
           "call-recorder",
           "generative-models",

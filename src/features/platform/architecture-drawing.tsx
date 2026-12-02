@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, useSyncExternalStore, type ReactNode } from "react";
 import type { Architecture, LabelKey } from "@/content/schema";
 import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
@@ -15,18 +15,8 @@ const NODE_HEIGHT = 72;
 const MARGIN = 28;
 const LINE_CHARACTERS = 20;
 const LINE_HEIGHT = 18;
-// On a phone the drawing keeps its labels legible, and pans sideways rather than shrink below this.
-const PHONE_SCALE = 0.7;
-// The phone frame's inner height: 30rem less its borders.
-const PHONE_FRAME_HEIGHT = 476;
-
-const nodeLabels = {
-  client: "nodeClient",
-  service: "nodeService",
-  queue: "nodeQueue",
-  store: "nodeStore",
-  external: "nodeExternal",
-} as const satisfies Record<NodeKind, LabelKey>;
+// Labels set at 16 user units stay at 12px or more while the drawing is drawn this size or larger.
+const LEGIBLE_SCALE = 0.75;
 
 const edgeLabels = {
   request: "edgeRequest",
@@ -41,18 +31,21 @@ const edgeStrokes = {
 } satisfies Record<EdgeKind, { width: number; dash: string | undefined }>;
 
 // Both views share one frame size, so the scene replacing the drawing never moves the page.
-export const architectureFrame = "h-[30rem] rounded-md border-2 border-flap-edge md:h-[36rem]";
+export const architectureFrame =
+  "box-content h-[36rem] rounded-md border-2 border-flap-edge lg:h-[clamp(30rem,calc(100svh-10rem),46rem)]";
 
 export const crossFade = "transition-[opacity,visibility] duration-(--motion-fade) ease-out";
 
-// In the scene, trains run on message and stream tracks; their rails are brighter than a request's.
+// In the scene, trains run on message and stream tracks, dashed and dotted as in the drawing.
 export const sceneTracks = {
-  request: { rail: "dim", cars: 0 },
-  message: { rail: "ink", cars: 1 },
-  stream: { rail: "ink", cars: 2 },
-} as const satisfies Record<EdgeKind, { rail: "dim" | "ink"; cars: number }>;
-
-const railStrokes = { dim: "stroke-dim", ink: "stroke-ink" } as const;
+  request: { cars: 0, dash: undefined },
+  message: { cars: 1, dash: [0.5, 0.3] },
+  stream: { cars: 2, dash: [0.12, 0.24] },
+} as const satisfies Record<
+  EdgeKind,
+  { cars: number; dash: readonly [number, number] | undefined }
+>;
+const LEGEND_DASH_SCALE = 16;
 
 export type HighlightTone = "plain" | "lit" | "back";
 
@@ -130,17 +123,18 @@ const shapes = {
   ),
 } satisfies Record<NodeKind, (box: Box) => ReactNode>;
 
-function labelLines(label: string): string[] {
+// Words fill a line while it still fits; a word too long for any line takes one of its own.
+export function labelLines(label: string, fits: (line: string) => boolean): string[] {
   return label.split(" ").reduce<string[]>((lines, word) => {
     const last = lines.at(-1);
     const joined = `${last} ${word}`;
-    if (last === undefined || joined.length > LINE_CHARACTERS) return [...lines, word];
+    if (last === undefined || !fits(joined)) return [...lines, word];
     return [...lines.slice(0, -1), joined];
   }, []);
 }
 
 function NodeLabel({ label, x, y }: { label: string; x: number; y: number }) {
-  const lines = labelLines(label);
+  const lines = labelLines(label, (line) => line.length <= LINE_CHARACTERS);
   const firstLineOffset = (-(lines.length - 1) * LINE_HEIGHT) / 2;
 
   return (
@@ -196,11 +190,7 @@ function drawingBounds({ nodes, edges }: ArchitectureLayout) {
   return { left, top, width, height };
 }
 
-function inLegendOrder<Kind extends string>(kinds: Kind[], order: Record<Kind, unknown>): Kind[] {
-  const keys = Object.keys(order);
-  return [...new Set(kinds)].toSorted((a, b) => keys.indexOf(a) - keys.indexOf(b));
-}
-
+// Every building carries its name, so the legend explains only the tracks, in each view's own marks.
 const edgeGlyphs = {
   drawing: (kind: EdgeKind) => (
     <line
@@ -216,22 +206,26 @@ const edgeGlyphs = {
   ),
   scene: (kind: EdgeKind) => (
     <>
-      {[4, 11, 18, 25, 32].map((x) => (
-        <rect key={x} x={x} y={7} width={2} height={12} className="fill-flap-edge" />
-      ))}
-      {[10, 16].map((y) => (
-        <line
-          key={y}
-          x1={0}
-          y1={y}
-          x2={40}
-          y2={y}
-          strokeWidth={1.5}
-          className={railStrokes[sceneTracks[kind].rail]}
-        />
-      ))}
+      <line
+        x1={0}
+        y1={13}
+        x2={40}
+        y2={13}
+        strokeWidth={2}
+        strokeDasharray={sceneTracks[kind].dash
+          ?.map((length) => length * LEGEND_DASH_SCALE)
+          .join(" ")}
+        className="stroke-(--line)"
+      />
       {Array.from({ length: sceneTracks[kind].cars }, (_, car) => (
-        <rect key={car} x={22 - car * 13} y={8} width={11} height={10} className="fill-(--line)" />
+        <rect
+          key={car}
+          x={22 - car * 13}
+          y={8}
+          width={11}
+          height={10}
+          className="fill-(--line) stroke-board"
+        />
       ))}
     </>
   ),
@@ -240,26 +234,14 @@ const edgeGlyphs = {
 type View = keyof typeof edgeGlyphs;
 
 function Legend({ layout, view }: { layout: ArchitectureLayout; view: View }) {
-  const nodeKinds = inLegendOrder(
-    layout.nodes.map((node) => node.kind),
-    nodeLabels,
-  );
-  const edgeKinds = inLegendOrder(
-    layout.edges.map((edge) => edge.kind),
-    edgeLabels,
+  const order = Object.keys(edgeLabels);
+  const kinds = [...new Set(layout.edges.map((edge) => edge.kind))].toSorted(
+    (a, b) => order.indexOf(a) - order.indexOf(b),
   );
 
   return (
     <ul className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-dim">
-      {nodeKinds.map((kind) => (
-        <li key={kind} className="flex items-center gap-2">
-          <svg aria-hidden="true" width={40} height={26} viewBox="-2 -14 44 40">
-            {shapes[kind]({ left: 4, top: 0, width: 36, height: 24 })}
-          </svg>
-          {site.labels[nodeLabels[kind]]}
-        </li>
-      ))}
-      {edgeKinds.map((kind) => (
+      {kinds.map((kind) => (
         <li key={kind} className="flex items-center gap-2">
           <svg aria-hidden="true" width={40} height={26}>
             {edgeGlyphs[view](kind)}
@@ -287,29 +269,50 @@ export function ArchitectureCaption({ layout, view }: { layout: ArchitectureLayo
   );
 }
 
+// A tall drawing raises its frame, so a phone still draws it at a legible size.
+export function frameMinHeight(layout: ArchitectureLayout): number {
+  return Math.ceil(drawingBounds(layout).height * LEGIBLE_SCALE);
+}
+
+const wideScreen = "(min-width: 48rem)";
+
+function subscribeToWideScreen(onChange: () => void) {
+  const query = matchMedia(wideScreen);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function useWideScreen() {
+  return useSyncExternalStore(
+    subscribeToWideScreen,
+    () => matchMedia(wideScreen).matches,
+    () => false,
+  );
+}
+
 type Props = { architecture: Architecture; title: string; highlighted: string[] };
 
 export function ArchitectureDrawing({ architecture, title, highlighted }: Props) {
   const arrowId = useId();
   const layout = layoutArchitecture(architecture);
   const frame = drawingBounds(layout);
+  const fitsFrame = useWideScreen();
 
   return (
     <figure className="flex flex-col gap-5">
-      {/* The drawing fits its frame; on a phone it keeps its labels legible and pans sideways, while
-          the page keeps the vertical wheel. */}
+      {/* From md the drawing fits its frame; on a phone it pans sideways and the page keeps the vertical wheel. */}
       <section
         aria-label={`${site.labels.architecture}: ${title}`}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrolling frame needs focus to scroll by keyboard
-        tabIndex={0}
+        tabIndex={fitsFrame ? undefined : 0}
+        style={{ minHeight: frameMinHeight(layout) }}
         className={cn("overflow-x-auto overflow-y-hidden", architectureFrame)}
       >
         <svg
           role="img"
           aria-label={`${site.labels.architectureDrawing}: ${title}`}
-          width={frame.width * Math.min(PHONE_SCALE, PHONE_FRAME_HEIGHT / frame.height)}
           viewBox={`${frame.left} ${frame.top} ${frame.width} ${frame.height}`}
-          className="block h-full min-w-full md:w-full"
+          className="block h-full w-auto max-w-none min-w-full md:w-full"
         >
           <defs>
             <marker
@@ -325,19 +328,24 @@ export function ArchitectureDrawing({ architecture, title, highlighted }: Props)
               <path d="M0 0 L10 5 L0 10 Z" className="fill-dim" />
             </marker>
           </defs>
-          {layout.edges.map((edge) => (
-            <path
-              key={`${edge.from}-${edge.to}-${edge.kind}`}
-              d={trackPath(edge.points)}
-              fill="none"
-              strokeWidth={edgeStrokes[edge.kind].width}
-              strokeDasharray={edgeStrokes[edge.kind].dash}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              markerEnd={`url(#${arrowId})`}
-              className={cn(toneChange, trackTones[highlightTone(highlighted, edge.from, edge.to)])}
-            />
-          ))}
+          {layout.edges.map((edge) => {
+            const tone = highlightTone(highlighted, edge.from, edge.to);
+            return (
+              <path
+                key={`${edge.from}-${edge.to}-${edge.kind}`}
+                data-track={`${edge.from}-${edge.to}`}
+                data-highlighted={tone === "lit" || undefined}
+                d={trackPath(edge.points)}
+                fill="none"
+                strokeWidth={edgeStrokes[edge.kind].width}
+                strokeDasharray={edgeStrokes[edge.kind].dash}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                markerEnd={`url(#${arrowId})`}
+                className={cn(toneChange, trackTones[tone])}
+              />
+            );
+          })}
           {layout.nodes.map((node) => {
             const left = node.x * UNIT - NODE_WIDTH / 2;
             const top = node.z * UNIT - NODE_HEIGHT / 2;

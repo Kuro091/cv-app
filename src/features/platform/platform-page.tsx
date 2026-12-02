@@ -5,7 +5,7 @@ import { IconArrowLeft, IconArrowRight } from "@tabler/icons-react";
 import { Sign } from "@/components/ui/sign";
 import { StackTags } from "@/components/ui/stack-tags";
 import { caseStudies, platformNumber } from "@/content/case-studies";
-import type { CaseStudy, LabelKey } from "@/content/schema";
+import type { CaseStudy, Decision, LabelKey } from "@/content/schema";
 import { site } from "@/content/site";
 import { DomainLabel } from "@/features/board/domain-label";
 import { FlapText } from "@/features/board/flap-text";
@@ -61,9 +61,7 @@ function PlatformSection({ label, id, flaps = true, children }: PlatformSectionP
   );
 }
 
-// The drawing is prerendered and stays as the fallback; the scene loads only on a client with WebGL,
-// once the section comes within half a screen of view. Until the scene has drawn, the drawing holds
-// the frame, then the two cross-fade.
+// The prerendered drawing holds the frame until the scene, loaded near the view on a WebGL client, has drawn.
 function ArchitectureView({ study, highlighted }: { study: CaseStudy; highlighted: string[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const nearby = useInView(ref, { once: true, margin: "50% 0px" });
@@ -72,29 +70,32 @@ function ArchitectureView({ study, highlighted }: { study: CaseStudy; highlighte
   const [drawn, setDrawn] = useState(false);
 
   return (
-    <div ref={ref} className="grid grid-cols-1 *:col-start-1 *:row-start-1 lg:sticky lg:top-8">
-      {webGL ? (
-        <Suspense fallback={null}>
-          <ArchitectureScene
+    <div ref={ref} className="flex flex-col gap-4 lg:sticky lg:top-8">
+      <p className="hidden text-sm text-dim lg:block">{site.labels.routeHint}</p>
+      <div className="grid grid-cols-1 *:col-start-1 *:row-start-1">
+        {webGL ? (
+          <Suspense fallback={null}>
+            <ArchitectureScene
+              architecture={study.architecture}
+              title={study.title}
+              progress={scrollYProgress}
+              highlighted={highlighted}
+              drawn={drawn}
+              onDrawn={() => setDrawn(true)}
+            />
+          </Suspense>
+        ) : null}
+        <div
+          inert={drawn}
+          aria-hidden={drawn || undefined}
+          className={cn(crossFade, drawn && "invisible opacity-0")}
+        >
+          <ArchitectureDrawing
             architecture={study.architecture}
             title={study.title}
-            progress={scrollYProgress}
             highlighted={highlighted}
-            drawn={drawn}
-            onDrawn={() => setDrawn(true)}
           />
-        </Suspense>
-      ) : null}
-      <div
-        inert={drawn}
-        aria-hidden={drawn || undefined}
-        className={cn(crossFade, drawn && "invisible opacity-0")}
-      >
-        <ArchitectureDrawing
-          architecture={study.architecture}
-          title={study.title}
-          highlighted={highlighted}
-        />
+        </div>
       </div>
     </div>
   );
@@ -176,7 +177,8 @@ function DepartureLink({ study, way }: { study: CaseStudy; way: keyof typeof dep
 
 export function PlatformPage({ study }: { study: CaseStudy }) {
   const Interface = interfaces[study.slug];
-  const [highlighted, setHighlighted] = useState<string[]>([]);
+  const [lit, setLit] = useState<Decision>();
+  const highlighted = lit ? lit.nodes : [];
   const [whatItDoes, architecture, decisions] = platformSections;
   const { previous, next } = neighboursOf(study);
 
@@ -228,7 +230,7 @@ export function PlatformPage({ study }: { study: CaseStudy }) {
             <ArchitectureView study={study} highlighted={highlighted} />
           </PlatformSection>
           <PlatformSection label={decisions.label} id={decisions.id}>
-            <DecisionSignals study={study} onHighlight={setHighlighted} />
+            <DecisionSignals study={study} lit={lit} onLight={setLit} />
           </PlatformSection>
         </div>
 

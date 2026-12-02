@@ -7,6 +7,7 @@ import {
   IconSettings,
   IconVolume,
 } from "@tabler/icons-react";
+import type { ReactNode } from "react";
 import { StackTags } from "@/components/ui/stack-tags";
 import { claudeSounds, videoPlayer } from "@/content/interface-samples";
 import type { ProjectVisual } from "@/content/schema";
@@ -199,6 +200,11 @@ function VideoPlayerDrawing() {
   );
 }
 
+const drawings = {
+  claudeSounds: ClaudeSoundsDrawing,
+  videoPlayer: VideoPlayerDrawing,
+} satisfies Record<Extract<ProjectVisual, { kind: "recreated" }>["drawing"], () => ReactNode>;
+
 function ProjectPicture({ visual }: { visual: ProjectVisual }) {
   if (visual.kind === "screenshot") {
     return (
@@ -212,7 +218,8 @@ function ProjectPicture({ visual }: { visual: ProjectVisual }) {
       />
     );
   }
-  return visual.drawing === "claudeSounds" ? <ClaudeSoundsDrawing /> : <VideoPlayerDrawing />;
+  const Drawing = drawings[visual.drawing];
+  return <Drawing />;
 }
 
 export function SideProjects({ section }: { section: Section }) {

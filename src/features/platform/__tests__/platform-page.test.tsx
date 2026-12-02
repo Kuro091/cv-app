@@ -105,3 +105,28 @@ test.each([
   expect(next).toHaveAttribute("href", `/work/${caseStudies[case_.next].slug}`);
   expect(next).toHaveTextContent(caseStudies[case_.next].title);
 });
+
+const kindLabels = {
+  request: site.labels.edgeRequest,
+  message: site.labels.edgeMessage,
+  stream: site.labels.edgeStream,
+};
+
+test.each(caseStudies)(
+  "the $slug drawing's legend lists only the tracks it uses",
+  async (study) => {
+    await renderInRouter(<PlatformPage study={study} />);
+
+    const figure = screen
+      .getByRole("img", { name: `${site.labels.architectureDrawing}: ${study.title}` })
+      .closest("figure");
+    if (!figure) throw new Error("Expected the drawing inside a figure");
+    const [legend] = within(figure).getAllByRole("list");
+    const used = new Set(study.architecture.edges.map((edge) => kindLabels[edge.kind]));
+    const listed = within(legend)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
+    expect(new Set(listed)).toEqual(used);
+    expect(listed).toHaveLength(used.size);
+  },
+);

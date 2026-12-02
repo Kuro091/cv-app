@@ -54,3 +54,20 @@ test("the print script writes an A4 résumé of at most two pages", async ({ bas
   expect(pageCount).toBeGreaterThanOrEqual(1);
   expect(pageCount).toBeLessThanOrEqual(2);
 });
+
+test.describe("at 390 by 844", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("download résumé sits after the contact links", async ({ page }) => {
+    await page.goto("/resume");
+    const header = page.getByRole("main").locator("header");
+    const lastContact = header.getByRole("listitem").last();
+    const download = header.getByRole("link", { name: site.labels.downloadResume });
+
+    const contact = await lastContact.boundingBox();
+    const link = await download.boundingBox();
+    if (!contact || !link)
+      throw new Error("Expected the contact row and the download link on screen");
+    expect(link.y).toBeGreaterThanOrEqual(contact.y + contact.height);
+  });
+});

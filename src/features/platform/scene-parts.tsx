@@ -1,7 +1,8 @@
-import { Edges, Html, Instance, Instances, Line } from "@react-three/drei";
+import { Edges, Html, Line } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef, type ReactNode } from "react";
 import {
+  Color,
   CurvePath,
   LineCurve3,
   QuadraticBezierCurve3,
@@ -10,23 +11,28 @@ import {
   type Group,
 } from "three";
 import { cn } from "@/lib/cn";
-import { sceneTracks, type HighlightTone } from "./architecture-drawing";
+import { labelLines, type HighlightTone } from "./architecture-drawing";
 import type { ArchitectureLayout } from "./layout-architecture";
 
 type PlacedNode = ArchitectureLayout["nodes"][number];
 type NodeKind = PlacedNode["kind"];
-type EdgeKind = ArchitectureLayout["edges"][number]["kind"];
 type Point = ArchitectureLayout["edges"][number]["points"][number];
 type Box = [number, number, number];
 
-const NODE_WIDTH = 3;
-const NODE_DEPTH = 1.6;
-const RAIL_HEIGHT = 0.06;
-const GAUGE = 0.18;
-const SLEEPER_STEP = 0.32;
+export const NODE_WIDTH = 3;
+export const NODE_DEPTH = 1.6;
+export const SLAB_HEIGHT = 0.3;
+const SLAB_MARGIN = 1;
+// Around a plate's lettering, in pixels: its padding and border across, and its padding, border and the gap below it down.
+const PLATE_ACROSS = 14;
+const PLATE_DOWN = 10;
+const TRACK_HEIGHT = 0.03;
 const CORNER_RADIUS = 0.7;
 const CAR_LENGTH = 0.8;
 const CAR_GAP = 0.95;
+const ROOF_SHARE = 0.4;
+const TOP_FACE = 2;
+const BOX_FACES = [0, 1, 2, 3, 4, 5];
 
 // three.js cannot read CSS variables; read from the canvas so the platform's line color cascades in.
 export function usePalette() {
@@ -47,21 +53,38 @@ export function usePalette() {
 
 type Palette = ReturnType<typeof usePalette>;
 
-const tonedPalettes = {
-  plain: (palette: Palette) => palette,
-  lit: (palette: Palette) => ({ ...palette, ink: palette.line, dim: palette.line }),
-  back: (palette: Palette) => ({
-    ...palette,
-    flap: palette.board,
-    flapEdge: palette.flap,
-    ink: palette.flapEdge,
-    dim: palette.flapEdge,
-    line: palette.flapEdge,
-  }),
-} satisfies Record<HighlightTone, (palette: Palette) => Palette>;
+const mix = (from: string, to: string, share: number) =>
+  `#${new Color(from).lerp(new Color(to), share).getHexString()}`;
 
-export function tonedPalette(palette: Palette, tone: HighlightTone): Palette {
-  return tonedPalettes[tone](palette);
+// Roofs take the line's color, so every building is lighter on top than on its sides.
+const tones = {
+  plain: (palette: Palette) => ({
+    side: palette.flapEdge,
+    roof: mix(palette.board, palette.line, ROOF_SHARE),
+    outline: palette.dim,
+    track: palette.line,
+    trackWidth: 2,
+  }),
+  lit: (palette: Palette) => ({
+    side: palette.flapEdge,
+    roof: palette.line,
+    outline: palette.ink,
+    track: palette.line,
+    trackWidth: 4.5,
+  }),
+  back: (palette: Palette) => ({
+    side: palette.flap,
+    roof: palette.flapEdge,
+    outline: palette.flapEdge,
+    track: palette.flapEdge,
+    trackWidth: 1.5,
+  }),
+} satisfies Record<HighlightTone, (palette: Palette) => object>;
+
+type Tones = ReturnType<(typeof tones)["plain"]>;
+
+export function toned(palette: Palette, tone: HighlightTone): Tones {
+  return tones[tone](palette);
 }
 
 const plateTones = {
@@ -70,132 +93,148 @@ const plateTones = {
   back: "border-flap-edge bg-flap text-ink opacity-30",
 } satisfies Record<HighlightTone, string>;
 
-function Body({
-  size,
-  position,
-  color,
-  edge,
-}: {
-  size: Box;
-  position: Box;
-  color: string;
-  edge?: string;
-}) {
+type BodyProps = { size: Box; position: Box; side: string; top?: string; outline?: string };
+
+function Body({ size, position, side, top = side, outline }: BodyProps) {
   return (
     <mesh position={position}>
       <boxGeometry args={size} />
-      <meshLambertMaterial color={color} />
-      {edge && <Edges color={edge} />}
+      {BOX_FACES.map((face) => (
+        <meshLambertMaterial
+          key={face}
+          attach={`material-${face}`}
+          color={face === TOP_FACE ? top : side}
+        />
+      ))}
+      {outline && <Edges color={outline} />}
     </mesh>
   );
 }
 
-function Platform({ palette }: { palette: Palette }) {
+export function slabBounds(nodes: PlacedNode[]) {
+  const xs = nodes.map((node) => node.x);
+  const zs = nodes.map((node) => node.z);
+  return {
+    left: Math.min(...xs) - NODE_WIDTH / 2 - SLAB_MARGIN,
+    right: Math.max(...xs) + NODE_WIDTH / 2 + SLAB_MARGIN,
+    back: Math.min(...zs) - NODE_DEPTH / 2 - SLAB_MARGIN,
+    front: Math.max(...zs) + NODE_DEPTH / 2 + SLAB_MARGIN,
+  };
+}
+
+export function Slab({ nodes, palette }: { nodes: PlacedNode[]; palette: Palette }) {
+  const { left, right, back, front } = slabBounds(nodes);
+
+  return (
+    <Body
+      size={[right - left, SLAB_HEIGHT, front - back]}
+      position={[(left + right) / 2, -SLAB_HEIGHT / 2, (back + front) / 2]}
+      side={palette.board}
+      top={palette.flap}
+      outline={palette.flapEdge}
+    />
+  );
+}
+
+type PartProps = { tones: Tones; palette: Palette };
+
+function Platform({ tones, palette }: PartProps) {
   return (
     <>
       <Body
         size={[NODE_WIDTH, 0.3, NODE_DEPTH]}
         position={[0, 0.15, 0]}
-        color={palette.flap}
-        edge={palette.dim}
+        side={tones.side}
+        top={tones.roof}
+        outline={tones.outline}
       />
       <Body
-        size={[NODE_WIDTH, 0.06, 0.14]}
-        position={[0, 0.33, NODE_DEPTH / 2 - 0.07]}
-        color={palette.ink}
+        size={[NODE_WIDTH, 0.04, 0.14]}
+        position={[0, 0.32, NODE_DEPTH / 2 - 0.07]}
+        side={palette.ink}
       />
     </>
   );
 }
 
-function Station({ palette }: { palette: Palette }) {
+function Station({ tones }: PartProps) {
   return (
     <>
       <Body
         size={[NODE_WIDTH - 0.2, 0.8, NODE_DEPTH - 0.2]}
         position={[0, 0.4, 0]}
-        color={palette.flap}
-        edge={palette.ink}
+        side={tones.side}
+        outline={tones.outline}
       />
       <Body
         size={[NODE_WIDTH + 0.1, 0.1, NODE_DEPTH + 0.1]}
         position={[0, 0.85, 0]}
-        color={palette.flapEdge}
-        edge={palette.dim}
+        side={tones.side}
+        top={tones.roof}
+        outline={tones.outline}
       />
     </>
   );
 }
 
 // Parked wagons on a short spur: messages waiting their turn.
-function Siding({ palette }: { palette: Palette }) {
+function Siding({ tones }: PartProps) {
   return (
     <>
-      <Body
-        size={[NODE_WIDTH, 0.08, NODE_DEPTH - 0.2]}
-        position={[0, 0.04, 0]}
-        color={palette.flapEdge}
-      />
+      <Body size={[NODE_WIDTH, 0.08, NODE_DEPTH - 0.2]} position={[0, 0.04, 0]} side={tones.side} />
       {[-0.3, 0.3].map((z) => (
-        <Body key={z} size={[NODE_WIDTH, 0.05, 0.06]} position={[0, 0.1, z]} color={palette.dim} />
+        <Body key={z} size={[NODE_WIDTH, 0.05, 0.06]} position={[0, 0.1, z]} side={tones.track} />
       ))}
       {[-0.95, 0, 0.95].map((x) => (
         <Body
           key={x}
           size={[0.8, 0.4, 0.7]}
           position={[x, 0.33, 0]}
-          color={palette.flap}
-          edge={palette.dim}
+          side={tones.side}
+          top={tones.roof}
+          outline={tones.outline}
         />
       ))}
     </>
   );
 }
 
-function Depot({ palette }: { palette: Palette }) {
+function Depot({ tones }: PartProps) {
   return (
     <>
       <Body
         size={[NODE_WIDTH - 0.2, 0.6, NODE_DEPTH - 0.2]}
         position={[0, 0.3, 0]}
-        color={palette.flap}
-        edge={palette.ink}
+        side={tones.side}
+        outline={tones.outline}
       />
       {/* A three-sided cylinder lying along x, apex up, is a gable roof. */}
       <mesh position={[0, 0.98, 0]} rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[0.75, 0.75, NODE_WIDTH, 3, 1, false, Math.PI / 2]} />
-        <meshLambertMaterial color={palette.flapEdge} flatShading />
-        <Edges color={palette.dim} />
+        <meshLambertMaterial color={tones.roof} flatShading />
+        <Edges color={tones.outline} />
       </mesh>
     </>
   );
 }
 
-function Signal({ palette }: { palette: Palette }) {
+function Signal({ tones }: PartProps) {
   return (
     <>
-      <Body
-        size={[NODE_WIDTH, 0.06, NODE_DEPTH]}
-        position={[0, 0.03, 0]}
-        color={palette.flapEdge}
-      />
+      <Body size={[NODE_WIDTH, 0.06, NODE_DEPTH]} position={[0, 0.03, 0]} side={tones.side} />
       {[-1.3, 1.3].map((x) => (
-        <Body key={x} size={[0.1, 1.2, 0.1]} position={[x, 0.6, 0]} color={palette.dim} />
+        <Body key={x} size={[0.1, 1.2, 0.1]} position={[x, 0.6, 0]} side={tones.outline} />
       ))}
-      <Body size={[2.8, 0.12, 0.12]} position={[0, 1.2, 0]} color={palette.dim} />
+      <Body size={[2.8, 0.12, 0.12]} position={[0, 1.2, 0]} side={tones.outline} />
       {[-0.5, 0.5].map((x) => (
-        <group key={x} position={[x, 0.94, 0]}>
-          <Body
-            size={[0.34, 0.4, 0.18]}
-            position={[0, 0, 0]}
-            color={palette.flap}
-            edge={palette.dim}
-          />
-          <mesh position={[0, 0.06, 0.1]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.09, 0.09, 0.03, 8]} />
-            <meshLambertMaterial color={palette.dim} flatShading />
-          </mesh>
-        </group>
+        <Body
+          key={x}
+          size={[0.34, 0.4, 0.18]}
+          position={[x, 0.94, 0]}
+          side={tones.side}
+          top={tones.roof}
+          outline={tones.outline}
+        />
       ))}
     </>
   );
@@ -207,45 +246,77 @@ const parts = {
   queue: { Part: Siding, height: 0.55 },
   store: { Part: Depot, height: 1.2 },
   external: { Part: Signal, height: 1.25 },
-} satisfies Record<NodeKind, { Part: (props: { palette: Palette }) => ReactNode; height: number }>;
+} satisfies Record<NodeKind, { Part: (props: PartProps) => ReactNode; height: number }>;
 
-// Below this width a plate drops to the smaller lettering so a long name still wraps into few lines.
-const ROOMY_PLATE = 100;
+export const nodeHeight = (kind: NodeKind) => parts[kind].height;
 
-export function NodeModel({
-  node,
-  palette,
-  tone,
-  labels,
-  plateWidth,
-}: {
+export type Lettering = { width: (text: string) => number; lineHeight: number };
+
+// Measures plate lettering as the label layer sets it, so the camera can frame plates before they render.
+export function plateLettering(labels: HTMLElement): Lettering {
+  const context = document.createElement("canvas").getContext("2d");
+  if (!context) throw new Error("Plates are measured on a 2D canvas");
+  const style = getComputedStyle(labels);
+  context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  context.letterSpacing = style.letterSpacing;
+  return {
+    width: (text) => context.measureText(text.toUpperCase()).width,
+    lineHeight: Number.parseFloat(style.lineHeight),
+  };
+}
+
+export function plateSize(label: string, plateWidth: number, lettering: Lettering) {
+  const lines = labelLines(label, (line) => lettering.width(line) <= plateWidth - PLATE_ACROSS);
+  const longest = Math.max(...lines.map(lettering.width)) + PLATE_ACROSS;
+  // A plate whose name wraps runs its full width; a word longer than that widens it.
+  const width = lines.length > 1 ? Math.max(plateWidth, longest) : longest;
+  return { width, height: lines.length * lettering.lineHeight + PLATE_DOWN };
+}
+
+// A plate stands on its roof, or hangs from the front edge of its building's ground.
+const plateSides = {
+  above: {
+    at: (kind: NodeKind) => [0, nodeHeight(kind), 0],
+    hang: "translate(-50%, -100%)",
+    gap: "pb-1",
+  },
+  below: { at: () => [0, 0, NODE_DEPTH / 2], hang: "translate(-50%, 0)", gap: "pt-1" },
+} satisfies Record<string, { at: (kind: NodeKind) => Box; hang: string; gap: string }>;
+
+const plateSide = (below: boolean) => plateSides[below ? "below" : "above"];
+
+export const plateAnchor = (kind: NodeKind, below: boolean): Box => plateSide(below).at(kind);
+
+type NodeModelProps = {
   node: PlacedNode;
   palette: Palette;
   tone: HighlightTone;
   labels: HTMLElement;
   plateWidth: number;
-}) {
-  const { Part, height } = parts[node.kind];
+  plateBelow: boolean;
+};
+
+export function NodeModel({ node, palette, tone, labels, plateWidth, plateBelow }: NodeModelProps) {
+  const { Part } = parts[node.kind];
+  const side = plateSide(plateBelow);
 
   return (
     <group position={[node.x, 0, node.z]}>
-      <Part palette={tonedPalette(palette, tone)} />
-      {/* The plate stands just above the roof, so the building stays in view below it. */}
+      <Part tones={toned(palette, tone)} palette={palette} />
+      {/* The plate stands clear of the building, so the building stays in view beside it. */}
       <Html
-        position={[0, height, 0]}
-        style={{ transform: "translate(-50%, -100%)" }}
+        position={side.at(node.kind)}
+        style={{ transform: side.hang }}
         portal={{ current: labels }}
         pointerEvents="none"
         zIndexRange={[100, 0]}
-        className="pb-1"
+        className={side.gap}
       >
+        {/* A long word widens its plate rather than shrinking the lettering. */}
         <span
           style={{ maxWidth: plateWidth }}
           className={cn(
-            "block w-max rounded-sm border py-0.5 text-center font-sign uppercase transition-[opacity,background-color,border-color,color] duration-(--motion-quick) ease-out",
-            plateWidth < ROOMY_PLATE
-              ? "px-0.5 text-xs leading-none"
-              : "px-1.5 text-sm leading-tight tracking-[0.04em]",
+            "block w-max min-w-min rounded-sm border px-1.5 py-0.5 text-center transition-[opacity,background-color,border-color,color] duration-(--motion-quick) ease-out",
             plateTones[tone],
           )}
         >
@@ -256,12 +327,12 @@ export function NodeModel({
   );
 }
 
-const atRailHeight = ([x, , z]: Point) => new Vector3(x, RAIL_HEIGHT, z);
+const atTrackHeight = ([x, , z]: Point) => new Vector3(x, TRACK_HEIGHT, z);
 
 // Straight runs joined by rounded corners; a corner never takes more than half of either run.
 export function trackCurve(points: Point[]): CurvePath<Vector3> {
   const path = new CurvePath<Vector3>();
-  const corners = points.map(atRailHeight);
+  const corners = points.map(atTrackHeight);
   const last = corners.reduce((from, corner, index) => {
     const next = corners.at(index + 1);
     if (index === 0 || !next) return from;
@@ -283,50 +354,17 @@ export function trackCurve(points: Point[]): CurvePath<Vector3> {
 
 const heading = (tangent: Vector3) => Math.atan2(-tangent.z, tangent.x);
 
-function railsAndSleepers(curve: Curve<Vector3>) {
-  const length = curve.getLength();
-  const railSteps = Math.ceil(length / 0.15);
-  const rail = (side: number) =>
-    Array.from({ length: railSteps + 1 }, (_, step) => {
-      const u = step / railSteps;
-      const tangent = curve.getTangentAt(u);
-      const across = new Vector3(-tangent.z, 0, tangent.x).multiplyScalar((side * GAUGE) / 2);
-      return curve.getPointAt(u).add(across);
-    });
-  const sleeperCount = Math.floor(length / SLEEPER_STEP);
-  const sleepers = Array.from({ length: sleeperCount }, (_, index) => {
-    const u = (index + 0.5) / sleeperCount;
-    const position = curve.getPointAt(u).setY(RAIL_HEIGHT / 2);
-    return { position, angle: heading(curve.getTangentAt(u)) };
-  });
-  return { rails: [rail(-1), rail(1)], sleepers };
-}
-
-export function Track({
-  curve,
-  kind,
-  palette,
-}: {
+type TrackProps = {
   curve: Curve<Vector3>;
-  kind: EdgeKind;
-  palette: Palette;
-}) {
-  const { rails, sleepers } = useMemo(() => railsAndSleepers(curve), [curve]);
+  dash: readonly [number, number] | undefined;
+  tones: Tones;
+};
 
-  return (
-    <>
-      {rails.map((rail, index) => (
-        <Line key={index} points={rail} color={palette[sceneTracks[kind].rail]} lineWidth={1.5} />
-      ))}
-      <Instances limit={sleepers.length} frames={1}>
-        <boxGeometry args={[0.08, 0.04, GAUGE + 0.14]} />
-        <meshLambertMaterial color={palette.flapEdge} />
-        {sleepers.map(({ position, angle }, index) => (
-          <Instance key={index} position={position} rotation={[0, angle, 0]} />
-        ))}
-      </Instances>
-    </>
-  );
+export function Track({ curve, dash, tones }: TrackProps) {
+  const points = useMemo(() => curve.getSpacedPoints(Math.ceil(curve.getLength() * 8)), [curve]);
+  const dashing = dash ? { dashed: true, dashSize: dash[0], gapSize: dash[1] } : {};
+
+  return <Line points={points} color={tones.track} lineWidth={tones.trackWidth} {...dashing} />;
 }
 
 // Trains leave one building's wall and stop at the next one's instead of running through their middles.
@@ -337,17 +375,15 @@ export function alongTrack(curve: Curve<Vector3>, progress: number, carsBehind: 
   return Math.max(0, start + (end - start) * progress - (carsBehind * CAR_GAP) / length);
 }
 
-function Car({
-  curve,
-  progress,
-  carsBehind,
-  palette,
-}: {
+type CarProps = {
   curve: Curve<Vector3>;
   progress: () => number;
   carsBehind: number;
+  color: string;
   palette: Palette;
-}) {
+};
+
+function Car({ curve, progress, carsBehind, color, palette }: CarProps) {
   const ref = useRef<Group>(null);
 
   useFrame(() => {
@@ -363,38 +399,24 @@ function Car({
       <Body
         size={[CAR_LENGTH, 0.3, 0.34]}
         position={[0, 0.2, 0]}
-        color={palette.line}
-        edge={palette.board}
+        side={color}
+        outline={palette.board}
       />
       {carsBehind === 0 && (
         <Body
           size={[0.05, 0.12, 0.24]}
           position={[CAR_LENGTH / 2 + 0.02, 0.22, 0]}
-          color={palette.ink}
+          side={palette.ink}
         />
       )}
     </group>
   );
 }
 
-export function Train({
-  curve,
-  cars,
-  progress,
-  palette,
-}: {
-  curve: Curve<Vector3>;
-  cars: number;
-  progress: () => number;
-  palette: Palette;
-}) {
+type TrainProps = Omit<CarProps, "carsBehind"> & { cars: number };
+
+export function Train({ cars, ...car }: TrainProps) {
   return Array.from({ length: cars }, (_, carsBehind) => (
-    <Car
-      key={carsBehind}
-      curve={curve}
-      progress={progress}
-      carsBehind={carsBehind}
-      palette={palette}
-    />
+    <Car key={carsBehind} carsBehind={carsBehind} {...car} />
   ));
 }

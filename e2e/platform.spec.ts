@@ -130,20 +130,21 @@ test("the drawing holds the frame until the scene has drawn, then gives way to i
   page,
 }) => {
   await page.goto(`/work/${caseStudies[0].slug}`);
+  // Samples every frame until the scene reports it has drawn.
   const samples = page.evaluate(
     (drawing) =>
       new Promise<{ canvas: boolean; drawn: boolean; drawingShows: boolean }[]>((resolve) => {
         const seen: { canvas: boolean; drawn: boolean; drawingShows: boolean }[] = [];
-        const startedAt = performance.now();
         const sample = () => {
           const shown = document.querySelector(drawing);
-          seen.push({
+          const moment = {
             canvas: document.querySelector("[data-testid=architecture-scene] canvas") !== null,
             drawn: document.querySelector("[data-testid=architecture-scene][data-drawn]") !== null,
             drawingShows: shown?.checkVisibility({ opacityProperty: true }) ?? false,
-          });
-          if (performance.now() - startedAt < 6000) requestAnimationFrame(sample);
-          else resolve(seen);
+          };
+          seen.push(moment);
+          if (moment.drawn) resolve(seen);
+          else requestAnimationFrame(sample);
         };
         requestAnimationFrame(sample);
       }),
@@ -170,6 +171,31 @@ async function wheelOver(page: Page, frame: Locator) {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.wheel(0, 300);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before + 200);
+}
+
+const edgeLabels = {
+  request: site.labels.edgeRequest,
+  message: site.labels.edgeMessage,
+  stream: site.labels.edgeStream,
+};
+
+for (const slug of ["driver-tablet-app", "faceless-studio"]) {
+  test(`the ${slug} scene's legend lists only the tracks its architecture uses`, async ({
+    page,
+  }) => {
+    const study = caseStudies.find((candidate) => candidate.slug === slug);
+    if (!study) throw new Error(`No case study ${slug}`);
+    await page.goto(`/work/${slug}`);
+    const section = await sceneInView(page);
+    await expect(section.getByTestId("architecture-scene")).toHaveAttribute("data-drawn");
+
+    const legend = section
+      .getByRole("figure")
+      .filter({ has: page.getByTestId("architecture-scene") });
+    const listed = await legend.locator("figcaption > ul:not(.sr-only) > li").allTextContents();
+    const used = [...new Set(study.architecture.edges.map((edge) => edgeLabels[edge.kind]))];
+    expect(listed.toSorted()).toEqual(used.toSorted());
+  });
 }
 
 test("the wheel over the architecture scene scrolls the page", async ({ page }) => {
@@ -313,7 +339,7 @@ test.describe("without WebGL", { tag: "@no-webgl" }, () => {
       .first()
       .hover();
 
-    const lit = drawing.locator("[data-highlighted]");
+    const lit = drawing.locator("[data-node][data-highlighted]");
     await expect(lit).toHaveCount(decision.nodes.length);
     for (const id of decision.nodes) {
       await expect(drawing.locator(`[data-node="${id}"]`)).toHaveAttribute("data-highlighted");
@@ -359,8 +385,43 @@ test.describe("without WebGL", { tag: "@no-webgl" }, () => {
     });
   }
 
+  test("at 1440 the drawing fits its frame, which takes no keyboard focus", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const [study] = caseStudies;
+    await page.goto(`/work/${study.slug}`);
+    const frame = page.getByRole("region", {
+      name: `${site.labels.architecture}: ${study.title}`,
+    });
+
+    expect(await frame.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+      true,
+    );
+    await expect(frame).not.toHaveAttribute("tabindex");
+  });
+
   test.describe("at 390 by 844", () => {
     test.use({ viewport: { width: 390, height: 844 } });
+
+    for (const study of caseStudies) {
+      test(`${study.slug} drawing labels render at 12px or more`, async ({ page }) => {
+        await page.goto(`/work/${study.slug}`);
+        const drawing = page.getByRole("img", {
+          name: `${site.labels.architectureDrawing}: ${study.title}`,
+        });
+
+        const sizes = await drawing.evaluate((svg) => {
+          if (!(svg instanceof SVGSVGElement)) throw new Error("Expected the drawing's svg");
+          const { width, height } = svg.viewBox.baseVal;
+          const box = svg.getBoundingClientRect();
+          const scale = Math.min(box.width / width, box.height / height);
+          return [...svg.querySelectorAll("text")].map(
+            (label) => Number.parseFloat(getComputedStyle(label).fontSize) * scale,
+          );
+        });
+        expect(sizes).toHaveLength(study.architecture.nodes.length);
+        expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
+      });
+    }
 
     test("the page never scrolls sideways; the drawing pans sideways inside its frame by keyboard", async ({
       page,

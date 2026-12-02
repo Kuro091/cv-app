@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
-import { StationButton } from "@/components/ui/station-button";
+import { IconDownload } from "@tabler/icons-react";
 import { caseStudies } from "@/content/case-studies";
 import { certifications, education } from "@/content/credentials";
 import { roles } from "@/content/experience";
 import { profile } from "@/content/profile";
 import { sideProjects } from "@/content/side-projects";
 import { emailLink, site } from "@/content/site";
+import { besideSectionMenu } from "@/features/navigation/section-menu";
+import { cn } from "@/lib/cn";
 import { yearSpan } from "@/lib/year-span";
 
 const linkStyle = "underline decoration-dim underline-offset-4 hover:decoration-ink";
@@ -23,7 +25,7 @@ const contacts = [site.url, site.linkedin, site.github].map((url) => ({
 function SheetSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-5 print:gap-3">
-      <h2 className="border-t-2 border-flap-edge pt-5 font-sign text-2xl tracking-[0.08em] text-dim uppercase break-after-avoid print:pt-3">
+      <h2 className="border-t-2 border-flap-edge pt-5 font-sign text-2xl tracking-[0.08em] uppercase break-after-avoid print:pt-3">
         {title}
       </h2>
       {children}
@@ -58,16 +60,9 @@ function Entry({ title, detail, period, children }: EntryProps) {
 function SheetHeader() {
   return (
     <header className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
-        <h1 className="font-sign text-5xl leading-none tracking-[0.04em] uppercase">
-          {profile.name}
-        </h1>
-        <div className="print:hidden">
-          <StationButton variant="outline" href="/resume.pdf" download>
-            {site.labels.downloadResume}
-          </StationButton>
-        </div>
-      </div>
+      <h1 className="font-sign text-5xl leading-none tracking-[0.04em] uppercase">
+        {profile.name}
+      </h1>
       <p className="text-lg">{profile.headline}</p>
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-dim">
         <li>{profile.location}</li>
@@ -84,6 +79,14 @@ function SheetHeader() {
           </li>
         ))}
       </ul>
+      <a
+        href="/resume.pdf"
+        download
+        className={cn(linkStyle, "flex w-fit items-center gap-2 text-sm print:hidden")}
+      >
+        <IconDownload aria-hidden="true" stroke={1.75} className="size-4 shrink-0" />
+        {site.labels.downloadResume}
+      </a>
       <p className="mt-2 max-w-[75ch] leading-relaxed">{profile.summary}</p>
       <p className="text-sm text-dim">{profile.availability}</p>
     </header>
@@ -199,12 +202,15 @@ function Credentials() {
 
 export function ResumeSheet() {
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-10 px-4 py-10 md:px-10 md:py-14 print:max-w-none print:gap-5 print:p-0">
-      <SheetHeader />
-      <Experience />
-      <SelectedSystems />
-      <SideProjects />
-      <Credentials />
+    // The sheet shares the station bar's column, so the two stay centred on one axis.
+    <main className={cn(besideSectionMenu, "print:p-0")}>
+      <div className="mx-auto flex max-w-4xl flex-col gap-10 py-10 md:py-14 print:max-w-none print:gap-5 print:py-0">
+        <SheetHeader />
+        <Experience />
+        <SelectedSystems />
+        <SideProjects />
+        <Credentials />
+      </div>
     </main>
   );
 }

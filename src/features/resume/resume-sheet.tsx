@@ -7,7 +7,7 @@ import { profile } from "@/content/profile";
 import { sideProjects } from "@/content/side-projects";
 import { emailLink, site } from "@/content/site";
 import { besideSectionMenu } from "@/features/navigation/section-menu";
-import { mainContentId } from "@/features/navigation/sections";
+import { mainContentId } from "@/content/sections";
 import { cn } from "@/lib/cn";
 import { yearSpan } from "@/lib/year-span";
 

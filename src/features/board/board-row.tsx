@@ -1,16 +1,13 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Sign } from "@/components/ui/sign";
-import { platformNumber } from "@/content/case-studies";
 import type { CaseStudy } from "@/content/schema";
 import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
 import { yearSpan } from "@/lib/year-span";
 import { interfaces } from "@/features/platform/interfaces/registry";
-import { DomainLabel } from "./domain-label";
-import { lift } from "./flap-in";
-
-type Tone = CaseStudy["status"];
+import { PlatformSign } from "@/features/platform/platform-sign";
+import { DomainLabel } from "@/features/platform/domain-label";
+import { lift } from "@/components/ui/board-motion";
 
 export function mainStack(stack: string[]): string {
   return stack.slice(0, 3).join(" · ");
@@ -28,7 +25,7 @@ type BoardRowProps = {
   title: string;
   detail: ReactNode;
   stack?: string[];
-  tone: Tone;
+  tone: CaseStudy["status"];
   status?: ReactNode;
   preview?: ReactNode;
 };
@@ -110,11 +107,7 @@ export function DepartureRow({ study }: { study: CaseStudy }) {
         detail={<DomainLabel study={study} />}
         stack={study.stack}
         tone={study.status}
-        status={
-          <Sign platform={{ number: platformNumber(study), line: study.line }} tone={study.status}>
-            {site.labels[study.status]}
-          </Sign>
-        }
+        status={<PlatformSign study={study} />}
         preview={<InterfacePreview study={study} />}
       />
     </Link>

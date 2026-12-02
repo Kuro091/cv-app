@@ -3,9 +3,9 @@ import { StationButton } from "@/components/ui/station-button";
 import { caseStudies } from "@/content/case-studies";
 import { profile } from "@/content/profile";
 import { emailLink, site } from "@/content/site";
-import type { Section } from "@/features/navigation/sections";
-import { mainStack } from "./departure-row";
-import { FlapText } from "./flap-text";
+import type { Section } from "@/content/sections";
+import { mainStack } from "./board-row";
+import { FlapText } from "@/components/ui/flap-text";
 
 const [boarding] = caseStudies.filter((study) => study.status === "now");
 

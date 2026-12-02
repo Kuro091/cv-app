@@ -1,20 +1,20 @@
-import { lazy, Suspense, useId, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { useInView, useScroll } from "motion/react";
 import { Link } from "@tanstack/react-router";
 import { IconArrowLeft, IconArrowRight } from "@tabler/icons-react";
-import { Sign } from "@/components/ui/sign";
 import { StackTags } from "@/components/ui/stack-tags";
-import { caseStudies, platformNumber } from "@/content/case-studies";
-import type { CaseStudy, Decision, LabelKey } from "@/content/schema";
+import { neighboursOf } from "@/content/case-studies";
+import type { CaseStudy, Decision } from "@/content/schema";
 import { site } from "@/content/site";
-import { DomainLabel } from "@/features/board/domain-label";
-import { FlapText } from "@/features/board/flap-text";
-import { flapIn, useFlapIn } from "@/features/board/flap-in";
+import { BoardSection } from "@/components/ui/board-section";
+import { FlapText } from "@/components/ui/flap-text";
 import { SectionMenu, besideSectionMenu } from "@/features/navigation/section-menu";
-import { mainContentId, platformSections } from "@/features/navigation/sections";
+import { departuresId, mainContentId, platformSections } from "@/content/sections";
 import { cn } from "@/lib/cn";
 import { yearSpan } from "@/lib/year-span";
 import { ArchitectureDrawing, crossFade } from "./architecture-drawing";
+import { DomainLabel } from "./domain-label";
+import { PlatformSign } from "./platform-sign";
 import { Decisions } from "./decisions";
 import { interfaces } from "./interfaces/registry";
 import { useWebGL } from "./use-webgl";
@@ -22,43 +22,6 @@ import { useWebGL } from "./use-webgl";
 const ArchitectureScene = lazy(() =>
   import("./architecture-scene").then((module) => ({ default: module.ArchitectureScene })),
 );
-
-type PlatformSectionProps = {
-  label: LabelKey;
-  id?: string;
-  // A heading already in view when the page opens shows at once instead of waiting for scripts.
-  flaps?: boolean;
-  children: ReactNode;
-};
-
-function PlatformSection({ label, id, flaps = true, children }: PlatformSectionProps) {
-  const headingId = useId();
-  const flap = useFlapIn<HTMLHeadingElement>();
-
-  return (
-    <section
-      id={id}
-      aria-labelledby={headingId}
-      className="border-t-2 border-flap-edge py-12 md:py-16"
-    >
-      <h2
-        {...(flaps ? flap : {})}
-        id={headingId}
-        className={cn(
-          "mb-6 flex items-center gap-4 font-sign text-3xl tracking-[0.08em] uppercase md:mb-8 md:text-4xl",
-          flaps && flapIn,
-        )}
-      >
-        <span
-          aria-hidden="true"
-          className="size-4 shrink-0 rounded-full border-4 border-(--line)"
-        />
-        {site.labels[label]}
-      </h2>
-      {children}
-    </section>
-  );
-}
 
 // The prerendered drawing holds the frame until the scene, loaded near the view on a WebGL client, has drawn.
 function ArchitectureView({ study, highlighted }: { study: CaseStudy; highlighted: string[] }) {
@@ -98,15 +61,6 @@ function ArchitectureView({ study, highlighted }: { study: CaseStudy; highlighte
       </div>
     </div>
   );
-}
-
-function neighboursOf(study: CaseStudy) {
-  const index = caseStudies.findIndex((candidate) => candidate.slug === study.slug);
-  const count = caseStudies.length;
-  return {
-    previous: caseStudies[(index - 1 + count) % count],
-    next: caseStudies[(index + 1) % count],
-  };
 }
 
 // The arrow nudges the way the departure leaves.
@@ -152,9 +106,7 @@ function DepartureLink({ study, way }: { study: CaseStudy; way: keyof typeof dep
       <span className="font-sign text-2xl leading-tight tracking-[0.04em] text-balance uppercase md:text-3xl">
         {study.title}
       </span>
-      <Sign platform={{ number: platformNumber(study), line: study.line }} tone={study.status}>
-        {site.labels[study.status]}
-      </Sign>
+      <PlatformSign study={study} />
     </Link>
   );
 }
@@ -186,38 +138,33 @@ export function PlatformPage({ study }: { study: CaseStudy }) {
               {yearSpan(study.period.start, study.period.end, site.labels.present)}
             </span>
             <span className="inline-block origin-top motion-safe:animate-flap-in motion-safe:[animation-delay:150ms]">
-              <Sign
-                platform={{ number: platformNumber(study), line: study.line }}
-                tone={study.status}
-              >
-                {site.labels[study.status]}
-              </Sign>
+              <PlatformSign study={study} />
             </span>
           </div>
         </header>
 
-        <PlatformSection label={whatItDoes.label} id={whatItDoes.id} flaps={false}>
+        <BoardSection label={whatItDoes.label} id={whatItDoes.id} marker="line" flaps={false}>
           <p className="mb-10 max-w-[65ch] text-lg leading-relaxed md:mb-12">{study.summary}</p>
           <Interface />
-        </PlatformSection>
+        </BoardSection>
 
         {/* From lg the decisions run beside the architecture, which stays in view while they scroll. */}
         <div className="lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
-          <PlatformSection label={architecture.label} id={architecture.id}>
+          <BoardSection label={architecture.label} id={architecture.id} marker="line">
             <ArchitectureView study={study} highlighted={highlighted} />
-          </PlatformSection>
-          <PlatformSection label={decisions.label} id={decisions.id}>
+          </BoardSection>
+          <BoardSection label={decisions.label} id={decisions.id} marker="line">
             <Decisions study={study} lit={lit} onLight={setLit} />
-          </PlatformSection>
+          </BoardSection>
         </div>
 
         <div className="grid md:grid-cols-2 md:gap-12">
-          <PlatformSection label="share">
+          <BoardSection label="share" marker="line">
             <p className="max-w-[65ch] text-lg leading-relaxed">{study.share}</p>
-          </PlatformSection>
-          <PlatformSection label="stack">
+          </BoardSection>
+          <BoardSection label="stack" marker="line">
             <StackTags items={study.stack} />
-          </PlatformSection>
+          </BoardSection>
         </div>
 
         <nav
@@ -230,7 +177,7 @@ export function PlatformPage({ study }: { study: CaseStudy }) {
 
         <Link
           to="/"
-          hash="departures"
+          hash={departuresId}
           className="block border-t-2 border-flap-edge py-8 font-sign text-2xl tracking-[0.08em] text-dim uppercase transition-colors duration-(--motion-quick) ease-out hover:text-ink md:py-10 md:text-3xl"
         >
           {site.labels.backToDepartures}

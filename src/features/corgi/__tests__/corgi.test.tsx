@@ -1,10 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
-import { features } from "@/content/features";
 import { emailLink, site } from "@/content/site";
 import { HomePage } from "@/features/board/home-page";
-import { FeatureFlags } from "@/features/flags/feature-flags";
 import {
   scrollEverythingIntoView,
   stubIntersectionObserver,
@@ -24,13 +22,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// The ticket's places depend on the information desk, so these tests pin it off; the desk's own tests cover it on.
+// Without the information desk around it the ticket offers no desk; the desk's own tests cover that line.
 function renderSite() {
   return renderInRouter(
-    <FeatureFlags value={{ ...features, informationDesk: false }}>
+    <>
       <Corgi />
       <HomePage />
-    </FeatureFlags>,
+    </>,
   );
 }
 

@@ -12,10 +12,10 @@ import { StackTags } from "@/components/ui/stack-tags";
 import { claudeSounds, videoPlayer } from "@/content/interface-samples";
 import type { ProjectVisual } from "@/content/schema";
 import { sideProjects } from "@/content/side-projects";
-import type { Section } from "@/features/navigation/sections";
-import { RecreatedFigure } from "@/features/platform/interfaces/recreated-figure";
+import type { Section } from "@/content/sections";
+import { RecreatedFigure } from "@/components/ui/recreated-figure";
 import { cn } from "@/lib/cn";
-import { BoardSection } from "./board-section";
+import { BoardSection } from "@/components/ui/board-section";
 
 // Every picture shares the screenshot's shape, so the three cards line up.
 const frame = "aspect-[38/25] overflow-hidden rounded-md border-2 border-flap-edge";
@@ -224,7 +224,7 @@ function ProjectPicture({ visual }: { visual: ProjectVisual }) {
 
 export function SideProjects({ section }: { section: Section }) {
   return (
-    <BoardSection section={section} icon={IconFlask}>
+    <BoardSection id={section.id} label={section.label} marker={IconFlask}>
       {/* Each card's parts share rows with its neighbours, so headings line up under pictures of any caption. */}
       <ul className="grid gap-12 md:grid-cols-2 md:gap-x-8 md:gap-y-4 lg:grid-cols-3">
         {sideProjects.map((project) => (

@@ -5,12 +5,40 @@
   "boundaries": {
     "zones": [
       {
+        "name": "tests",
+        "patterns": ["src/**/__tests__/**", "src/**/*.test.{ts,tsx}"]
+      },
+      {
         "name": "app",
         "patterns": ["src/app/**", "src/router.tsx", "src/styles.css"]
       },
       {
-        "name": "features",
-        "patterns": ["src/features/**"]
+        "name": "board",
+        "patterns": ["src/features/board/**"]
+      },
+      {
+        "name": "platform",
+        "patterns": ["src/features/platform/**"]
+      },
+      {
+        "name": "resume",
+        "patterns": ["src/features/resume/**"]
+      },
+      {
+        "name": "corgi",
+        "patterns": ["src/features/corgi/**"]
+      },
+      {
+        "name": "navigation",
+        "patterns": ["src/features/navigation/**"]
+      },
+      {
+        "name": "information-desk",
+        "patterns": ["src/features/information-desk/**"]
+      },
+      {
+        "name": "flags",
+        "patterns": ["src/features/flags/**"]
       },
       {
         "name": "ui",
@@ -27,12 +55,63 @@
     ],
     "rules": [
       {
-        "from": "app",
-        "allow": ["features", "ui", "content", "lib"]
+        "from": "tests",
+        "allow": [
+          "app",
+          "board",
+          "platform",
+          "resume",
+          "corgi",
+          "navigation",
+          "information-desk",
+          "flags",
+          "ui",
+          "content",
+          "lib"
+        ]
       },
       {
-        "from": "features",
-        "allow": ["ui", "content", "lib"]
+        "from": "app",
+        "allow": [
+          "board",
+          "platform",
+          "resume",
+          "corgi",
+          "navigation",
+          "information-desk",
+          "flags",
+          "ui",
+          "content",
+          "lib"
+        ]
+      },
+      {
+        "from": "board",
+        "allow": ["platform", "navigation", "information-desk", "ui", "content", "lib"]
+      },
+      {
+        "from": "platform",
+        "allow": ["navigation", "ui", "content", "lib"]
+      },
+      {
+        "from": "resume",
+        "allow": ["navigation", "ui", "content", "lib"]
+      },
+      {
+        "from": "corgi",
+        "allow": ["information-desk", "ui", "content", "lib"]
+      },
+      {
+        "from": "navigation",
+        "allow": ["information-desk", "ui", "content", "lib"]
+      },
+      {
+        "from": "information-desk",
+        "allow": ["flags", "ui", "content", "lib"]
+      },
+      {
+        "from": "flags",
+        "allow": ["content", "lib"]
       },
       {
         "from": "ui",

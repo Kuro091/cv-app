@@ -1,4 +1,4 @@
-import type { LabelKey } from "@/content/schema";
+import type { LabelKey } from "./schema";
 
 export type Section = { id: string; label: LabelKey };
 
@@ -18,3 +18,7 @@ export const platformSections = [
   { id: "architecture", label: "architecture" },
   { id: "decisions", label: "decisions" },
 ] as const satisfies readonly Section[];
+
+export type HomeSectionId = (typeof homeSections)[number]["id"];
+
+export const departuresId: HomeSectionId = "departures";

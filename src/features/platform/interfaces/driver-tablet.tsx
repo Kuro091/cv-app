@@ -1,6 +1,6 @@
 import { driverTablet } from "@/content/interface-samples";
 import { cn } from "@/lib/cn";
-import { RecreatedFigure } from "./recreated-figure";
+import { RecreatedFigure } from "@/components/ui/recreated-figure";
 import { StatusChip } from "./status-chip";
 
 type Stop = (typeof driverTablet.stops)[number];

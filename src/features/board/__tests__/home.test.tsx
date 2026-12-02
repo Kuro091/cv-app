@@ -7,7 +7,7 @@ import { sideProjects } from "@/content/side-projects";
 import { roles } from "@/content/experience";
 import { profile } from "@/content/profile";
 import { emailLink, site } from "@/content/site";
-import { homeSections } from "@/features/navigation/sections";
+import { homeSections } from "@/content/sections";
 import {
   scrollEverythingIntoView,
   stubIntersectionObserver,

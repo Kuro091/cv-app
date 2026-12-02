@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import { OutboundArrow } from "@/components/ui/outbound-arrow";
 import { certifications, education } from "@/content/credentials";
 import { site } from "@/content/site";
-import type { Section } from "@/features/navigation/sections";
+import type { Section } from "@/content/sections";
 import { yearSpan } from "@/lib/year-span";
-import { BoardSection } from "./board-section";
+import { BoardSection } from "@/components/ui/board-section";
 
 // Each badge hangs on a charcoal plate with the board's hinge line behind it.
 const plate =
@@ -40,7 +40,7 @@ const cell = "flex items-center gap-5 border-b border-flap-edge px-3 py-5";
 
 export function Credentials({ section }: { section: Section }) {
   return (
-    <BoardSection section={section} icon={IconCertificate}>
+    <BoardSection id={section.id} label={section.label} marker={IconCertificate}>
       <ul className="grid border-t border-flap-edge lg:grid-cols-2 lg:gap-x-8">
         {certifications.map((certification) => (
           <li key={certification.name}>

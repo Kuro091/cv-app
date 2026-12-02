@@ -5,6 +5,7 @@ import { features } from "@/content/features";
 import { profile } from "@/content/profile";
 import { site } from "@/content/site";
 import { FeatureFlags } from "@/features/flags/feature-flags";
+import { InformationDesk } from "@/features/information-desk/desk-panel";
 import { renderInRouter } from "@/testing/render-in-router";
 import { StationBar } from "../station-bar";
 
@@ -50,7 +51,9 @@ test.each(places)("on the $name page the station bar leads everywhere", async ({
 test("the station bar has no information desk stop while the desk is switched off", async () => {
   await renderInRouter(
     <FeatureFlags value={{ ...features, informationDesk: false }}>
-      <StationBar />
+      <InformationDesk>
+        <StationBar />
+      </InformationDesk>
     </FeatureFlags>,
   );
 
@@ -60,7 +63,9 @@ test("the station bar has no information desk stop while the desk is switched of
 test("with the desk on, its stop still leads to the contact board where scripts do not run", async () => {
   await renderInRouter(
     <FeatureFlags value={{ ...features, informationDesk: true }}>
-      <StationBar />
+      <InformationDesk>
+        <StationBar />
+      </InformationDesk>
     </FeatureFlags>,
   );
 

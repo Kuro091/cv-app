@@ -23,27 +23,22 @@ import {
 import { useEffect, useLayoutEffect, useState } from "react";
 import type { LabelKey } from "@/content/schema";
 import { emailLink, site } from "@/content/site";
-import { useFeature } from "@/features/flags/feature-flags";
-import { DeskLink } from "@/features/information-desk/desk-panel";
-import { homeSections } from "@/features/navigation/sections";
+import { DeskLinkItem } from "@/features/information-desk/desk-panel";
+import type { HomeSectionId } from "@/content/sections";
 import { cn } from "@/lib/cn";
 import { MOUTH, TICKET_TUCK, TICKET_WIDTH, paperRoom } from "./corgi-yard";
 
-const [, departures, experience] = homeSections;
-
 type Destination = { label: LabelKey; icon: TablerIcon } & (
-  | { section: string }
+  | { section: HomeSectionId }
   | { page: "/resume" }
   | { href: string }
-  | { desk: true }
 );
 
 const destinations: Destination[] = [
-  { label: "departures", icon: IconTrain, section: departures.id },
-  { label: "experience", icon: IconHistory, section: experience.id },
+  { label: "departures", icon: IconTrain, section: "departures" },
+  { label: "experience", icon: IconHistory, section: "experience" },
   { label: "resume", icon: IconFileText, page: "/resume" },
   { label: "emailMe", icon: IconMail, href: emailLink },
-  { label: "informationDesk", icon: IconInfoCircle, desk: true },
 ];
 
 const line =
@@ -78,13 +73,6 @@ function DestinationLink({
       <Link to="/" hash={destination.section} onClick={onChoose} className={line}>
         {text}
       </Link>
-    );
-  }
-  if ("desk" in destination) {
-    return (
-      <DeskLink onClick={onChoose} className={line}>
-        {text}
-      </DeskLink>
     );
   }
   if ("page" in destination) {
@@ -155,8 +143,6 @@ function useFeed(opensUp: boolean) {
 
 export function CorgiTicket({ id, opensUp, clear, open, onChoose, onTrick }: Props) {
   const { scope, clipPath, y } = useFeed(opensUp);
-  const deskOn = useFeature("informationDesk");
-  const shown = deskOn ? destinations : destinations.filter((place) => !("desk" in place));
   // Measured before paint, so the paper's room follows its real size at any text size.
   const [paperHeight, setPaperHeight] = useState<number>();
 
@@ -202,11 +188,14 @@ export function CorgiTicket({ id, opensUp, clear, open, onChoose, onTrick }: Pro
           )}
         >
           <ul>
-            {shown.map((destination) => (
+            {destinations.map((destination) => (
               <li key={destination.label}>
                 <DestinationLink destination={destination} onChoose={onChoose} />
               </li>
             ))}
+            <DeskLinkItem onClick={onChoose} className={line}>
+              <Line icon={IconInfoCircle}>{site.labels.informationDesk}</Line>
+            </DeskLinkItem>
           </ul>
           <div className={cn("mx-4 my-1 border-t-2", perforation)} />
           <button type="button" onClick={onTrick} className={cn(line, "cursor-pointer")}>

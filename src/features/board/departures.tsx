@@ -1,12 +1,12 @@
 import { IconTrain } from "@tabler/icons-react";
 import { caseStudies } from "@/content/case-studies";
-import type { Section } from "@/features/navigation/sections";
-import { BoardSection } from "./board-section";
-import { DepartureRow } from "./departure-row";
+import type { Section } from "@/content/sections";
+import { BoardSection } from "@/components/ui/board-section";
+import { DepartureRow } from "./board-row";
 
 export function Departures({ section }: { section: Section }) {
   return (
-    <BoardSection section={section} icon={IconTrain}>
+    <BoardSection id={section.id} label={section.label} marker={IconTrain}>
       <ol className="border-t border-flap-edge">
         {caseStudies.map((study) => (
           <li key={study.slug}>

@@ -3,7 +3,7 @@ import { helpdeskAutomation } from "@/content/interface-samples";
 import { cn } from "@/lib/cn";
 import { AppWindow } from "./app-window";
 import { FieldList } from "./field-list";
-import { RecreatedFigure } from "./recreated-figure";
+import { RecreatedFigure } from "@/components/ui/recreated-figure";
 import { StatusChip } from "./status-chip";
 
 type NodeState = keyof typeof helpdeskAutomation.nodeStates;

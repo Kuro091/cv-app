@@ -2,14 +2,14 @@ import { IconHistory } from "@tabler/icons-react";
 import { Sign } from "@/components/ui/sign";
 import { roles } from "@/content/experience";
 import { site } from "@/content/site";
-import type { Section } from "@/features/navigation/sections";
+import type { Section } from "@/content/sections";
 import { yearSpan } from "@/lib/year-span";
-import { BoardSection } from "./board-section";
-import { BoardRow } from "./departure-row";
+import { BoardSection } from "@/components/ui/board-section";
+import { BoardRow } from "./board-row";
 
 export function Experience({ section }: { section: Section }) {
   return (
-    <BoardSection section={section} icon={IconHistory}>
+    <BoardSection id={section.id} label={section.label} marker={IconHistory}>
       <ol className="border-t border-flap-edge">
         {roles.map((role) => {
           const isCurrent = role.end === null;

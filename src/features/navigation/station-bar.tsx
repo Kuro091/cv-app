@@ -1,8 +1,8 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { profile } from "@/content/profile";
 import { site } from "@/content/site";
-import { useFeature } from "@/features/flags/feature-flags";
-import { DeskLink } from "@/features/information-desk/desk-panel";
+import { DeskLinkItem } from "@/features/information-desk/desk-panel";
+import { departuresId } from "@/content/sections";
 import { cn } from "@/lib/cn";
 import { besideSectionMenu } from "./section-menu";
 
@@ -19,7 +19,6 @@ export function StationBar() {
   // Every platform is a departure, so on a platform page the departures stop stays lit.
   const onPlatform = pathname.startsWith("/work/");
   const onHome = pathname === "/";
-  const deskOn = useFeature("informationDesk");
 
   return (
     <header className={cn("print:hidden", besideSectionMenu)}>
@@ -41,7 +40,7 @@ export function StationBar() {
           <li>
             <Link
               to="/"
-              hash="departures"
+              hash={departuresId}
               activeOptions={sectionOnly}
               aria-current={onPlatform ? "true" : undefined}
               className={stop}
@@ -59,11 +58,7 @@ export function StationBar() {
               {site.labels.resume}
             </Link>
           </li>
-          {deskOn ? (
-            <li>
-              <DeskLink className={stop}>{site.labels.informationDesk}</DeskLink>
-            </li>
-          ) : null}
+          <DeskLinkItem className={stop}>{site.labels.informationDesk}</DeskLinkItem>
         </ul>
       </nav>
     </header>

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cva } from "class-variance-authority";
-import type { Line } from "@/content/schema";
+import type { CaseStudy, Line } from "@/content/schema";
 import { site } from "@/content/site";
 
 const plate = cva(
@@ -41,7 +41,7 @@ const lamp = cva("mr-2 size-2 shrink-0 rounded-full", {
 
 type Props = {
   platform?: { number: string; line: Line };
-  tone: "now" | "live" | "archived";
+  tone: CaseStudy["status"];
   children: ReactNode;
 };
 

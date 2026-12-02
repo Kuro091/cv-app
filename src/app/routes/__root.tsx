@@ -4,7 +4,7 @@ import { site } from "@/content/site";
 import { Corgi } from "@/features/corgi/corgi";
 import { InformationDesk } from "@/features/information-desk/desk-panel";
 import { besideSectionMenu } from "@/features/navigation/section-menu";
-import { mainContentId } from "@/features/navigation/sections";
+import { departuresId, mainContentId } from "@/content/sections";
 import { StationBar } from "@/features/navigation/station-bar";
 import { cn } from "@/lib/cn";
 import stylesUrl from "@/styles.css?url";
@@ -52,7 +52,7 @@ function NotFound() {
       </h1>
       <Link
         to="/"
-        hash="departures"
+        hash={departuresId}
         className="font-sign text-2xl tracking-[0.08em] text-dim uppercase underline decoration-flap-edge underline-offset-4 hover:text-ink hover:decoration-ink"
       >
         {site.labels.backToDepartures}

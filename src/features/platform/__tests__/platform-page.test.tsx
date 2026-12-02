@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { caseStudies } from "@/content/case-studies";
 import { site } from "@/content/site";
-import { platformSections } from "@/features/navigation/sections";
+import { platformSections } from "@/content/sections";
 import { stubMotionPreference } from "@/testing/motion-preference";
 import { renderInRouter } from "@/testing/render-in-router";
 import { stubNoWebGL } from "@/testing/webgl";

@@ -10,12 +10,11 @@ import { StationButton } from "@/components/ui/station-button";
 import { profile } from "@/content/profile";
 import type { LabelKey } from "@/content/schema";
 import { emailLink, site } from "@/content/site";
-import { useFeature } from "@/features/flags/feature-flags";
 import { DeskButton } from "@/features/information-desk/desk-panel";
-import type { Section } from "@/features/navigation/sections";
-import { BoardSection } from "./board-section";
-import { FlapText } from "./flap-text";
-import { iconNudge } from "./flap-in";
+import type { Section } from "@/content/sections";
+import { BoardSection } from "@/components/ui/board-section";
+import { FlapText } from "@/components/ui/flap-text";
+import { iconNudge } from "@/components/ui/board-motion";
 
 const bareAddress = (url: string) => {
   const { host, pathname } = new URL(url);
@@ -46,11 +45,14 @@ function BufferStop() {
 }
 
 export function Contact({ section }: { section: Section }) {
-  const deskOn = useFeature("informationDesk");
-
   return (
     // The menu marks the section crossing mid-screen, so the last one needs the height to reach that line.
-    <BoardSection section={section} icon={IconInfoCircle} className="min-h-[60svh]">
+    <BoardSection
+      id={section.id}
+      label={section.label}
+      marker={IconInfoCircle}
+      className="min-h-[60svh]"
+    >
       <div
         data-corgi-wave
         className="flex flex-col gap-8 rounded-md border-2 border-flap-edge p-5 md:gap-10 md:p-10"
@@ -79,16 +81,14 @@ export function Contact({ section }: { section: Section }) {
                 <IconMail aria-hidden="true" stroke={1.75} className={`size-6 ${iconNudge}`} />
                 {site.labels.emailMe}
               </StationButton>
-              {deskOn ? (
-                <DeskButton>
-                  <IconInfoCircle
-                    aria-hidden="true"
-                    stroke={1.75}
-                    className={`size-6 ${iconNudge}`}
-                  />
-                  {site.labels.informationDesk}
-                </DeskButton>
-              ) : null}
+              <DeskButton>
+                <IconInfoCircle
+                  aria-hidden="true"
+                  stroke={1.75}
+                  className={`size-6 ${iconNudge}`}
+                />
+                {site.labels.informationDesk}
+              </DeskButton>
             </div>
           </div>
           <ul className="border-t border-flap-edge">

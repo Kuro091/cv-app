@@ -14,19 +14,18 @@ import { MotionConfig, useMotionValue } from "motion/react";
 import { StationButton } from "@/components/ui/station-button";
 import type { LabelKey } from "@/content/schema";
 import { emailLink, site } from "@/content/site";
-import { tileFace } from "@/features/board/flap-text";
-import { CorgiDrawing } from "@/features/corgi/corgi-drawing";
+import { tileFace } from "@/components/ui/flap-text";
+import { CorgiDrawing } from "@/components/ui/corgi-drawing";
 import { useFeature } from "@/features/flags/feature-flags";
-import { homeSections } from "@/features/navigation/sections";
+import type { HomeSectionId } from "@/content/sections";
 import { cn } from "@/lib/cn";
 import { type ChatMessage, MESSAGE_LIMIT } from "./chat-request";
 import { type DeskStatus, useDesk } from "./use-desk";
 
-const contactId: (typeof homeSections)[number]["id"] = "contact";
+const contactId: HomeSectionId = "contact";
 
-const OpenDesk = createContext<() => void>(() => {
-  throw new Error("The information desk opens only inside InformationDesk");
-});
+// Empty while the desk is switched off, so everything that leads to it renders nothing.
+const OpenDesk = createContext<(() => void) | null>(null);
 
 const notices: Partial<Record<DeskStatus, LabelKey>> = {
   busy: "deskBusy",
@@ -214,7 +213,7 @@ function DeskPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-// The desk outlives every page, so a conversation carries on from one page to the next.
+// The desk's only switch; it outlives every page, so a conversation carries on from one page to the next.
 export function InformationDesk({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const deskOn = useFeature("informationDesk");
@@ -230,28 +229,32 @@ export function InformationDesk({ children }: { children: ReactNode }) {
 
 type DeskLinkProps = { className: string; onClick?: () => void; children: ReactNode };
 
-// Without scripts the link still leads to the contact board.
-export function DeskLink({ className, onClick, children }: DeskLinkProps) {
+// A stop in a list of places; without scripts it still leads to the contact board.
+export function DeskLinkItem({ className, onClick, children }: DeskLinkProps) {
   const openDesk = use(OpenDesk);
+  if (!openDesk) return null;
 
   return (
-    <a
-      href={`/#${contactId}`}
-      className={className}
-      onClick={(event) => {
-        event.preventDefault();
-        onClick?.();
-        openDesk();
-      }}
-    >
-      {children}
-    </a>
+    <li>
+      <a
+        href={`/#${contactId}`}
+        className={className}
+        onClick={(event) => {
+          event.preventDefault();
+          onClick?.();
+          openDesk();
+        }}
+      >
+        {children}
+      </a>
+    </li>
   );
 }
 
 // Shown only where scripts run; without them the contact board around it is the desk.
 export function DeskButton({ children }: { children: ReactNode }) {
   const openDesk = use(OpenDesk);
+  if (!openDesk) return null;
 
   return (
     <span className="hidden in-[.js]:contents">

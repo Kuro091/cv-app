@@ -379,6 +379,17 @@ export const caseStudies = z.array(caseStudySchema).parse([
   },
 ]);
 
-export function platformNumber(study: CaseStudy): string {
-  return String(caseStudies.findIndex((candidate) => candidate.slug === study.slug) + 1);
+const placeOf = (study: CaseStudy) =>
+  caseStudies.findIndex((candidate) => candidate.slug === study.slug);
+
+export const platformNumber = (study: CaseStudy): string => String(placeOf(study) + 1);
+
+// The departures either side of a study, wrapping round the board.
+export function neighboursOf(study: CaseStudy) {
+  const place = placeOf(study);
+  const count = caseStudies.length;
+  return {
+    previous: caseStudies[(place - 1 + count) % count],
+    next: caseStudies[(place + 1) % count],
+  };
 }

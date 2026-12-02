@@ -207,13 +207,8 @@ type Props = {
   flipOnMount?: boolean;
 };
 
-export function FlapText({
-  lines,
-  columns = Math.max(...lines.map(lettersIn)),
-  size,
-  tone,
-  flipOnMount = false,
-}: Props) {
+export function FlapText({ lines, columns: widest, size, tone, flipOnMount = false }: Props) {
+  const columns = widest ?? Math.max(...lines.map(lettersIn));
   const reduceMotion = useReducedMotion();
   const clock = useMotionValue(0);
   const { maxTile, minTile, gap, rowGap } = sizes[size];

@@ -363,7 +363,11 @@ const CORGI_LEAST_PIXELS = 18;
 // Smaller than every building, in world units to a body length.
 const CORGI_SCALE = 0.7;
 
-// The corgi's resting stop and size: the largest size, up to its usual one, at which some stop is clear of every plate.
+// World units to a body length for the trotting corgi, which may pass under a plate as it goes.
+export const trottingScale = (zoom: number) =>
+  Math.max(CORGI_SCALE * zoom, CORGI_LEAST_PIXELS) / zoom;
+
+// The resting corgi's stop and size: the largest size, up to its trotting one, at which some stop is clear of every plate.
 export function corgiRest({ plates, zoom, azimuth }: Frame, curve: Curve<Vector3>) {
   const { back, front, side, height } = CORGI_BOX;
   const roomAt = (stop: number, scale: number) => {
@@ -391,7 +395,7 @@ export function corgiRest({ plates, zoom, azimuth }: Frame, curve: Curve<Vector3
     const room = Math.max(...rooms);
     return { stop: CORGI_STOPS[rooms.indexOf(room)], room, scale };
   };
-  const usual = Math.max(CORGI_SCALE * zoom, CORGI_LEAST_PIXELS);
+  const usual = trottingScale(zoom) * zoom;
   const sizes = Array.from({ length: Math.ceil(usual) }, (_, step) => usual - step);
   for (const pixels of sizes) {
     const rest = restAt(pixels);
@@ -427,7 +431,13 @@ function Yard({ layout, corgiTrack, progress, highlighted, labels }: YardProps) 
   // The corgi's size and resting stop depend only on the framing, so they are found once per frame size.
   const corgi = useMemo(() => {
     const track = tracks.find((_, index) => index === corgiTrack);
-    return track && { curve: track.curve, ...corgiRest(frame, track.curve) };
+    return (
+      track && {
+        curve: track.curve,
+        rest: corgiRest(frame, track.curve),
+        trottingScale: trottingScale(frame.zoom),
+      }
+    );
   }, [tracks, corgiTrack, frame]);
   const scrolled = () => (reduceMotion ? RESTING_PROGRESS : progress.get());
   const running = () => (reduceMotion ? RESTING_PROGRESS : (clock.elapsedTime / RUN_SECONDS) % 1);
@@ -479,8 +489,8 @@ function Yard({ layout, corgiTrack, progress, highlighted, labels }: YardProps) 
           <CorgiGuide
             curve={corgi.curve}
             progress={progress}
-            rest={corgi.stop}
-            scale={corgi.scale}
+            rest={corgi.rest.stop}
+            scale={reduceMotion ? corgi.rest.scale : corgi.trottingScale}
             palette={palette}
           />
         )}

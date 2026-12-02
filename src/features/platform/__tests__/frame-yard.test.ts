@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, test } from "vite-plus/test";
 import { caseStudies } from "@/content/case-studies";
-import { corgiRest, corgiTrackOf, frameYard } from "../architecture-scene";
+import { corgiRest, corgiTrackOf, frameYard, trottingScale } from "../architecture-scene";
 import { layoutArchitecture } from "../layout-architecture";
 import { trackCurve } from "../scene-parts";
 
@@ -54,4 +54,15 @@ describe.each(caseStudies)("framing the $slug yard", ({ architecture }) => {
 
     expect(frame.clearance.plates).toBeGreaterThanOrEqual(0);
   });
+});
+
+test("on a phone the Faceless Studio corgi shrinks only to rest; trotting, it keeps the least size", () => {
+  const faceless = caseStudies.find((study) => study.slug === "faceless-studio");
+  if (!faceless) throw new Error("Faceless Studio is a case study");
+  const layout = layoutArchitecture(faceless.architecture);
+  const frame = frameYard(layout, phone, lettering);
+  const curve = trackCurve(frame.yard.edges[corgiTrackOf(layout)].points);
+
+  expect(trottingScale(frame.zoom) * frame.zoom).toBeCloseTo(18);
+  expect(corgiRest(frame, curve).scale).toBeLessThan(trottingScale(frame.zoom));
 });

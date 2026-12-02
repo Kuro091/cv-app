@@ -199,7 +199,8 @@ test("keyboard focus passes over the architecture scene", async ({ page }) => {
 
   await page
     .getByRole("navigation", { name: site.labels.stationBar })
-    .getByRole("link", { name: site.labels.informationDesk })
+    .getByRole("link")
+    .last()
     .focus();
   const backToDepartures = page.getByRole("link", { name: site.labels.backToDepartures });
   for (let presses = 0; presses < 60; presses += 1) {

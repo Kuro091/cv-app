@@ -49,7 +49,6 @@ const destinations = [
   [site.labels.experience, "/#experience"],
   [site.labels.resume, "/resume"],
   [site.labels.emailMe, emailLink],
-  [site.labels.informationDesk, "/#contact"],
 ];
 
 test("is a button reachable by Tab, ahead of the page, that says what it does", async () => {
@@ -63,7 +62,7 @@ test("is a button reachable by Tab, ahead of the page, that says what it does", 
   expect(corgiButton()).toHaveAttribute("aria-expanded", "false");
 });
 
-test("Enter feeds out a ticket listing the five places as links, and a trick", async () => {
+test("Enter feeds out a ticket listing the places as links, and a trick", async () => {
   const user = userEvent.setup();
   await renderSite();
   await user.tab();
@@ -89,7 +88,7 @@ test("Escape puts the ticket away and hands focus back to the corgi", async () =
 
   expect(corgiButton()).toHaveAttribute("aria-expanded", "false");
   expect(corgiButton()).toHaveFocus();
-  expect(screen.queryByRole("link", { name: site.labels.informationDesk })).toBeNull();
+  expect(screen.queryByRole("button", { name: site.labels.corgiTrick })).toBeNull();
 });
 
 test("a press anywhere else puts the ticket away", async () => {

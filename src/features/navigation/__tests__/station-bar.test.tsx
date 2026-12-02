@@ -1,8 +1,10 @@
 import { screen, within } from "@testing-library/react";
 import { expect, test } from "vite-plus/test";
 import { caseStudies } from "@/content/case-studies";
+import { features } from "@/content/features";
 import { profile } from "@/content/profile";
 import { site } from "@/content/site";
+import { FeatureFlags } from "@/features/flags/feature-flags";
 import { renderInRouter } from "@/testing/render-in-router";
 import { StationBar } from "../station-bar";
 
@@ -43,6 +45,25 @@ test.each(places)("on the $name page the station bar leads everywhere", async ({
     "/#departures",
   );
   expect(bar().getByRole("link", { name: site.labels.resume })).toHaveAttribute("href", "/resume");
+});
+
+test("the station bar has no information desk stop while the desk is switched off", async () => {
+  await renderInRouter(
+    <FeatureFlags value={{ ...features, informationDesk: false }}>
+      <StationBar />
+    </FeatureFlags>,
+  );
+
+  expect(bar().queryByRole("link", { name: site.labels.informationDesk })).toBeNull();
+});
+
+test("with the desk on, its stop still leads to the contact board where scripts do not run", async () => {
+  await renderInRouter(
+    <FeatureFlags value={{ ...features, informationDesk: true }}>
+      <StationBar />
+    </FeatureFlags>,
+  );
+
   expect(bar().getByRole("link", { name: site.labels.informationDesk })).toHaveAttribute(
     "href",
     "/#contact",

@@ -16,6 +16,7 @@ import type { LabelKey } from "@/content/schema";
 import { emailLink, site } from "@/content/site";
 import { tileFace } from "@/features/board/flap-text";
 import { CorgiDrawing } from "@/features/corgi/corgi-drawing";
+import { useFeature } from "@/features/flags/feature-flags";
 import { homeSections } from "@/features/navigation/sections";
 import { cn } from "@/lib/cn";
 import { type ChatMessage, MESSAGE_LIMIT } from "./chat-request";
@@ -216,6 +217,8 @@ function DeskPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
 // The desk outlives every page, so a conversation carries on from one page to the next.
 export function InformationDesk({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const deskOn = useFeature("informationDesk");
+  if (!deskOn) return children;
 
   return (
     <OpenDesk value={() => setOpen(true)}>

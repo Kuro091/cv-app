@@ -3,12 +3,21 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, expect, test } from "vite-plus/test";
+import type { ReactNode } from "react";
+import { features } from "@/content/features";
 import { emailLink, site } from "@/content/site";
 import { HomePage } from "@/features/board/home-page";
+import { Corgi } from "@/features/corgi/corgi";
+import { FeatureFlags } from "@/features/flags/feature-flags";
 import { StationBar } from "@/features/navigation/station-bar";
 import { stubMotionPreference } from "@/testing/motion-preference";
 import { renderInRouter } from "@/testing/render-in-router";
-import { type ChatMessage, REPLY_LIMIT, chatRequest } from "../chat-request";
+import {
+  CONVERSATION_CHARACTER_LIMIT,
+  type ChatMessage,
+  REPLY_LIMIT,
+  chatRequest,
+} from "../chat-request";
 import { InformationDesk } from "../desk-panel";
 
 const server = setupServer();
@@ -43,13 +52,18 @@ function answerWith(reply: () => Response) {
   return sent;
 }
 
+// The pages as the root lays them out, with the information desk switched on or off.
+function renderSite(deskOn: boolean, page: ReactNode = <StationBar />) {
+  return renderInRouter(
+    <FeatureFlags value={{ ...features, informationDesk: deskOn }}>
+      <InformationDesk>{page}</InformationDesk>
+    </FeatureFlags>,
+  );
+}
+
 async function openDesk() {
   const user = userEvent.setup();
-  await renderInRouter(
-    <InformationDesk>
-      <StationBar />
-    </InformationDesk>,
-  );
+  await renderSite(true);
   const opener = screen.getByRole("link", { name: site.labels.informationDesk });
   await user.click(opener);
   return {
@@ -205,15 +219,73 @@ test("the question box stops at 800 characters", async () => {
 
 test("the contact board opens the desk too", async () => {
   const user = userEvent.setup();
-  await renderInRouter(
-    <InformationDesk>
-      <HomePage />
-    </InformationDesk>,
-  );
+  await renderSite(true, <HomePage />);
   const contact = within(screen.getByRole("region", { name: site.labels.contact }));
 
   await user.click(contact.getByRole("button", { name: site.labels.informationDesk }));
 
   expect(screen.getByRole("dialog", { name: site.labels.informationDesk })).toBeInTheDocument();
   expect(question()).toHaveFocus();
+});
+
+test("the corgi's ticket opens the desk too", async () => {
+  const user = userEvent.setup();
+  await renderSite(
+    true,
+    <>
+      <Corgi />
+      <StationBar />
+    </>,
+  );
+
+  await user.click(screen.getByRole("button", { name: site.labels.corgiName }));
+  await user.click(screen.getAllByRole("link", { name: site.labels.informationDesk })[0]);
+
+  expect(screen.getByRole("dialog", { name: site.labels.informationDesk })).toBeInTheDocument();
+  expect(question()).toHaveFocus();
+});
+
+test("with the desk switched off, nothing on the site points at it and no panel is mounted", async () => {
+  const user = userEvent.setup();
+  await renderSite(
+    false,
+    <>
+      <StationBar />
+      <Corgi />
+      <HomePage />
+    </>,
+  );
+
+  await user.click(screen.getByRole("button", { name: site.labels.corgiName }));
+
+  expect(screen.getByRole("button", { name: site.labels.corgiName })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  expect(screen.queryByText(site.labels.informationDesk)).toBeNull();
+  expect(document.querySelector("dialog")).toBeNull();
+});
+
+test("a conversation past the character cap drops its oldest exchanges before it is sent", async () => {
+  const longReply = "a".repeat(CONVERSATION_CHARACTER_LIMIT / 3);
+  const sent = answerWith(() => streamed(longReply));
+  const { user, desk } = await openDesk();
+
+  for (let turn = 1; turn <= 3; turn += 1) {
+    await user.type(question(), `Question ${turn}{Enter}`);
+    await waitFor(() => expect(desk.getAllByText(longReply)).toHaveLength(turn));
+    await waitFor(() =>
+      expect(desk.getAllByText(longReply).at(-1)).toHaveAttribute("aria-busy", "false"),
+    );
+  }
+  await user.type(question(), "Question 4{Enter}");
+
+  await waitFor(() => expect(sent).toHaveLength(4));
+  expect(sent[3].map((message) => message.content.slice(0, 10))).toEqual([
+    "Question 2",
+    longReply.slice(0, 10),
+    "Question 3",
+    longReply.slice(0, 10),
+    "Question 4",
+  ]);
 });

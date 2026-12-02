@@ -10,6 +10,7 @@ import { StationButton } from "@/components/ui/station-button";
 import { profile } from "@/content/profile";
 import type { LabelKey } from "@/content/schema";
 import { emailLink, site } from "@/content/site";
+import { useFeature } from "@/features/flags/feature-flags";
 import { DeskButton } from "@/features/information-desk/desk-panel";
 import type { Section } from "@/features/navigation/sections";
 import { BoardSection } from "./board-section";
@@ -45,6 +46,8 @@ function BufferStop() {
 }
 
 export function Contact({ section }: { section: Section }) {
+  const deskOn = useFeature("informationDesk");
+
   return (
     // The menu marks the section crossing mid-screen, so the last one needs the height to reach that line.
     <BoardSection section={section} icon={IconInfoCircle} className="min-h-[60svh]">
@@ -76,14 +79,16 @@ export function Contact({ section }: { section: Section }) {
                 <IconMail aria-hidden="true" stroke={1.75} className={`size-6 ${iconNudge}`} />
                 {site.labels.emailMe}
               </StationButton>
-              <DeskButton>
-                <IconInfoCircle
-                  aria-hidden="true"
-                  stroke={1.75}
-                  className={`size-6 ${iconNudge}`}
-                />
-                {site.labels.informationDesk}
-              </DeskButton>
+              {deskOn ? (
+                <DeskButton>
+                  <IconInfoCircle
+                    aria-hidden="true"
+                    stroke={1.75}
+                    className={`size-6 ${iconNudge}`}
+                  />
+                  {site.labels.informationDesk}
+                </DeskButton>
+              ) : null}
             </div>
           </div>
           <ul className="border-t border-flap-edge">

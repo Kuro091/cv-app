@@ -1,6 +1,7 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { profile } from "@/content/profile";
 import { site } from "@/content/site";
+import { useFeature } from "@/features/flags/feature-flags";
 import { DeskLink } from "@/features/information-desk/desk-panel";
 import { cn } from "@/lib/cn";
 import { besideSectionMenu } from "./section-menu";
@@ -18,6 +19,7 @@ export function StationBar() {
   // Every platform is a departure, so on a platform page the departures stop stays lit.
   const onPlatform = pathname.startsWith("/work/");
   const onHome = pathname === "/";
+  const deskOn = useFeature("informationDesk");
 
   return (
     <header className={cn("print:hidden", besideSectionMenu)}>
@@ -57,9 +59,11 @@ export function StationBar() {
               {site.labels.resume}
             </Link>
           </li>
-          <li>
-            <DeskLink className={stop}>{site.labels.informationDesk}</DeskLink>
-          </li>
+          {deskOn ? (
+            <li>
+              <DeskLink className={stop}>{site.labels.informationDesk}</DeskLink>
+            </li>
+          ) : null}
         </ul>
       </nav>
     </header>

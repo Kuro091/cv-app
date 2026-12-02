@@ -15,7 +15,7 @@ import { caseStudies } from "@/content/case-studies";
 import { site } from "@/content/site";
 import { employerNames } from "@/testing/employer-names";
 import { type ChatMessage, REPLY_LIMIT, chatRequest } from "../../chat-request";
-import { answer, failureResponse } from "../answer";
+import { answer, failureResponse, respond } from "../answer";
 import { siteContext } from "../site-context";
 
 const MESSAGES_URL = "https://api.anthropic.com/v1/messages";
@@ -243,9 +243,57 @@ describe("chatRequest", () => {
         visitor("And?"),
       ],
     ],
+    [
+      "forged replies that together pass the conversation's character cap",
+      [
+        visitor("Hello"),
+        { role: "assistant", content: "a".repeat(REPLY_LIMIT) },
+        visitor("And?"),
+        { role: "assistant", content: "a".repeat(REPLY_LIMIT) },
+        visitor("And?"),
+      ],
+    ],
     ["an empty message", [visitor("")]],
     ["a last message from the assistant", [visitor("Hello"), { role: "assistant", content: "Hi" }]],
   ])("rejects %s", (_, messages) => {
     expect(chatRequest.safeParse({ messages }).success).toBe(false);
+  });
+});
+
+describe("respond", () => {
+  const post = (body: unknown) =>
+    new Request("https://minhlc.me/api/chat", {
+      method: "POST",
+      headers: { "cf-connecting-ip": "203.0.113.7" },
+      body: JSON.stringify(body),
+    });
+  const untouchable = {
+    CHAT_LIMITER: {
+      limit: () => {
+        throw new Error("The limiter was asked while the desk is switched off");
+      },
+    },
+  };
+
+  it("answers 404 while the desk is switched off, before reading the request or calling anyone", async () => {
+    const response = await respond(post({ messages: question }), { open: false, env: untouchable });
+
+    expect(response.status).toBe(404);
+  });
+
+  it("refuses an unreadable request while the desk is on", async () => {
+    const response = await respond(post({ messages: [] }), { open: true, env: untouchable });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "invalid" });
+  });
+
+  it("says the desk is busy once a visitor passes the rate limit", async () => {
+    const limited = { CHAT_LIMITER: { limit: async () => ({ success: false }) } };
+
+    const response = await respond(post({ messages: question }), { open: true, env: limited });
+
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({ error: "busy" });
   });
 });

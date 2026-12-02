@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { caseStudies } from "../src/content/case-studies";
+import { features } from "../src/content/features";
 import { profile } from "../src/content/profile";
 import { site } from "../src/content/site";
 
@@ -29,7 +30,11 @@ for (const width of [1440, 390, 360]) {
       }) => {
         await page.goto(path);
         const bar = stationBar(page);
-        const stops = [site.labels.departures, site.labels.resume, site.labels.informationDesk];
+        const stops = [
+          site.labels.departures,
+          site.labels.resume,
+          ...(features.informationDesk ? [site.labels.informationDesk] : []),
+        ];
 
         await expect(bar.getByRole("link")).toHaveText(
           path === "/" ? stops : [profile.name, ...stops],

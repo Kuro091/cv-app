@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { CONVERSATION_LIMIT, type ChatMessage, chatRequest } from "./chat-request";
+import {
+  CONVERSATION_LIMIT,
+  type ChatMessage,
+  chatRequest,
+  fitsConversation,
+} from "./chat-request";
 
 export type DeskStatus = "idle" | "streaming" | "busy" | "closed" | "unavailable";
 
@@ -8,10 +13,11 @@ const refusals = new Map<number, DeskStatus>([
   [503, "closed"],
 ]);
 
-// Dropping whole exchanges from the front keeps the conversation opening with a question.
+// Drops whole exchanges from the front until the conversation fits, so it always opens with a question.
 function latest(messages: ChatMessage[]): ChatMessage[] {
-  const kept = messages.slice(-CONVERSATION_LIMIT);
-  return kept.at(0)?.role === "assistant" ? kept.slice(1) : kept;
+  const recent = messages.slice(-CONVERSATION_LIMIT);
+  const kept = recent.slice(recent.findIndex((message) => message.role === "user"));
+  return fitsConversation(kept) ? kept : latest(kept.slice(1));
 }
 
 function withReply(messages: ChatMessage[], text: string): ChatMessage[] {

@@ -23,6 +23,7 @@ import {
 import { useEffect, useLayoutEffect, useState } from "react";
 import type { LabelKey } from "@/content/schema";
 import { emailLink, site } from "@/content/site";
+import { useFeature } from "@/features/flags/feature-flags";
 import { DeskLink } from "@/features/information-desk/desk-panel";
 import { homeSections } from "@/features/navigation/sections";
 import { cn } from "@/lib/cn";
@@ -154,6 +155,8 @@ function useFeed(opensUp: boolean) {
 
 export function CorgiTicket({ id, opensUp, clear, open, onChoose, onTrick }: Props) {
   const { scope, clipPath, y } = useFeed(opensUp);
+  const deskOn = useFeature("informationDesk");
+  const shown = deskOn ? destinations : destinations.filter((place) => !("desk" in place));
   // Measured before paint, so the paper's room follows its real size at any text size.
   const [paperHeight, setPaperHeight] = useState<number>();
 
@@ -199,7 +202,7 @@ export function CorgiTicket({ id, opensUp, clear, open, onChoose, onTrick }: Pro
           )}
         >
           <ul>
-            {destinations.map((destination) => (
+            {shown.map((destination) => (
               <li key={destination.label}>
                 <DestinationLink destination={destination} onChoose={onChoose} />
               </li>

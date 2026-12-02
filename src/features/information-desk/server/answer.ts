@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { site } from "@/content/site";
-import { type ChatMessage, REPLY_TOKEN_LIMIT } from "../chat-request";
+import { type ChatMessage, REPLY_TOKEN_LIMIT, chatRequest } from "../chat-request";
 import { siteContext } from "./site-context";
 
 const SYSTEM_RULES = `You are the information desk on the portfolio site of Minh, a software engineer. Answer visitors' questions about Minh's work.
@@ -91,4 +91,32 @@ export function failureResponse(error: unknown): Response {
     return Response.json({ error: "unavailable" }, { status: 502 });
   }
   throw error;
+}
+
+// wrangler.jsonc no longer declares the key, so the generated worker types leave it out; `wrangler secret put` sets it.
+type DeskEnv = { CHAT_LIMITER: RateLimit; ANTHROPIC_API_KEY?: string };
+
+export async function respond(
+  request: Request,
+  { open, env }: { open: boolean; env: DeskEnv },
+): Promise<Response> {
+  if (!open) return new Response(null, { status: 404 });
+
+  const body = chatRequest.safeParse(await request.json().catch(() => null));
+  const visitorAddress = request.headers.get("cf-connecting-ip");
+  const unreadable = !body.success || visitorAddress === null;
+  if (unreadable) return Response.json({ error: "invalid" }, { status: 400 });
+
+  const { success: withinLimit } = await env.CHAT_LIMITER.limit({ key: visitorAddress });
+  if (!withinLimit) return Response.json({ error: "busy" }, { status: 429 });
+
+  // One retry covers a passing outage; the spend cap's 429 never clears, so more only add delay.
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1 });
+  return answer({ messages: body.data.messages, client }).then(
+    (reply) =>
+      new Response(reply, {
+        headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+      }),
+    failureResponse,
+  );
 }

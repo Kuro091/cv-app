@@ -1,5 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { features } from "../src/content/features";
 import { site } from "../src/content/site";
+
+test.skip(!features.informationDesk, "The built site has the information desk switched off");
 
 const answer = "Minh is building a construction console with a Laravel back end.";
 
@@ -78,10 +81,16 @@ test("the board behind the open desk does not scroll under the wheel", async ({ 
   await expect(questionBox(page)).toBeFocused();
 
   await page.mouse.move(300, 450);
+  // Marks the html once the wheel has reached the page and two frames have painted after it.
+  await page.evaluate(() => {
+    const mark = () => document.documentElement.setAttribute("data-wheeled", "");
+    addEventListener("wheel", () => requestAnimationFrame(() => requestAnimationFrame(mark)), {
+      once: true,
+    });
+  });
   await page.mouse.wheel(0, 1200);
 
-  // A wheel scroll lands over a few frames; this waits past them before reading the position.
-  await page.waitForTimeout(500);
+  await expect(page.locator("html")).toHaveAttribute("data-wheeled");
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 

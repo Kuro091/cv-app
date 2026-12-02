@@ -6,11 +6,11 @@ import { StationButton } from "../station-button";
 test("renders a link when href is given", () => {
   render(
     <StationButton variant="primary" href="mailto:someone@example.com">
-      Book a call
+      Email me
     </StationButton>,
   );
 
-  expect(screen.getByRole("link", { name: "Book a call" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Email me" })).toHaveAttribute(
     "href",
     "mailto:someone@example.com",
   );

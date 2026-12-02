@@ -14,7 +14,7 @@ test("shows the platform number on its line color beside the label", () => {
 });
 
 test("reads as the label alone when there is no number", () => {
-  const { container } = render(<Sign tone="archived">Earlier boards</Sign>);
+  const { container } = render(<Sign tone="archived">Archived</Sign>);
 
-  expect(container).toHaveTextContent(/^Earlier boards$/);
+  expect(container).toHaveTextContent(/^Archived$/);
 });

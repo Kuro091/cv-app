@@ -7,7 +7,7 @@ import { yearSpan } from "@/lib/year-span";
 import { BoardSection } from "./board-section";
 import { BoardRow } from "./departure-row";
 
-export function EarlierBoards({ section }: { section: Section }) {
+export function Experience({ section }: { section: Section }) {
   return (
     <BoardSection section={section} icon={IconHistory}>
       <ol className="border-t border-flap-edge">
@@ -16,6 +16,7 @@ export function EarlierBoards({ section }: { section: Section }) {
           return (
             <li key={role.id}>
               <BoardRow
+                kind="role"
                 period={yearSpan(role.start, role.end, site.labels.present)}
                 title={role.employer}
                 detail={role.title}

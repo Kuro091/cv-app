@@ -29,13 +29,12 @@ for (const width of [1440, 390, 360]) {
       }) => {
         await page.goto(path);
         const bar = stationBar(page);
+        const stops = [site.labels.departures, site.labels.resume, site.labels.informationDesk];
 
-        await expect(bar.getByRole("link")).toHaveText([
-          profile.name,
-          site.labels.departures,
-          site.labels.resume,
-          site.labels.informationDesk,
-        ]);
+        await expect(bar.getByRole("link")).toHaveText(
+          path === "/" ? stops : [profile.name, ...stops],
+        );
+        await expect(bar).toHaveCSS("font-size", width < 768 ? "14px" : "18px");
         const lastStop = await boxOf(bar.getByRole("link").last());
         expect(lastStop.x + lastStop.width).toBeLessThanOrEqual(width - 16);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -47,15 +46,16 @@ for (const width of [1440, 390, 360]) {
 }
 
 for (const width of [1440, 390]) {
-  test(`at ${width} wide the station bar's name stands at one spot on every page`, async ({
+  test(`at ${width} wide the station bar's first stop, the location on home and the name elsewhere, stands at one spot`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 });
     const spots: number[] = [];
     for (const path of pages) {
       await page.goto(path);
-      const name = await boxOf(stationBar(page).getByRole("link", { name: profile.name }));
-      spots.push(name.x);
+      const first = path === "/" ? profile.location : profile.name;
+      const stop = await boxOf(stationBar(page).getByText(first, { exact: true }));
+      spots.push(stop.x);
     }
 
     expect(new Set(spots).size).toBe(1);

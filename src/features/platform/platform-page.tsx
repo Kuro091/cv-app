@@ -184,10 +184,7 @@ export function PlatformPage({ study }: { study: CaseStudy }) {
     <>
       <SectionMenu sections={platformSections} />
       {/* The header's line runs the full window width; the page clips it at the window's edges. */}
-      <main
-        data-line={study.line}
-        className={cn("overflow-x-clip pb-16 md:pb-0", besideSectionMenu)}
-      >
+      <main data-line={study.line} className={cn("overflow-x-clip", besideSectionMenu)}>
         <header className="relative isolate flex flex-col gap-6 py-12 md:py-20">
           <LineMap
             routes={[{ line: study.line, ...platformRoute }]}
@@ -197,7 +194,7 @@ export function PlatformPage({ study }: { study: CaseStudy }) {
           />
           <h1>
             <FlapText
-              text={study.title}
+              lines={[study.title]}
               columns={28}
               size="small"
               tone={study.status === "now" ? "amber" : "ink"}

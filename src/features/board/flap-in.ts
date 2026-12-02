@@ -12,6 +12,9 @@ export function useFlapIn<Element extends HTMLElement>() {
   return { ref, "data-flap": isInView ? "open" : "closed" };
 }
 
+// A card or row lifts off the board under the pointer or focus.
+export const lift = "motion-safe:hover:-translate-y-0.5 motion-safe:focus-visible:-translate-y-0.5";
+
 // An icon inside a hovered or focused control nudges up, as a sign plate does when tapped.
 export const iconNudge =
   "transition-transform duration-(--motion-quick) ease-out motion-safe:group-hover:-translate-y-0.5 motion-safe:group-focus-visible:-translate-y-0.5";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { TICKET_HEIGHT, type Yard, homePoint, ticketRoom } from "../corgi-yard";
+import { MOUTH, type Yard, homePoint, paperRoom, ticketRoom } from "../corgi-yard";
 
 // A 1000 by 800 window with a 100 by 80 corgi: home is 8px in from the right and bottom edges.
 const open: Yard = { width: 1000, height: 800, corgi: { width: 100, height: 80 }, always: [] };
@@ -44,33 +44,28 @@ describe("home", () => {
 describe("the ticket", () => {
   const desk = { ...open, width: 1440, height: 900, corgi: { width: 128, height: 97 } };
   const corgiAtHome = box(1304, 795, 1432, 892);
-  const mouthY = 795 + 128 * 0.41;
+  const mouthY = 795 + 128 * MOUTH.down;
 
-  test("opens up from the corgi at home and stops short of navigation above when it fits", () => {
+  test("opens up from the corgi at home, with clear room up to navigation above", () => {
     const yard = { ...desk, always: [box(1100, 325, 1296, 535)] };
 
     expect(ticketRoom(corgiAtHome, yard)).toEqual({
       opensUp: true,
-      room: expect.closeTo(mouthY - 535 - 8, 1),
+      clear: expect.closeTo(mouthY - 535 - 8, 1),
+      open: expect.closeTo(mouthY - 8, 1),
     });
   });
 
-  test("lies over navigation rather than scroll when the clear room is short of the whole ticket", () => {
-    const yard = { ...desk, always: [box(1100, 325, 1296, mouthY - 8 - (TICKET_HEIGHT - 20))] };
-
-    expect(ticketRoom(corgiAtHome, yard).room).toBeCloseTo(mouthY - 8, 1);
-  });
-
-  test("lies over navigation across the mouth", () => {
+  test("counts navigation across the mouth as no clear room at all", () => {
     const yard = { ...desk, always: [box(1007, 835, 1296, 869)] };
 
-    expect(ticketRoom(corgiAtHome, yard).room).toBeCloseTo(mouthY - 8, 1);
+    expect(ticketRoom(corgiAtHome, yard).clear).toBeLessThan(0);
   });
 
   test("ignores what lies beside the paper", () => {
     const yard = { ...desk, always: [box(0, 325, 900, 700)] };
 
-    expect(ticketRoom(corgiAtHome, yard).room).toBeCloseTo(mouthY - 8, 1);
+    expect(ticketRoom(corgiAtHome, yard).clear).toBeCloseTo(mouthY - 8, 1);
   });
 
   test("opens down from a corgi in the top half of the window", () => {
@@ -78,7 +73,15 @@ describe("the ticket", () => {
 
     expect(ticketRoom(top, desk)).toEqual({
       opensUp: false,
-      room: expect.closeTo(900 - (8 + 128 * 0.41) - 8, 1),
+      clear: expect.closeTo(900 - (8 + 128 * MOUTH.down) - 8, 1),
+      open: expect.closeTo(900 - (8 + 128 * MOUTH.down) - 8, 1),
     });
+  });
+
+  test("the paper stops short of navigation when it fits there, and lies over it rather than scroll when it does not", () => {
+    const room = { clear: 300, open: 700 };
+
+    expect(paperRoom(280, room)).toBe(300);
+    expect(paperRoom(320, room)).toBe(700);
   });
 });

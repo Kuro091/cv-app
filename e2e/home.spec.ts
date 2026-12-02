@@ -1,5 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
-import { lowestTextContrastOverLineMap } from "./line-map-contrast";
+import { expect, test, type Page } from "@playwright/test";
 
 const statement = "I build systems that stay easy to change.";
 const tilesAtRest = "IBUILDSYSTEMSTHATSTAYEASYTOCHANGE.";
@@ -18,7 +17,7 @@ test.describe("at 1440 by 900", () => {
 
     await expect(page.getByRole("heading", { level: 1, name: "Luu Cong Minh" })).toBeInViewport();
     await expect(statementTiles(page)).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole("link", { name: "Book a call" }).first()).toBeInViewport();
+    await expect(page.getByRole("link", { name: "Email me" }).first()).toBeInViewport();
     await expect(page.getByRole("link", { name: "Download résumé" })).toBeInViewport();
     await expect(page.getByRole("link", { name: /Now boarding/i })).toBeInViewport({ ratio: 1 });
   });
@@ -55,7 +54,7 @@ for (const viewport of [
     await page.goto("/");
 
     await expect(statementTiles(page)).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole("link", { name: "Book a call" }).first()).toBeInViewport();
+    await expect(page.getByRole("link", { name: "Email me" }).first()).toBeInViewport();
     await expect(page.getByRole("link", { name: /Now boarding/i })).toBeInViewport({ ratio: 1 });
   });
 }
@@ -77,49 +76,55 @@ test.describe("at 390 by 844", () => {
     expect(rowTops).toBeGreaterThanOrEqual(4);
   });
 
-  test("the now boarding row sits fully above the bottom bar", async ({ page }) => {
+  test("there is no section menu, and the corgi rests clear of the now boarding row's text", async ({
+    page,
+  }) => {
     await page.goto("/");
-    const [row, bar] = await Promise.all(
-      [
-        page.getByRole("link", { name: /Now boarding/i }),
-        page.getByRole("navigation", { name: "Sections" }),
-      ].map((element) => element.boundingBox()),
-    );
 
-    expect(row && bar && row.y + row.height <= bar.y).toBe(true);
+    await expect(page.getByRole("navigation", { name: "Sections" })).toBeHidden();
+    const corgi = await page
+      .getByRole("button", { name: "Station-master corgi menu" })
+      .boundingBox();
+    const texts = await page
+      .getByRole("link", { name: /Now boarding/i })
+      .locator("span")
+      .evaluateAll((spans) =>
+        spans.map((span) => {
+          const range = document.createRange();
+          range.selectNodeContents(span);
+          const { left, top, right, bottom } = range.getBoundingClientRect();
+          return { left, top, right, bottom };
+        }),
+      );
+    for (const text of texts) {
+      const covered =
+        corgi &&
+        text.left < corgi.x + corgi.width &&
+        corgi.x < text.right &&
+        text.top < corgi.y + corgi.height &&
+        corgi.y < text.bottom;
+      expect(covered).toBeFalsy();
+    }
   });
 });
 
-for (const viewport of [
-  { width: 390, height: 844 },
-  { width: 360, height: 780 },
-]) {
-  test.describe(`bottom bar at ${viewport.width} by ${viewport.height}`, () => {
-    test.use({ viewport });
+for (const width of [768, 1024, 1280, 1440, 1920]) {
+  test(`at ${width} wide the statement keeps three rows and stops clear of the section menu`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const words = statementTiles(page).locator(":scope > span > span");
 
-    for (const [sectionId, label] of [
-      ["earlier", "Earlier boards"],
-      ["side-projects", "Side projects"],
-    ]) {
-      test(`every sign stays inside the gutters while ${label} is current`, async ({ page }) => {
-        await page.goto("/");
-        const menu = page.getByRole("navigation", { name: "Sections" });
-
-        await page
-          .locator(`#${sectionId}`)
-          .evaluate((section) => section.scrollIntoView({ behavior: "instant" }));
-        await expect(menu.getByRole("link", { name: label })).toHaveAttribute(
-          "aria-current",
-          "location",
-        );
-
-        const lastSignRight = await menu
-          .getByRole("link")
-          .last()
-          .evaluate((sign) => sign.getBoundingClientRect().right);
-        expect(lastSignRight).toBeLessThanOrEqual(viewport.width - 16);
-      });
-    }
+    const tops = await words.evaluateAll(
+      (groups) => new Set(groups.map((group) => group.getBoundingClientRect().top)).size,
+    );
+    expect(tops).toBe(3);
+    const statementRight = await words.evaluateAll((groups) =>
+      Math.max(...groups.map((group) => group.getBoundingClientRect().right)),
+    );
+    const menu = await page.getByRole("navigation", { name: "Sections" }).boundingBox();
+    expect(menu && menu.x - statementRight).toBeGreaterThanOrEqual(24);
   });
 }
 
@@ -136,52 +141,36 @@ test.describe("with reduced motion", () => {
   });
 });
 
-// The blank top flap has folded away and the photo's lower flap lies over the blank one.
-function photoShows(portrait: Locator) {
-  return portrait.evaluate((photo) => {
-    const { left, top, width, height } = photo.getBoundingClientRect();
-    const middle = left + width / 2;
-    const upperHalf = document.elementFromPoint(middle, top + height / 4);
-    const lowerHalf = document.elementFromPoint(middle, top + (height * 3) / 4);
-    return (
-      upperHalf === photo && Boolean(lowerHalf?.closest("[data-testid=portrait-photo-bottom]"))
-    );
-  });
-}
-
-test("the portrait flips in on a blank flap and settles on the photo", async ({ page }) => {
+test("the portrait is a plain photo with nothing laid over it", async ({ page }) => {
   await page.goto("/");
   const portrait = page.getByRole("img", { name: "Luu Cong Minh" });
 
-  await expect.poll(() => photoShows(portrait)).toBe(false);
-  await expect.poll(() => photoShows(portrait)).toBe(true);
+  const onTop = await portrait.evaluate((photo) => {
+    const { left, top, width, height } = photo.getBoundingClientRect();
+    return [0.25, 0.5, 0.75].every(
+      (share) => document.elementFromPoint(left + width / 2, top + height * share) === photo,
+    );
+  });
+  expect(onTop).toBe(true);
 });
 
-test.describe("with reduced motion, the portrait", () => {
-  test.use({ reducedMotion: "reduce" });
+test("the first screen stands on a plain board with no line map", async ({ page }) => {
+  await page.goto("/");
 
-  test("shows the photo at once and stays still", async ({ page }) => {
-    await page.goto("/");
-    const portrait = page.getByRole("img", { name: "Luu Cong Minh" });
-
-    expect(await photoShows(portrait)).toBe(true);
-    await page.waitForTimeout(1200);
-    expect(await photoShows(portrait)).toBe(true);
-  });
+  await expect(page.getByRole("region", { name: "Start" }).getByTestId("line-map")).toHaveCount(0);
 });
 
-for (const viewport of [
-  { width: 1440, height: 900 },
-  { width: 390, height: 844 },
-]) {
-  test(`at ${viewport.width} every text run on the first screen keeps 4.5:1 over the line map`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport);
-    await page.goto("/");
-    const start = page.getByRole("region", { name: "Start" });
-
-    const lowest = await lowestTextContrastOverLineMap(start, start.getByTestId("line-map"));
-    expect(lowest.contrast, lowest.text).toBeGreaterThanOrEqual(4.5);
+test("with scripts on, the statement waits on blank flaps until they turn to its text", async ({
+  page,
+}) => {
+  await page.route("**/*.js", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
   });
-}
+  await page.goto("/", { waitUntil: "commit" });
+  const firstLetter = statementTiles(page).locator("[class*='aspect-'] > span").first();
+
+  await expect(firstLetter).toHaveCSS("visibility", "hidden");
+  await expect(statementTiles(page)).toHaveText(tilesAtRest, { timeout: 6000 });
+  await expect(firstLetter).toHaveCSS("visibility", "visible");
+});

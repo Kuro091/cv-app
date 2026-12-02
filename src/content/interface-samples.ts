@@ -307,21 +307,30 @@ export const facelessStudio = {
   },
 } as const;
 
-export const menuBar = {
+export const claudeSounds = {
   summary:
-    "The Mac menu bar with the Claude Sounds menu open under its speaker icon: open the app, mute all sounds, mute for an hour or until morning, the master volume and quit.",
-  clock: "Tue 09:41",
+    "The Claude Sounds window: voice clips, each set to play when Claude finishes or needs input, with its own volume and an on switch, under a master volume meter and buttons to mute everything or add a clip from a link.",
   appName: "Claude Sounds",
-  groups: [
-    [{ label: "Open Claude Sounds", kind: "item" }],
-    [
-      { label: "Mute all sounds", kind: "item" },
-      { label: "Mute for 1 hour", kind: "item" },
-      { label: "Mute until 8:00", kind: "item" },
-    ],
-    [{ label: "Master volume", kind: "submenu" }],
-    [{ label: "Quit", kind: "item" }],
+  muteAll: "Mute all sounds",
+  volume: 0.7,
+  addFromUrl: "Add from URL",
+  settings: "Settings",
+  filters: [
+    { label: "All", current: true },
+    { label: "Recently played", current: false },
+    { label: "Finished", current: false },
+    { label: "Needs input", current: false },
+    { label: "Off", current: false },
+    { label: "Several voices", current: false },
   ],
+  events: ["Finished", "Needs input"],
+  clips: [
+    { name: "meme sobek pirate poop deck", plays: "Finished" },
+    { name: "meme hel taunt directed freya", plays: "Needs input" },
+    { name: "meme sobek kaiju taunt 4", plays: "Finished" },
+    { name: "meme tyr other g h", plays: "Needs input" },
+  ],
+  footer: "Drop audio files anywhere in this window to add them",
 } as const;
 
 export const videoPlayer = {

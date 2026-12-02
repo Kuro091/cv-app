@@ -16,24 +16,25 @@ export function StationBar() {
   const pathname = useLocation({ select: (location) => location.pathname });
   // Every platform is a departure, so on a platform page the departures stop stays lit.
   const onPlatform = pathname.startsWith("/work/");
+  const onHome = pathname === "/";
 
   return (
     <header className={cn("print:hidden", besideSectionMenu)}>
-      {/* Tighter lettering on a phone keeps the name and all three stops on one rail down to 360 wide. */}
+      {/* On a phone the stops take a second rail, so neither rail needs smaller lettering. */}
       <nav
         data-corgi-avoid="always"
         aria-label={site.labels.stationBar}
-        className="flex h-station-bar items-stretch justify-between gap-x-3 border-b border-flap-edge font-sign text-[0.8125rem] tracking-[0.06em] whitespace-nowrap uppercase md:gap-x-6 md:text-lg md:tracking-[0.14em]"
+        className="grid h-station-bar grid-rows-2 border-b border-flap-edge font-sign text-sm tracking-[0.08em] whitespace-nowrap uppercase md:flex md:items-stretch md:justify-between md:gap-x-6 md:text-lg md:tracking-[0.14em]"
       >
-        <Link
-          to="/"
-          activeOptions={pageOnly}
-          aria-current={pathname === "/" ? "page" : undefined}
-          className={cn(stop, "text-ink")}
-        >
-          {profile.name}
-        </Link>
-        <ul className="flex items-stretch gap-3 md:gap-9">
+        {/* The home page's name stands in its own flaps, so the bar gives the location there instead. */}
+        {onHome ? (
+          <p className="flex items-center text-dim">{profile.location}</p>
+        ) : (
+          <Link to="/" activeOptions={pageOnly} className={cn(stop, "w-fit text-ink")}>
+            {profile.name}
+          </Link>
+        )}
+        <ul className="flex items-stretch gap-6 md:gap-9">
           <li>
             <Link
               to="/"

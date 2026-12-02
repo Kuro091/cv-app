@@ -6,12 +6,12 @@ const year = z.int().positive();
 
 const labelKeySchema = z.enum([
   "start",
-  "bookCall",
+  "emailMe",
+  "role",
   "downloadResume",
   "informationDesk",
   "nowBoarding",
   "departures",
-  "earlierBoards",
   "sideProjects",
   "credentials",
   "contact",
@@ -58,7 +58,6 @@ const labelKeySchema = z.enum([
   "recreatedNote",
   "corgiName",
   "corgiHint",
-  "corgiMenu",
   "corgiTrick",
   "corgiBark",
   "corgiSit",
@@ -72,14 +71,14 @@ export const siteSchema = z.object({
   email: z.email(),
   linkedin: z.url(),
   github: z.url(),
-  bookingUrl: z.url(),
+  emailUrl: z.url(),
   labels: z.record(labelKeySchema, text),
 });
 
 export const profileSchema = z.object({
   name: text,
   headline: text,
-  statement: text,
+  statement: z.array(text).min(1),
   portrait: text,
   location: text,
   availability: text,
@@ -194,7 +193,7 @@ const imageSchema = z.object({
 
 const projectVisualSchema = z.discriminatedUnion("kind", [
   imageSchema.extend({ kind: z.literal("screenshot"), alt: text }),
-  z.object({ kind: z.literal("recreated"), drawing: z.enum(["menuBar", "videoPlayer"]) }),
+  z.object({ kind: z.literal("recreated"), drawing: z.enum(["claudeSounds", "videoPlayer"]) }),
 ]);
 
 export type ProjectVisual = z.infer<typeof projectVisualSchema>;

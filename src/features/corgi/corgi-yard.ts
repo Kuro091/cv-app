@@ -13,12 +13,10 @@ export type Yard = {
 // How far the corgi keeps from the window's edges and from what it must not cover.
 const EDGE = 8;
 
-// Where the mouth sits in the drawing facing into the page, as shares of the drawing's width.
-export const MOUTH = { across: 0.13, down: 0.41 };
+// The middle of the open mouth in the barking pose it serves the ticket in, as shares of the drawing's width.
+export const MOUTH = { across: 0.13, down: 0.43 };
 
 export const TICKET_WIDTH = 256;
-// Six 40px lines, the perforation between them and the stub; the paper never scrolls its lines.
-export const TICKET_HEIGHT = 270;
 // The paper's corner tucks this far into the mouth.
 export const TICKET_TUCK = 12;
 
@@ -38,7 +36,7 @@ export function homePoint({ width, height, corgi, always }: Yard): Point {
   return { x, y: Math.round(Math.max(EDGE, y)) };
 }
 
-// Lies over navigation rather than scroll when the whole ticket does not fit before it.
+// The room before any navigation in the paper's way, and the whole room up to the window's edge.
 export function ticketRoom(drawing: Box, yard: Yard) {
   const width = drawing.right - drawing.left;
   const mouth = { x: drawing.left + width * MOUTH.across, y: drawing.top + width * MOUTH.down };
@@ -52,8 +50,16 @@ export function ticketRoom(drawing: Box, yard: Yard) {
       ? { near: mouth.y - box.bottom, far: mouth.y - box.top }
       : { near: box.top - mouth.y, far: box.bottom - mouth.y },
   );
-  const end = Math.min(open, ...spans.filter(({ far }) => far > 0).map(({ near }) => near - EDGE));
-  return { opensUp, room: end >= TICKET_HEIGHT ? end : open };
+  const clear = Math.min(
+    open,
+    ...spans.filter(({ far }) => far > 0).map(({ near }) => near - EDGE),
+  );
+  return { opensUp, clear, open };
+}
+
+// Lies over navigation rather than scroll when the whole paper does not fit before it.
+export function paperRoom(paperHeight: number, { clear, open }: { clear: number; open: number }) {
+  return paperHeight <= clear ? clear : open;
 }
 
 const hasArea = (box: DOMRect) => box.width > 1 && box.height > 1;

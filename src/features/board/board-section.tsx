@@ -30,12 +30,6 @@ export function BoardSection({ section, icon: Icon, className, children }: Props
           flapIn,
         )}
       >
-        <span
-          aria-hidden="true"
-          className="inline-flex h-12 min-w-10 items-center justify-center rounded-sm bg-flap text-dim tabular-nums"
-        >
-          {section.number}
-        </span>
         <Icon aria-hidden="true" stroke={1.5} className="size-6 shrink-0 text-dim md:size-8" />
         {site.labels[section.label]}
       </h2>

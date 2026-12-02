@@ -39,9 +39,12 @@
   --motion-fade: 320ms;
   --ease-flap: cubic-bezier(0.16, 1, 0.3, 1);
 
-  --spacing-station-bar: 2.75rem;
-  /* The corgi's width; from md up the section menu's column is this plus 0.5rem either side, so the corgi's home sits there. */
-  --spacing-corgi: 5rem;
+  --spacing-station-bar: 5.5rem;
+  --spacing-corgi: 3.5rem;
+  /* Space kept free at a phone's bottom edge, where the corgi rests. */
+  --spacing-corgi-room: 4rem;
+  /* From md the column right of the content holds the section menu and, at its foot, the corgi's home. */
+  --spacing-section-menu: 10.5rem;
 
   /* A flap swinging down from its hinge into place, and the quick half-turn a row's number plate ticks over. */
   --animate-flap-in: flap-in 280ms var(--ease-flap) both;
@@ -74,6 +77,7 @@
 @media (width >= 64rem) {
   :root {
     --spacing-corgi: 8rem;
+    --spacing-section-menu: 12rem;
   }
 }
 

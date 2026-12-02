@@ -46,9 +46,9 @@ const announced = () => screen.getByRole("status").textContent;
 
 const destinations = [
   [site.labels.departures, "/#departures"],
-  [site.labels.earlierBoards, "/#earlier"],
+  [site.labels.experience, "/#experience"],
   [site.labels.resume, "/resume"],
-  [site.labels.bookCall, site.bookingUrl],
+  [site.labels.emailMe, site.emailUrl],
   [site.labels.informationDesk, "/#contact"],
 ];
 

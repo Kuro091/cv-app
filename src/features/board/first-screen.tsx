@@ -2,109 +2,53 @@ import { Link } from "@tanstack/react-router";
 import { StationButton } from "@/components/ui/station-button";
 import { caseStudies } from "@/content/case-studies";
 import { profile } from "@/content/profile";
-import type { Line } from "@/content/schema";
 import { site } from "@/content/site";
 import type { Section } from "@/features/navigation/sections";
 import { mainStack } from "./departure-row";
 import { FlapText } from "./flap-text";
-import { LineMap, type Route } from "./line-map";
-import { Portrait } from "./portrait";
 
 const [boarding] = caseStudies.filter((study) => study.status === "now");
 
-// Drawn on a 1440 by 900 board; lines run off its edges, and the middle band is what a phone shows.
-const network: Record<Line, Omit<Route, "line">> = {
-  green: {
-    points: [
-      [-40, 150],
-      [1060, 150],
-      [1250, -40],
-    ],
-    stations: [
-      [300, 150],
-      [600, 150],
-    ],
-  },
-  blue: {
-    points: [
-      [600, -40],
-      [600, 300],
-      [860, 560],
-      [860, 940],
-    ],
-    stations: [
-      [600, 150],
-      [860, 700],
-    ],
-  },
-  red: {
-    points: [
-      [1480, 440],
-      [1120, 440],
-      [860, 700],
-      [-40, 700],
-    ],
-    stations: [
-      [860, 700],
-      [420, 700],
-    ],
-  },
-  violet: {
-    points: [
-      [1480, 780],
-      [1100, 780],
-      [960, 640],
-      [960, 380],
-      [700, 120],
-      [700, -40],
-    ],
-    stations: [[1040, 780]],
-  },
-  teal: {
-    points: [
-      [-40, 520],
-      [200, 520],
-      [480, 240],
-      [480, -40],
-    ],
-    stations: [[200, 520]],
-  },
-};
-
-const routes = caseStudies.map((study) => ({ line: study.line, ...network[study.line] }));
+const PHOTO_SIZE = 440;
+const statementColumns = Math.max(...profile.statement.map((line) => line.length));
 
 export function FirstScreen({ section }: { section: Section }) {
   return (
     <section
       id={section.id}
       aria-label={site.labels[section.label]}
-      className="relative isolate flex min-h-[calc(100svh-4rem-var(--spacing-station-bar))] flex-col md:min-h-[calc(100svh-var(--spacing-station-bar))]"
+      className="flex min-h-[calc(100svh-var(--spacing-station-bar)-var(--spacing-corgi-room))] flex-col md:min-h-[calc(100svh-var(--spacing-station-bar))]"
     >
-      {/* Wider than the board so its lines run under the page gutters; the page clips it at the window's edges. */}
-      <LineMap
-        routes={routes}
-        width={1440}
-        height={900}
-        className="absolute top-0 -left-40 -z-10 h-full w-[calc(100%+20rem)]"
-      />
-
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-4 pt-4 md:gap-x-6 md:gap-y-6 md:pt-5">
-        <p className="col-span-2 font-sign text-base tracking-[0.14em] text-dim uppercase md:col-span-1 md:text-lg">
-          <span className="map-label">{profile.location}</span>
-        </p>
-        <Portrait className="col-start-2 row-start-2 w-16 self-end md:row-span-2 md:row-start-1 md:self-start md:w-44 lg:w-[min(220px,22svh)] short:lg:w-[18svh]" />
-        <h1 className="col-start-1 row-start-2 self-end">
-          <FlapText text={profile.name} columns={13} size="small" tone="amber" animate={false} />
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] content-start items-start gap-x-4 gap-y-2 pt-4 md:grid-rows-[auto_1fr] md:gap-x-6 md:gap-y-3 md:pt-5">
+        <h1>
+          <FlapText lines={[profile.name]} columns={13} size="small" tone="ink" animate={false} />
         </h1>
+        <p className="col-span-2 row-start-2 text-base text-dim md:col-span-1 md:text-lg">
+          {site.labels.role}
+        </p>
+        <img
+          src={profile.portrait}
+          alt={profile.name}
+          width={PHOTO_SIZE}
+          height={PHOTO_SIZE}
+          className="col-start-2 row-start-1 aspect-square w-16 rounded-sm object-cover md:row-span-2 md:w-44 lg:w-[min(220px,22svh)] short:lg:w-[18svh]"
+        />
       </div>
 
       <div className="flex flex-1 flex-col justify-center gap-6 py-4 md:gap-7 md:py-7 short:gap-5 short:py-3">
-        <p>
-          <FlapText text={profile.statement} columns={17} size="large" tone="ink" animate />
+        {/* On short laptop windows the tiles size to the window's height, so the board still ends on the now boarding row. */}
+        <p className="short:max-w-[140svh]">
+          <FlapText
+            lines={profile.statement}
+            columns={statementColumns}
+            size="large"
+            tone="ink"
+            animate
+          />
         </p>
         <div className="mt-2 flex flex-wrap items-end gap-4 short:mt-0">
-          <StationButton variant="primary" href={site.bookingUrl}>
-            {site.labels.bookCall}
+          <StationButton variant="primary" href={site.emailUrl}>
+            {site.labels.emailMe}
           </StationButton>
           <StationButton variant="outline" href="/resume.pdf" download>
             {site.labels.downloadResume}
@@ -115,7 +59,7 @@ export function FirstScreen({ section }: { section: Section }) {
       <Link
         to="/work/$slug"
         params={{ slug: boarding.slug }}
-        className="grid gap-x-8 gap-y-1 border-t-2 border-flap-edge bg-board py-5 font-sign text-xl tracking-[0.06em] text-dim uppercase transition-colors duration-(--motion-quick) ease-out hover:text-ink md:grid-cols-[11rem_minmax(0,1fr)_auto] md:items-center md:py-7 md:text-[1.75rem] short:py-4"
+        className="grid gap-x-8 gap-y-1 border-t-2 border-flap-edge py-5 font-sign text-xl tracking-[0.06em] text-dim uppercase transition-colors duration-(--motion-quick) ease-out hover:text-ink md:grid-cols-[11rem_minmax(0,1fr)_auto] md:items-center md:py-7 md:text-[1.75rem] short:py-4"
       >
         <span className="text-amber">{site.labels.nowBoarding}</span>
         <span className="text-ink">{boarding.title}</span>

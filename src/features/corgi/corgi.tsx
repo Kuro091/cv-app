@@ -395,7 +395,7 @@ type ControlOptions = {
 };
 
 function useControls({ mode, send, still, refs, x, y }: ControlOptions) {
-  const [ticket, setTicket] = useState({ opensUp: false, room: 0 });
+  const [ticket, setTicket] = useState({ opensUp: false, clear: 0, open: 0 });
 
   function putAwayOnEscape(event: ReactKeyboardEvent) {
     if (event.key !== "Escape" || mode !== "serving") return;
@@ -474,9 +474,6 @@ function CorgiButton({ ref, mode, pose, look, facing, hintId, ticketId, controls
         )}
       >
         <CorgiDrawing pose={pose} look={look} />
-      </span>
-      <span className="mx-auto -mt-1 block w-fit rounded-sm bg-flap px-2 py-1 font-sign text-sm leading-none tracking-[0.16em] text-ink uppercase shadow-flap md:hidden">
-        {site.labels.corgiMenu}
       </span>
     </button>
   );

@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
 import { inView } from "motion/react";
 import { site } from "@/content/site";
-import { cn } from "@/lib/cn";
 import type { Section } from "./sections";
 
-// Pages with the menu keep their content and station bar clear of its column on the right, which
-// also fits the corgi's home; --gutter lets a full-bleed backdrop reach back to the window's left edge.
+// Content and the station bar keep clear of the menu's column; --gutter lets a full-bleed backdrop reach the window's left edge.
 export const besideSectionMenu =
-  "pr-4 pl-(--gutter) [--gutter:--spacing(4)] md:pr-[calc(var(--spacing-corgi)+--spacing(4))] md:[--gutter:--spacing(10)] lg:[--gutter:--spacing(16)]";
+  "pr-4 pl-(--gutter) [--gutter:--spacing(4)] md:pr-section-menu md:[--gutter:--spacing(10)] lg:[--gutter:--spacing(16)]";
 
 // The section crossing the middle of the screen is current; when two sit side by side, the later one wins.
 function useCurrentSection(sections: readonly Section[]): string | undefined {
@@ -30,23 +28,21 @@ function useCurrentSection(sections: readonly Section[]): string | undefined {
   return sections.findLast((section) => crossing.includes(section.id))?.id;
 }
 
-type MenuSignProps = { section: Section; isCurrent: boolean };
+type MenuWordProps = { section: Section; isCurrent: boolean };
 
-function MenuSign({ section, isCurrent }: MenuSignProps) {
+function MenuWord({ section, isCurrent }: MenuWordProps) {
   return (
     <li>
       <a
         href={`#${section.id}`}
         aria-current={isCurrent ? "location" : undefined}
-        className={cn(
-          "group relative flex h-10 w-10 items-center justify-center rounded-sm font-sign text-xl tabular-nums transition-colors duration-(--motion-quick) ease-out md:w-14",
-          isCurrent ? "bg-amber text-board" : "bg-flap text-dim hover:text-ink",
-        )}
+        className="group flex items-center gap-2.5 py-1.5 font-sign text-sm tracking-[0.1em] whitespace-nowrap text-dim uppercase transition-colors duration-(--motion-quick) ease-out hover:text-ink aria-[current]:text-ink lg:text-base"
       >
-        <span aria-hidden="true">{section.number}</span>
-        <span className="tracking-[0.08em] whitespace-nowrap uppercase max-md:sr-only md:pointer-events-none md:absolute md:right-full md:mr-3 md:rounded-sm md:bg-flap-edge md:px-3 md:py-1.5 md:text-lg md:text-ink md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-visible:opacity-100">
-          {site.labels[section.label]}
-        </span>
+        <span
+          aria-hidden="true"
+          className="h-0.5 w-3 shrink-0 bg-ink opacity-0 transition-opacity duration-(--motion-quick) ease-out group-aria-[current]:opacity-100"
+        />
+        {site.labels[section.label]}
       </a>
     </li>
   );
@@ -54,6 +50,7 @@ function MenuSign({ section, isCurrent }: MenuSignProps) {
 
 type Props = { sections: readonly Section[] };
 
+// Phones go without it; the station bar and the corgi's ticket carry navigation there.
 export function SectionMenu({ sections }: Props) {
   const current = useCurrentSection(sections);
 
@@ -61,11 +58,11 @@ export function SectionMenu({ sections }: Props) {
     <nav
       data-corgi-avoid="always"
       aria-label={site.labels.sectionMenu}
-      className="fixed inset-x-0 bottom-0 z-10 border-t-2 border-flap-edge bg-board px-4 py-2 md:inset-x-auto md:top-1/2 md:right-6 md:bottom-auto md:-translate-y-1/2 md:border-0 md:bg-transparent md:p-0 lg:right-12"
+      className="fixed top-1/2 right-4 z-10 -translate-y-1/2 max-md:hidden lg:right-6"
     >
-      <ol className="flex justify-between gap-1 md:flex-col md:gap-2.5">
+      <ol>
         {sections.map((section) => (
-          <MenuSign key={section.id} section={section} isCurrent={section.id === current} />
+          <MenuWord key={section.id} section={section} isCurrent={section.id === current} />
         ))}
       </ol>
     </nav>

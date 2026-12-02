@@ -9,19 +9,35 @@ import { StationBar } from "../station-bar";
 const [study] = caseStudies;
 
 const places = [
-  { name: "home", path: "/", current: profile.name },
-  { name: "résumé", path: "/resume", current: site.labels.resume },
-  { name: "platform", path: `/work/${study.slug}`, current: site.labels.departures },
+  { name: "home", path: "/", current: [] },
+  { name: "résumé", path: "/resume", current: [site.labels.resume] },
+  { name: "platform", path: `/work/${study.slug}`, current: [site.labels.departures] },
 ];
 
 function bar() {
   return within(screen.getByRole("navigation", { name: site.labels.stationBar }));
 }
 
+test("on the home page the station bar gives the location where other pages name him", async () => {
+  await renderInRouter(<StationBar />, "/");
+
+  expect(bar().getByText(profile.location)).toBeInTheDocument();
+  expect(bar().queryByRole("link", { name: profile.name })).toBeNull();
+});
+
+test.each(places.slice(1))(
+  "on the $name page the station bar's name leads home",
+  async ({ path }) => {
+    await renderInRouter(<StationBar />, path);
+
+    expect(bar().getByRole("link", { name: profile.name })).toHaveAttribute("href", "/");
+    expect(bar().queryByText(profile.location)).toBeNull();
+  },
+);
+
 test.each(places)("on the $name page the station bar leads everywhere", async ({ path }) => {
   await renderInRouter(<StationBar />, path);
 
-  expect(bar().getByRole("link", { name: profile.name })).toHaveAttribute("href", "/");
   expect(bar().getByRole("link", { name: site.labels.departures })).toHaveAttribute(
     "href",
     "/#departures",
@@ -39,5 +55,5 @@ test.each(places)("the station bar marks where the $name page sits", async ({ pa
   const marked = bar()
     .getAllByRole("link")
     .filter((link) => link.hasAttribute("aria-current"));
-  expect(marked.map((link) => link.textContent)).toEqual([current]);
+  expect(marked.map((link) => link.textContent)).toEqual(current);
 });

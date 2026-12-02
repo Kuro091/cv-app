@@ -4,20 +4,20 @@ import { cn } from "@/lib/cn";
 import { Contact } from "./contact";
 import { Credentials } from "./credentials";
 import { Departures } from "./departures";
-import { EarlierBoards } from "./earlier-boards";
+import { Experience } from "./experience";
 import { FirstScreen } from "./first-screen";
 import { SideProjects } from "./side-projects";
 
 export function HomePage() {
-  const [start, departures, earlier, sideProjects, credentials, contact] = homeSections;
+  const [start, departures, experience, sideProjects, credentials, contact] = homeSections;
 
   return (
     <>
       <SectionMenu sections={homeSections} />
-      <main className={cn("overflow-x-clip pb-16 md:pb-0", besideSectionMenu)}>
+      <main className={cn("overflow-x-clip", besideSectionMenu)}>
         <FirstScreen section={start} />
         <Departures section={departures} />
-        <EarlierBoards section={earlier} />
+        <Experience section={experience} />
         <SideProjects section={sideProjects} />
         <Credentials section={credentials} />
         <Contact section={contact} />

@@ -23,7 +23,7 @@ export const sideProjects = z.array(sideProjectSchema).parse([
       "A menu-bar app and command-line tool that plays voice lines when Claude Code hooks fire.",
     stack: ["Tauri", "Rust", "React"],
     icon: { src: "/images/projects/claude-sounds-icon.svg", width: 1024, height: 1024 },
-    visual: { kind: "recreated", drawing: "menuBar" },
+    visual: { kind: "recreated", drawing: "claudeSounds" },
   },
   {
     name: "GPS video web component",

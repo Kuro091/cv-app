@@ -52,7 +52,8 @@ function RootDocument({ children }: { children: ReactNode }) {
       <head>
         <HeadContent />
       </head>
-      <body>
+      {/* On a phone the last content scrolls up clear of the corgi resting in the corner. */}
+      <body className="max-md:pb-corgi-room print:pb-0">
         <StationBar />
         <Corgi />
         {children}

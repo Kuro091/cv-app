@@ -12,9 +12,9 @@ test("home is prerendered", async ({ page }) => {
   expect(prerendered).toContain('content="https://minhlc.me/og.png"');
 });
 
-test("each prerendered page already marks its place in the station bar", async () => {
+test("each prerendered page already marks its place in the station bar, home by its location", async () => {
   const marks = [
-    { file: "index.html", mark: /<a[^>]*aria-current="page"[^>]*>Luu Cong Minh</ },
+    { file: "index.html", mark: /aria-label="Station"[^>]*><p[^>]*>Hanoi, Viet Nam</ },
     { file: "resume/index.html", mark: /<a[^>]*aria-current="page"[^>]*>Résumé</ },
     {
       file: "work/driver-tablet-app/index.html",

@@ -4,8 +4,8 @@ import {
   IconFileText,
   IconHistory,
   IconInfoCircle,
+  IconMail,
   IconPaw,
-  IconPhoneCall,
   IconTrain,
   type TablerIcon,
 } from "@tabler/icons-react";
@@ -20,14 +20,14 @@ import {
   useReducedMotion,
   useTransform,
 } from "motion/react";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import type { LabelKey } from "@/content/schema";
 import { site } from "@/content/site";
 import { homeSections } from "@/features/navigation/sections";
 import { cn } from "@/lib/cn";
-import { MOUTH, TICKET_TUCK, TICKET_WIDTH } from "./corgi-yard";
+import { MOUTH, TICKET_TUCK, TICKET_WIDTH, paperRoom } from "./corgi-yard";
 
-const [, departures, earlier, , , contact] = homeSections;
+const [, departures, experience, , , contact] = homeSections;
 
 type Destination = { label: LabelKey; icon: TablerIcon } & (
   | { section: string }
@@ -37,9 +37,9 @@ type Destination = { label: LabelKey; icon: TablerIcon } & (
 
 const destinations: Destination[] = [
   { label: "departures", icon: IconTrain, section: departures.id },
-  { label: "earlierBoards", icon: IconHistory, section: earlier.id },
+  { label: "experience", icon: IconHistory, section: experience.id },
   { label: "resume", icon: IconFileText, page: "/resume" },
-  { label: "bookCall", icon: IconPhoneCall, href: site.bookingUrl },
+  { label: "emailMe", icon: IconMail, href: site.emailUrl },
   { label: "informationDesk", icon: IconInfoCircle, section: contact.id },
 ];
 
@@ -98,7 +98,8 @@ const tear = { duration: 0.34, ease: [0.5, 0, 0.9, 0.6] } as const;
 type Props = {
   id: string;
   opensUp: boolean;
-  room: number;
+  clear: number;
+  open: number;
   onChoose: () => void;
   onTrick: () => void;
 };
@@ -142,8 +143,14 @@ function useFeed(opensUp: boolean) {
   return { scope, clipPath, y };
 }
 
-export function CorgiTicket({ id, opensUp, room, onChoose, onTrick }: Props) {
+export function CorgiTicket({ id, opensUp, clear, open, onChoose, onTrick }: Props) {
   const { scope, clipPath, y } = useFeed(opensUp);
+  // Measured before paint, so the paper's room follows its real size at any text size.
+  const [paperHeight, setPaperHeight] = useState<number>();
+
+  useLayoutEffect(() => {
+    setPaperHeight(scope.current.offsetHeight);
+  }, [scope]);
 
   // A zero-sized anchor at the mouth; a top margin in percent is a share of the drawing's width.
   return (
@@ -158,7 +165,8 @@ export function CorgiTicket({ id, opensUp, room, onChoose, onTrick }: Props) {
         style={{
           clipPath,
           y,
-          maxHeight: room,
+          maxHeight:
+            paperHeight === undefined ? undefined : paperRoom(paperHeight, { clear, open }),
           width: TICKET_WIDTH,
           right: -TICKET_TUCK,
           ...(opensUp ? { bottom: 0 } : { top: 0 }),

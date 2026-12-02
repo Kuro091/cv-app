@@ -10,7 +10,7 @@ import {
   facelessStudio,
   helpdeskAutomation,
   medicalSalesApp,
-  menuBar,
+  claudeSounds,
   videoPlayer,
 } from "../interface-samples";
 import { profile } from "../profile";
@@ -40,7 +40,7 @@ const allContent = {
   helpdeskAutomation,
   medicalSalesApp,
   facelessStudio,
-  menuBar,
+  claudeSounds,
   videoPlayer,
 };
 

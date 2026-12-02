@@ -27,7 +27,7 @@ import {
 import { numberPlate } from "@/components/ui/sign";
 import type { CaseStudy, Decision } from "@/content/schema";
 import { site } from "@/content/site";
-import { iconNudge } from "@/features/board/flap-in";
+import { iconNudge, lift } from "@/features/board/flap-in";
 import { cn } from "@/lib/cn";
 
 const pictograms = {
@@ -83,7 +83,10 @@ function Signal({ decision, number, stops, onPoint, onFocusChange }: SignalProps
       onPointerLeave={point([])}
       onFocus={() => onFocusChange(decision.nodes)}
       onBlur={() => onFocusChange([])}
-      className="group relative flex h-full flex-col gap-4 overflow-hidden rounded-md border-2 border-flap-edge bg-flap px-5 pt-7 pb-5 transition-[border-color,transform] duration-(--motion-quick) ease-out hover:border-(--line) focus-visible:border-(--line) motion-safe:hover:-translate-y-0.5 motion-safe:focus-visible:-translate-y-0.5 md:px-7 md:pt-8 md:pb-6"
+      className={cn(
+        "group relative flex h-full flex-col gap-4 overflow-hidden rounded-md border-2 border-flap-edge bg-flap px-5 pt-7 pb-5 transition-[border-color,transform] duration-(--motion-quick) ease-out hover:border-(--line) focus-visible:border-(--line) md:px-7 md:pt-8 md:pb-6",
+        lift,
+      )}
     >
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5 bg-(--line)" />
       <div className="flex items-center gap-3 font-sign text-lg tracking-[0.1em] uppercase">

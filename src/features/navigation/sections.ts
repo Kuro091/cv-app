@@ -1,18 +1,18 @@
 import type { LabelKey } from "@/content/schema";
 
-export type Section = { id: string; label: LabelKey; number: string };
+export type Section = { id: string; label: LabelKey };
 
 export const homeSections = [
-  { id: "start", label: "start", number: "1" },
-  { id: "departures", label: "departures", number: "2" },
-  { id: "earlier", label: "earlierBoards", number: "3" },
-  { id: "side-projects", label: "sideProjects", number: "4" },
-  { id: "credentials", label: "credentials", number: "5" },
-  { id: "contact", label: "contact", number: "6" },
+  { id: "start", label: "start" },
+  { id: "departures", label: "departures" },
+  { id: "experience", label: "experience" },
+  { id: "side-projects", label: "sideProjects" },
+  { id: "credentials", label: "credentials" },
+  { id: "contact", label: "contact" },
 ] as const satisfies readonly Section[];
 
 export const platformSections = [
-  { id: "what-it-does", label: "whatItDoes", number: "1" },
-  { id: "architecture", label: "architecture", number: "2" },
-  { id: "decisions", label: "decisions", number: "3" },
+  { id: "what-it-does", label: "whatItDoes" },
+  { id: "architecture", label: "architecture" },
+  { id: "decisions", label: "decisions" },
 ] as const satisfies readonly Section[];

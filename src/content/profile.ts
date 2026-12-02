@@ -3,7 +3,7 @@ import { profileSchema } from "./schema";
 export const profile = profileSchema.parse({
   name: "Luu Cong Minh",
   headline: "Senior full-stack engineer who ships production AI automation",
-  statement: "I build systems that stay easy to change.",
+  statement: ["I build systems", "that stay easy", "to change."],
   portrait: "/images/portrait.webp",
   location: "Hanoi, Viet Nam",
   availability: "Open to remote full-time roles and contract work",

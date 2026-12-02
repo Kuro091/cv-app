@@ -1,5 +1,6 @@
-import { IconArrowUpRight, IconCertificate, IconSchool } from "@tabler/icons-react";
+import { IconCertificate, IconSchool } from "@tabler/icons-react";
 import type { ReactNode } from "react";
+import { OutboundArrow } from "@/components/ui/outbound-arrow";
 import { certifications, education } from "@/content/credentials";
 import { site } from "@/content/site";
 import type { Section } from "@/features/navigation/sections";
@@ -63,11 +64,7 @@ export function Credentials({ section }: { section: Section }) {
                 detail={certification.issuer}
                 period={String(certification.year)}
               />
-              <IconArrowUpRight
-                aria-hidden="true"
-                stroke={1.75}
-                className="ml-auto size-5 shrink-0 self-start text-dim transition-[color,transform] duration-(--motion-quick) ease-out group-hover:text-ink group-focus-visible:text-ink motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5"
-              />
+              <OutboundArrow className="self-start" />
             </a>
           </li>
         ))}

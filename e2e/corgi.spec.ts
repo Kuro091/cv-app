@@ -45,16 +45,13 @@ async function carry(page: Page, to: { x: number; y: number }) {
   await page.mouse.up();
 }
 
-// Home is 8px in from the right edge and from the bottom, or from the top of a menu bar along the bottom.
+// Home is 8px in from the right edge and from the bottom.
 async function expectAtHome(page: Page, timeout = 5000) {
   await expect(async () => {
     const { width, height } = await windowSize(page);
-    const menu = page.getByRole("navigation", { name: site.labels.sectionMenu });
-    const bar = (await menu.count()) > 0 ? await boxOf(menu) : null;
-    const floor = bar && bar.y + bar.height >= height - 1 ? bar.y : height;
     const box = await boxOf(corgi(page));
     expect(Math.abs(box.x + box.width - (width - 8))).toBeLessThanOrEqual(1);
-    expect(Math.abs(box.y + box.height - (floor - 8))).toBeLessThanOrEqual(1);
+    expect(Math.abs(box.y + box.height - (height - 8))).toBeLessThanOrEqual(1);
   }).toPass({ timeout });
 }
 
@@ -76,7 +73,7 @@ for (const viewport of [
 
         await expectInside(page, box);
         const taken = [page.getByRole("navigation", { name: site.labels.stationBar })];
-        if (path !== "/resume") {
+        if (path !== "/resume" && viewport.width >= 768) {
           taken.push(page.getByRole("navigation", { name: site.labels.sectionMenu }));
         }
         for (const element of taken) expect(overlaps(box, await boxOf(element))).toBe(false);
@@ -159,17 +156,21 @@ test.describe("on a platform page at 1440", () => {
   });
 });
 
-for (const viewport of [
-  { width: 1440, height: 900 },
-  { width: 1280, height: 800 },
-  { width: 1366, height: 720 },
-  { width: 390, height: 844 },
-]) {
-  test(`at ${viewport.width} by ${viewport.height} the open ticket shows every line without scrolling`, async ({
+for (const [viewport, textSize] of [
+  [{ width: 1440, height: 900 }, "16px"],
+  [{ width: 1280, height: 800 }, "16px"],
+  [{ width: 1366, height: 720 }, "16px"],
+  [{ width: 390, height: 844 }, "16px"],
+  [{ width: 1440, height: 900 }, "20px"],
+] as const) {
+  test(`at ${viewport.width} by ${viewport.height} with ${textSize} text the open ticket shows every line without scrolling`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
     await page.goto("/");
+    await page.evaluate((size) => {
+      document.documentElement.style.fontSize = size;
+    }, textSize);
 
     await corgi(page).click();
 
@@ -268,4 +269,18 @@ test("printing hides the corgi", async ({ page }) => {
   await page.emulateMedia({ media: "print" });
 
   await expect(corgi(page)).toBeHidden();
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("it is drawn small, with no label beside it, since its name says what it opens", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const box = await boxOf(corgi(page));
+
+    expect(box.width).toBeLessThanOrEqual(56);
+    await expect(corgi(page)).toHaveText("");
+  });
 });

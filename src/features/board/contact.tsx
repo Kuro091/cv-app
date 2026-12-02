@@ -1,12 +1,11 @@
 import {
-  IconArrowUpRight,
   IconBrandGithub,
   IconBrandLinkedin,
   IconInfoCircle,
   IconMail,
-  IconPhoneCall,
   type TablerIcon,
 } from "@tabler/icons-react";
+import { OutboundArrow } from "@/components/ui/outbound-arrow";
 import { StationButton } from "@/components/ui/station-button";
 import { profile } from "@/content/profile";
 import type { LabelKey } from "@/content/schema";
@@ -22,7 +21,7 @@ const bareAddress = (url: string) => {
 };
 
 const connections: { label: LabelKey; icon: TablerIcon; href: string; shown: string }[] = [
-  { label: "email", icon: IconMail, href: `mailto:${site.email}`, shown: site.email },
+  { label: "email", icon: IconMail, href: site.emailUrl, shown: site.email },
   {
     label: "linkedin",
     icon: IconBrandLinkedin,
@@ -55,7 +54,7 @@ export function Contact({ section }: { section: Section }) {
         <BufferStop />
         <h3>
           <FlapText
-            text={site.labels.endOfTheLine}
+            lines={[site.labels.endOfTheLine]}
             columns={15}
             size="large"
             tone="ink"
@@ -71,9 +70,9 @@ export function Contact({ section }: { section: Section }) {
               />
               {profile.availability}
             </p>
-            <StationButton variant="primary" href={site.bookingUrl}>
-              <IconPhoneCall aria-hidden="true" stroke={1.75} className={`size-6 ${iconNudge}`} />
-              {site.labels.bookCall}
+            <StationButton variant="primary" href={site.emailUrl}>
+              <IconMail aria-hidden="true" stroke={1.75} className={`size-6 ${iconNudge}`} />
+              {site.labels.emailMe}
             </StationButton>
           </div>
           <ul className="border-t border-flap-edge">
@@ -96,11 +95,7 @@ export function Contact({ section }: { section: Section }) {
                     </span>
                     <span className="truncate text-base text-ink">{shown}</span>
                   </span>
-                  <IconArrowUpRight
-                    aria-hidden="true"
-                    stroke={1.75}
-                    className="ml-auto size-5 shrink-0 text-dim transition-[color,transform] duration-(--motion-quick) ease-out group-hover:text-ink group-focus-visible:text-ink motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5"
-                  />
+                  <OutboundArrow />
                 </a>
               </li>
             ))}

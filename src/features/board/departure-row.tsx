@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { yearSpan } from "@/lib/year-span";
 import { interfaces } from "@/features/platform/interfaces/registry";
 import { DomainLabel } from "./domain-label";
+import { lift } from "./flap-in";
 
 type Tone = CaseStudy["status"];
 
@@ -15,7 +16,14 @@ export function mainStack(stack: string[]): string {
   return stack.slice(0, 3).join(" · ");
 }
 
+// Departures lead to a platform; roles are only listed, so their titles stand smaller.
+const titleSizes = {
+  departure: "text-2xl",
+  role: "text-xl",
+};
+
 type BoardRowProps = {
+  kind: keyof typeof titleSizes;
   period: string;
   title: string;
   detail: ReactNode;
@@ -25,7 +33,16 @@ type BoardRowProps = {
   preview?: ReactNode;
 };
 
-export function BoardRow({ period, title, detail, stack, tone, status, preview }: BoardRowProps) {
+export function BoardRow({
+  kind,
+  period,
+  title,
+  detail,
+  stack,
+  tone,
+  status,
+  preview,
+}: BoardRowProps) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 border-b border-flap-edge px-3 py-4 md:grid-cols-[10rem_minmax(0,1fr)_minmax(0,20rem)_7.5rem] md:py-5">
       <span className="font-sign text-lg tracking-[0.06em] text-dim tabular-nums uppercase md:text-xl">
@@ -34,7 +51,8 @@ export function BoardRow({ period, title, detail, stack, tone, status, preview }
       <span className="col-span-2 flex flex-col gap-1 md:col-span-1">
         <span
           className={cn(
-            "font-sign text-2xl leading-tight tracking-[0.04em] uppercase",
+            "font-sign leading-tight tracking-[0.04em] uppercase",
+            titleSizes[kind],
             tone === "archived" ? "text-dim" : "text-ink",
           )}
         >
@@ -54,11 +72,12 @@ export function BoardRow({ period, title, detail, stack, tone, status, preview }
 }
 
 // A row lifts off the board under the pointer or focus while its sign ticks over.
-const rowLink =
-  "group/row relative block rounded-sm transition-[background-color,transform] duration-(--motion-quick) ease-out hover:bg-flap focus-visible:bg-flap motion-safe:hover:-translate-y-0.5 motion-safe:focus-visible:-translate-y-0.5";
+const rowLink = cn(
+  "group/row relative block rounded-sm transition-[background-color,transform] duration-(--motion-quick) ease-out hover:bg-flap focus-visible:bg-flap",
+  lift,
+);
 
-// The platform's own recreated interface, laid out at desktop width and zoomed down: a strip under
-// the row on a phone, a card lifted above the row on hover or focus from md up.
+// The platform's recreated interface at desktop width, zoomed down into a card over the row on hover or focus.
 function InterfacePreview({ study }: { study: CaseStudy }) {
   const Interface = interfaces[study.slug];
 
@@ -68,9 +87,10 @@ function InterfacePreview({ study }: { study: CaseStudy }) {
       data-line={study.line}
       aria-hidden="true"
       inert
-      className="pointer-events-none col-span-2 mt-2 h-28 overflow-hidden border-2 border-flap-edge bg-board md:invisible md:absolute md:right-3 md:bottom-[calc(100%-0.75rem)] md:z-20 md:mt-0 md:h-auto md:max-h-60 md:w-[22rem] border-t-4 border-t-(--line) md:origin-bottom md:opacity-0 md:shadow-[0_18px_32px_-12px_rgb(0_0_0/0.8)] md:transition-[opacity,visibility,transform] md:duration-(--motion-quick) md:ease-out md:group-hover/row:visible md:group-hover/row:opacity-100 md:group-focus-visible/row:visible md:group-focus-visible/row:opacity-100 motion-safe:md:translate-y-1 motion-safe:md:group-hover/row:translate-y-0 motion-safe:md:group-focus-visible/row:translate-y-0"
+      className="pointer-events-none invisible absolute right-3 bottom-[calc(100%-0.75rem)] z-20 w-[22rem] overflow-hidden border-2 border-t-4 border-flap-edge border-t-(--line) bg-board opacity-0 shadow-[0_18px_32px_-12px_rgb(0_0_0/0.8)] transition-[opacity,visibility,transform] duration-(--motion-quick) ease-out group-hover/row:visible group-hover/row:opacity-100 group-focus-visible/row:visible group-focus-visible/row:opacity-100 max-md:hidden motion-safe:translate-y-1 motion-safe:group-hover/row:translate-y-0 motion-safe:group-focus-visible/row:translate-y-0"
     >
-      <div className="w-[60rem] [zoom:0.36] [&_figcaption]:hidden">
+      {/* The picture is cut short so the caption below it shows, zoomed back up to a readable line. */}
+      <div className="w-[60rem] [zoom:0.36] [&_[role=img]]:max-h-[36rem] [&_[role=img]]:overflow-hidden [&_figcaption]:px-3 [&_figcaption]:pb-2 [&_figcaption]:[zoom:2.4] [&_figure]:gap-2">
         <Interface />
       </div>
     </div>
@@ -81,6 +101,7 @@ export function DepartureRow({ study }: { study: CaseStudy }) {
   return (
     <Link to="/work/$slug" params={{ slug: study.slug }} className={rowLink}>
       <BoardRow
+        kind="departure"
         period={yearSpan(study.period.start, study.period.end, site.labels.present)}
         title={study.title}
         detail={<DomainLabel study={study} />}

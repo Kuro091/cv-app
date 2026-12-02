@@ -1,7 +1,7 @@
 import { Edges, Html, Line, useCursor } from "@react-three/drei";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useReducedMotion, type MotionValue } from "motion/react";
-import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Color,
   CurvePath,
@@ -439,7 +439,7 @@ export function Train({ cars, ...car }: TrainProps) {
 // The station-master corgi is drawn in body lengths and shrunk to sit smaller than the buildings.
 const CORGI_SCALE = 0.7;
 // A yard seen from far off, as on a phone, still draws the corgi at least this many pixels to a body length.
-const CORGI_LEAST_PIXELS = 13;
+const CORGI_LEAST_PIXELS = 18;
 // In cars ahead of where a train's lead car would be.
 const CORGI_LEAD = 1;
 const STRIDE = 0.3;
@@ -452,6 +452,7 @@ const WAG_SWING = 0.6;
 const TURN_RATE = 12;
 // A demand-driven canvas can sit idle for seconds; one long step would snap the head round at once.
 const LONGEST_STEP = 1 / 30;
+const TAP_PET_MS = 1200;
 const SETTLED = 0.001;
 const LOOK_AHEAD = 0.001;
 const LEGS = [
@@ -466,8 +467,8 @@ const view = new Vector3();
 // Pixels to one of the corgi's body lengths: it shrinks with the yard, down to a floor.
 export const corgiPixels = (zoom: number) => Math.max(CORGI_SCALE * zoom, CORGI_LEAST_PIXELS);
 
-// Around its feet on screen, in body lengths, whichever way it faces.
-export const CORGI_BOUNDS = { left: -0.85, right: 0.85, bottom: -0.4, top: 1.2 };
+// Around its feet, in body lengths: tail tip back, nose front, ears out to each side and up.
+export const CORGI_BOX = { back: -0.7, front: 0.95, side: 0.25, height: 1.2 };
 
 // Where along its track the corgi stands, ahead of the trains but never past the far wall.
 export const corgiAlong = (curve: Curve<Vector3>, progress: number) =>
@@ -490,6 +491,29 @@ function turnHead(head: Group, look: number, lift: number, step: number): boolea
   return Math.abs(head.rotation.y - look) >= SETTLED || Math.abs(head.rotation.z - lift) >= SETTLED;
 }
 
+// Hover pets the corgi while the pointer stays; a touch has no hover, so a tap pets it for a few wags.
+function usePetting() {
+  const [petting, setPetting] = useState<"hover" | "tap" | null>(null);
+
+  useEffect(() => {
+    if (petting !== "tap") return;
+    const done = setTimeout(() => setPetting(null), TAP_PET_MS);
+    return () => clearTimeout(done);
+  }, [petting]);
+
+  const petHandlers = {
+    onPointerOver: (event: ThreeEvent<PointerEvent>) => {
+      event.stopPropagation();
+      setPetting("hover");
+    },
+    onPointerOut: () => setPetting(null),
+    onPointerDown: (event: ThreeEvent<PointerEvent>) => {
+      if (event.pointerType === "touch") setPetting("tap");
+    },
+  };
+  return { petting, petHandlers };
+}
+
 type CorgiGuideProps = {
   curve: Curve<Vector3>;
   progress: MotionValue<number>;
@@ -502,7 +526,8 @@ type CorgiGuideProps = {
 export function CorgiGuide({ curve, progress, rest, zoom, palette }: CorgiGuideProps) {
   const still = useReducedMotion();
   const canvas = useThree((state) => state.gl.domElement);
-  const [petted, setPetted] = useState(false);
+  const { petting, petHandlers } = usePetting();
+  const petted = petting !== null;
   const wagging = petted && !still;
   const lift = petted ? LOOK_UP : 0;
   const body = useRef<Group>(null);
@@ -511,7 +536,7 @@ export function CorgiGuide({ curve, progress, rest, zoom, palette }: CorgiGuideP
   const head = useRef<Group>(null);
   const tail = useRef<Group>(null);
   // The board's cursor is the orbit grab, set on the frame around the canvas; the pointer shows on the canvas itself.
-  useCursor(petted, "pointer", "", canvas);
+  useCursor(petting === "hover", "pointer", "", canvas);
   const paint = useMemo(() => {
     const flat = (color: string) => new MeshLambertMaterial({ color, flatShading: true });
     const { coat, cream, ink, cap, tongue } = palette.corgi;
@@ -551,14 +576,7 @@ export function CorgiGuide({ curve, progress, rest, zoom, palette }: CorgiGuideP
   });
 
   return (
-    <group
-      ref={body}
-      onPointerOver={(event) => {
-        event.stopPropagation();
-        setPetted(true);
-      }}
-      onPointerOut={() => setPetted(false)}
-    >
+    <group ref={body} {...petHandlers}>
       <group ref={trot} scale={corgiPixels(zoom) / zoom}>
         {/* An unseen box round the whole dog, so a small figure is still easy to point at. */}
         <mesh position={[0.1, 0.6, 0]} visible={false}>

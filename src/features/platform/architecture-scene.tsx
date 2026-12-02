@@ -16,7 +16,7 @@ import {
 } from "./architecture-drawing";
 import { layoutArchitecture, type ArchitectureLayout } from "./layout-architecture";
 import {
-  CORGI_BOUNDS,
+  CORGI_BOX,
   CorgiGuide,
   NODE_DEPTH,
   NODE_WIDTH,
@@ -361,17 +361,23 @@ const CORGI_STOPS = Array.from(
 
 // With motion reduced the corgi waits at the stop nearest halfway that name plates cover least; room below zero is covered.
 export function corgiRest({ plates, zoom, azimuth }: Frame, curve: Curve<Vector3>) {
-  const pixels = corgiPixels(zoom);
+  const scale = corgiPixels(zoom) / zoom;
+  const { back, front, side, height } = CORGI_BOX;
   const roomAt = (stop: number) => {
-    const { x, y, z } = curve.getPointAt(corgiAlong(curve, stop));
-    const corgi = placed(
-      {
-        at: project([x, y, z], azimuth),
-        left: CORGI_BOUNDS.left * pixels,
-        right: CORGI_BOUNDS.right * pixels,
-        bottom: CORGI_BOUNDS.bottom * pixels,
-        top: CORGI_BOUNDS.top * pixels,
-      },
+    const along = corgiAlong(curve, stop);
+    const foot = curve.getPointAt(along);
+    const ahead = curve.getTangentAt(along).normalize();
+    const reach = [back, front].flatMap((x) =>
+      [-side, side].flatMap((z) =>
+        [0, height].map((y): Point => [
+          foot.x + scale * (x * ahead.x - z * ahead.z),
+          foot.y + scale * y,
+          foot.z + scale * (x * ahead.z + z * ahead.x),
+        ]),
+      ),
+    );
+    const corgi = pixelBounds(
+      reach.map((at) => pointExtent(project(at, azimuth))),
       zoom,
     );
     return Math.min(0, ...plates.map((plate) => gapBetween(plate, corgi)));
@@ -405,6 +411,11 @@ function Yard({ layout, corgiTrack, progress, highlighted, labels }: YardProps) 
     () => frame.yard.edges.map((edge) => ({ edge, curve: trackCurve(edge.points) })),
     [frame],
   );
+  // Where the corgi waits with motion reduced depends only on the framing, so it is found once per frame size.
+  const corgi = useMemo(() => {
+    const track = tracks.find((_, index) => index === corgiTrack);
+    return track && { curve: track.curve, rest: corgiRest(frame, track.curve).stop };
+  }, [tracks, corgiTrack, frame]);
   const scrolled = () => (reduceMotion ? RESTING_PROGRESS : progress.get());
   const running = () => (reduceMotion ? RESTING_PROGRESS : (clock.elapsedTime / RUN_SECONDS) % 1);
 
@@ -433,7 +444,7 @@ function Yard({ layout, corgiTrack, progress, highlighted, labels }: YardProps) 
       />
       <group position={frame.offset}>
         <Slab nodes={frame.yard.nodes} front={frame.slabFront} palette={palette} />
-        {tracks.map(({ edge, curve }, index) => {
+        {tracks.map(({ edge, curve }) => {
           const tone = highlightTone(highlighted, edge.from, edge.to);
           const tones = toned(palette, tone);
           const { cars, dash } = sceneTracks[edge.kind];
@@ -448,18 +459,18 @@ function Yard({ layout, corgiTrack, progress, highlighted, labels }: YardProps) 
                 color={tones.track}
                 palette={palette}
               />
-              {index === corgiTrack && (
-                <CorgiGuide
-                  curve={curve}
-                  progress={progress}
-                  rest={corgiRest(frame, curve).stop}
-                  zoom={frame.zoom}
-                  palette={palette}
-                />
-              )}
             </Fragment>
           );
         })}
+        {corgi && (
+          <CorgiGuide
+            curve={corgi.curve}
+            progress={progress}
+            rest={corgi.rest}
+            zoom={frame.zoom}
+            palette={palette}
+          />
+        )}
         {frame.yard.nodes.map((node) => (
           <NodeModel
             key={node.id}

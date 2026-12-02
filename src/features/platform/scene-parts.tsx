@@ -469,6 +469,10 @@ export const CORGI_BOX = { back: -0.7, front: 0.95, side: 0.25, height: 1.2 };
 export const corgiAlong = (curve: Curve<Vector3>, progress: number) =>
   Math.min(alongTrack(curve, progress, -CORGI_LEAD), alongTrack(curve, 1, 0));
 
+// Still, the corgi keeps its stop; trotting, the scroll carries it from there to the far end.
+const shareOfTrack = ({ still, stop }: CorgiPose, progress: MotionValue<number>) =>
+  still ? stop : MathUtils.lerp(stop, 1, progress.get());
+
 const towards = (from: number, to: number, step: number) =>
   MathUtils.damp(from, to, TURN_RATE, step);
 
@@ -514,18 +518,19 @@ export function usePetting() {
   return { petting, petHandlers };
 }
 
-type CorgiGuideProps = {
+type CorgiPose = {
   curve: Curve<Vector3>;
-  progress: MotionValue<number>;
-  // Where it waits, when it stays still.
-  rest: number | undefined;
+  still: boolean;
+  // Where it waits when still, or where its trot sets off.
+  stop: number;
   // World units to one body length.
   scale: number;
-  palette: Palette;
 };
 
-export function CorgiGuide({ curve, progress, rest, scale, palette }: CorgiGuideProps) {
-  const still = rest !== undefined;
+type CorgiGuideProps = { pose: CorgiPose; progress: MotionValue<number>; palette: Palette };
+
+export function CorgiGuide({ pose, progress, palette }: CorgiGuideProps) {
+  const { curve, still, scale } = pose;
   const canvas = useThree((state) => state.gl.domElement);
   const { petting, petHandlers } = usePetting();
   const petted = petting !== null;
@@ -559,7 +564,7 @@ export function CorgiGuide({ curve, progress, rest, scale, palette }: CorgiGuide
 
   useFrame(() => {
     if (!body.current || !trot.current || !legs.current) return;
-    const t = corgiAlong(curve, still ? rest : progress.get());
+    const t = corgiAlong(curve, shareOfTrack(pose, progress));
     placeAlong(body.current, curve, t);
 
     const stride = still ? 0 : Math.sin(((t * curve.getLength()) / STRIDE) * Math.PI * 2);

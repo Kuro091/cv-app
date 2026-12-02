@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
 import { caseStudies } from "@/content/case-studies";
-import { corgiRest, corgiTrackOf, frameYard, trottingScale } from "../architecture-scene";
+import { corgiRest, corgiStart, corgiTrackOf, frameYard } from "../architecture-scene";
 import { layoutArchitecture } from "../layout-architecture";
 import { trackCurve } from "../scene-parts";
 
@@ -49,6 +49,16 @@ describe.each(caseStudies)("framing the $slug yard", ({ architecture }) => {
     expect(corgiRest(frame, curve).room).toBe(0);
   });
 
+  test.each([...besideDecisions, phone])(
+    "sets the trotting corgi off clear of every plate in a $width by $height canvas",
+    (size) => {
+      const frame = frameYard(layout, size, lettering);
+      const curve = trackCurve(frame.yard.edges[corgiTrackOf(layout)].points);
+
+      expect(corgiStart(frame, curve).room).toBe(0);
+    },
+  );
+
   test("keeps every plate apart on a phone", () => {
     const frame = frameYard(layout, phone, lettering);
 
@@ -56,13 +66,12 @@ describe.each(caseStudies)("framing the $slug yard", ({ architecture }) => {
   });
 });
 
-test("on a phone the Faceless Studio corgi shrinks only to rest; trotting, it keeps the least size", () => {
-  const faceless = caseStudies.find((study) => study.slug === "faceless-studio");
-  if (!faceless) throw new Error("Faceless Studio is a case study");
-  const layout = layoutArchitecture(faceless.architecture);
+test("on a phone the corgi keeps its usual size where a start at that size is clear of the plates", () => {
+  const helpdesk = caseStudies.find((study) => study.slug === "ai-helpdesk-automation");
+  if (!helpdesk) throw new Error("AI helpdesk automation is a case study");
+  const layout = layoutArchitecture(helpdesk.architecture);
   const frame = frameYard(layout, phone, lettering);
   const curve = trackCurve(frame.yard.edges[corgiTrackOf(layout)].points);
 
-  expect(trottingScale(frame.zoom) * frame.zoom).toBeCloseTo(18);
-  expect(corgiRest(frame, curve).scale).toBeLessThan(trottingScale(frame.zoom));
+  expect(corgiStart(frame, curve).scale * frame.zoom).toBeCloseTo(18);
 });

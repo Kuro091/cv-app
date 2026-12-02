@@ -39,11 +39,12 @@ type EntryProps = {
 
 function Entry({ title, detail, period, children }: EntryProps) {
   return (
-    <li className="flex break-inside-avoid flex-col gap-1">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6">
+    <li className="@container flex break-inside-avoid flex-col gap-1">
+      {/* Every row of a list is as wide as the list, so its dates all sit beside their titles or all under them. */}
+      <div className="flex flex-col @sm:flex-row @sm:items-baseline @sm:justify-between @sm:gap-x-6">
         <h3 className="font-sign text-xl leading-tight tracking-[0.04em] uppercase">{title}</h3>
         {period ? (
-          <span className="font-sign text-lg tracking-[0.06em] text-dim tabular-nums uppercase">
+          <span className="shrink-0 font-sign text-lg tracking-[0.06em] text-dim tabular-nums uppercase">
             {period}
           </span>
         ) : null}

@@ -367,46 +367,63 @@ const CORGI_LEAST_PIXELS = 18;
 // Smaller than every building, in world units to a body length.
 const CORGI_SCALE = 0.7;
 
-// World units to a body length for the trotting corgi, which may pass under a plate as it goes.
-export const trottingScale = (zoom: number) =>
-  Math.max(CORGI_SCALE * zoom, CORGI_LEAST_PIXELS) / zoom;
-
-// The resting corgi's stop and size: the largest size, up to its trotting one, at which some stop is clear of every plate.
-export function corgiRest({ plates, zoom, azimuth }: Frame, curve: Curve<Vector3>) {
+// How far the corgi at a stop and size keeps clear of every plate, in pixels; below zero a plate covers it.
+function corgiRoom(
+  { plates, zoom, azimuth }: Frame,
+  curve: Curve<Vector3>,
+  stop: number,
+  scale: number,
+) {
   const { back, front, side, height } = CORGI_BOX;
-  const roomAt = (stop: number, scale: number) => {
-    const along = corgiAlong(curve, stop);
-    const foot = curve.getPointAt(along);
-    const ahead = curve.getTangentAt(along).normalize();
-    const reach = [back, front].flatMap((x) =>
-      [-side, side].flatMap((z) =>
-        [0, height].map((y): Point => [
-          foot.x + scale * (x * ahead.x - z * ahead.z),
-          foot.y + scale * y,
-          foot.z + scale * (x * ahead.z + z * ahead.x),
-        ]),
-      ),
-    );
-    const corgi = pixelBounds(
-      reach.map((at) => pointExtent(project(at, azimuth))),
-      zoom,
-    );
-    return Math.min(0, ...plates.map((plate) => gapBetween(plate, corgi)));
-  };
-  const restAt = (pixels: number) => {
-    const scale = pixels / zoom;
-    const rooms = CORGI_STOPS.map((stop) => roomAt(stop, scale));
+  const along = corgiAlong(curve, stop);
+  const foot = curve.getPointAt(along);
+  const ahead = curve.getTangentAt(along).normalize();
+  const reach = [back, front].flatMap((x) =>
+    [-side, side].flatMap((z) =>
+      [0, height].map((y): Point => [
+        foot.x + scale * (x * ahead.x - z * ahead.z),
+        foot.y + scale * y,
+        foot.z + scale * (x * ahead.z + z * ahead.x),
+      ]),
+    ),
+  );
+  const corgi = pixelBounds(
+    reach.map((at) => pointExtent(project(at, azimuth))),
+    zoom,
+  );
+  return Math.min(0, ...plates.map((plate) => gapBetween(plate, corgi)));
+}
+
+// The first of the stops that plates cover least, at the largest size up to its usual one at which one is clear of every plate.
+function clearestPose(frame: Frame, curve: Curve<Vector3>, stops: number[]) {
+  const poseAt = (pixels: number) => {
+    const scale = pixels / frame.zoom;
+    const rooms = stops.map((stop) => corgiRoom(frame, curve, stop, scale));
     const room = Math.max(...rooms);
-    return { stop: CORGI_STOPS[rooms.indexOf(room)], room, scale };
+    return { stop: stops[rooms.indexOf(room)], room, scale };
   };
-  const usual = trottingScale(zoom) * zoom;
+  const usual = Math.max(CORGI_SCALE * frame.zoom, CORGI_LEAST_PIXELS);
   const sizes = Array.from({ length: Math.ceil(usual) }, (_, step) => usual - step);
   for (const pixels of sizes) {
-    const rest = restAt(pixels);
-    if (rest.room === 0) return rest;
+    const pose = poseAt(pixels);
+    if (pose.room === 0) return pose;
   }
-  return restAt(usual);
+  return poseAt(usual);
 }
+
+// Where the corgi rests with motion reduced, nearest halfway.
+export const corgiRest = (frame: Frame, curve: Curve<Vector3>) =>
+  clearestPose(frame, curve, CORGI_STOPS);
+
+// From the start of its track onward, short of the far end.
+const CORGI_STARTS = Array.from(
+  { length: Math.round(1 / CORGI_STEP) },
+  (_, index) => index * CORGI_STEP,
+);
+
+// Where the trotting corgi stands before any scroll, and its size: it may pass under a plate later, but never waits under one.
+export const corgiStart = (frame: Frame, curve: Curve<Vector3>) =>
+  clearestPose(frame, curve, CORGI_STARTS);
 
 type YardProps = {
   layout: ArchitectureLayout;
@@ -433,11 +450,12 @@ function Yard({ layout, corgiTrack, progress, highlighted, labels }: YardProps) 
     [frame],
   );
   const corgiCurve = corgiTrack >= 0 ? tracks[corgiTrack].curve : undefined;
-  // Trotting, it keeps its size; still, it rests at the largest size and stop clear of every plate, found once per framing.
-  const corgiRestPose = useMemo(
-    () => (corgiCurve && reduceMotion ? corgiRest(frame, corgiCurve) : undefined),
-    [corgiCurve, reduceMotion, frame],
-  );
+  // Still or setting off, the corgi stands clear of every plate, at the largest size that allows; found once per framing.
+  const corgiPose = useMemo(() => {
+    if (!corgiCurve) return undefined;
+    if (reduceMotion) return { curve: corgiCurve, still: true, ...corgiRest(frame, corgiCurve) };
+    return { curve: corgiCurve, still: false, ...corgiStart(frame, corgiCurve) };
+  }, [corgiCurve, reduceMotion, frame]);
   const scrolled = () => (reduceMotion ? RESTING_PROGRESS : progress.get());
   const running = () => (reduceMotion ? RESTING_PROGRESS : (clock.elapsedTime / RUN_SECONDS) % 1);
 
@@ -484,15 +502,7 @@ function Yard({ layout, corgiTrack, progress, highlighted, labels }: YardProps) 
             </Fragment>
           );
         })}
-        {corgiCurve && (
-          <CorgiGuide
-            curve={corgiCurve}
-            progress={progress}
-            rest={corgiRestPose?.stop}
-            scale={corgiRestPose ? corgiRestPose.scale : trottingScale(frame.zoom)}
-            palette={palette}
-          />
-        )}
+        {corgiPose && <CorgiGuide pose={corgiPose} progress={progress} palette={palette} />}
         {frame.yard.nodes.map((node) => (
           <NodeModel
             key={node.id}

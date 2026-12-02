@@ -71,6 +71,20 @@ test("a reply that ends with a desk line shows that line on its own", async ({ p
   expect(await reply.innerText()).toContain(`back ends.\n\n${site.labels.deskDeclined}`);
 });
 
+test("the board behind the open desk does not scroll under the wheel", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await deskLink(page).click();
+  await expect(questionBox(page)).toBeFocused();
+
+  await page.mouse.move(300, 450);
+  await page.mouse.wheel(0, 1200);
+
+  // A wheel scroll lands over a few frames; this waits past them before reading the position.
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test("a busy desk asks the visitor to try again shortly", async ({ page }) => {
   await answerWith(page, { status: 429, body: JSON.stringify({ error: "busy" }) });
 

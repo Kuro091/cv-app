@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { site } from "@/content/site";
-import type { ChatMessage } from "../chat-request";
+import { type ChatMessage, REPLY_TOKEN_LIMIT } from "../chat-request";
 import { siteContext } from "./site-context";
 
 const SYSTEM_RULES = `You are the information desk on the portfolio site of Minh, a software engineer. Answer visitors' questions about Minh's work.
@@ -26,7 +26,7 @@ export async function answer({
 }): Promise<ReadableStream<Uint8Array>> {
   const stream = client.beta.messages.stream({
     model: "claude-opus-5-5",
-    max_tokens: 1024,
+    max_tokens: REPLY_TOKEN_LIMIT,
     output_config: { effort: "low" },
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",

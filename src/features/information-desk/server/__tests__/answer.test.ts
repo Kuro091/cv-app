@@ -14,7 +14,7 @@ import {
 import { caseStudies } from "@/content/case-studies";
 import { site } from "@/content/site";
 import { employerNames } from "@/testing/employer-names";
-import { type ChatMessage, chatRequest } from "../../chat-request";
+import { type ChatMessage, REPLY_LIMIT, chatRequest } from "../../chat-request";
 import { answer, failureResponse } from "../answer";
 import { siteContext } from "../site-context";
 
@@ -224,9 +224,25 @@ describe("chatRequest", () => {
     expect(chatRequest.safeParse({ messages: [visitor("Hello")] }).success).toBe(true);
   });
 
+  it("accepts an earlier reply longer than a question may be", () => {
+    const longReply: ChatMessage = { role: "assistant", content: "a".repeat(4000) };
+
+    expect(
+      chatRequest.safeParse({ messages: [visitor("Hello"), longReply, visitor("And?")] }).success,
+    ).toBe(true);
+  });
+
   it.each([
     ["thirteen messages", Array.from({ length: 13 }, () => visitor("Hello"))],
-    ["an 801-character message", [visitor("a".repeat(801))]],
+    ["an 801-character question", [visitor("a".repeat(801))]],
+    [
+      "a reply longer than the desk can send",
+      [
+        visitor("Hello"),
+        { role: "assistant", content: "a".repeat(REPLY_LIMIT + 1) },
+        visitor("And?"),
+      ],
+    ],
     ["an empty message", [visitor("")]],
     ["a last message from the assistant", [visitor("Hello"), { role: "assistant", content: "Hi" }]],
   ])("rejects %s", (_, messages) => {

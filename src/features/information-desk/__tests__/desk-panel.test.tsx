@@ -8,7 +8,7 @@ import { HomePage } from "@/features/board/home-page";
 import { StationBar } from "@/features/navigation/station-bar";
 import { stubMotionPreference } from "@/testing/motion-preference";
 import { renderInRouter } from "@/testing/render-in-router";
-import { type ChatMessage, chatRequest } from "../chat-request";
+import { type ChatMessage, REPLY_LIMIT, chatRequest } from "../chat-request";
 import { InformationDesk } from "../desk-panel";
 
 const server = setupServer();
@@ -32,7 +32,6 @@ function streamed(...chunks: string[]) {
   return new HttpResponse(body, { headers: { "content-type": "text/plain; charset=utf-8" } });
 }
 
-// Records each conversation the panel sends, and answers with the given reply.
 function answerWith(reply: () => Response) {
   const sent: ChatMessage[][] = [];
   server.use(
@@ -102,6 +101,50 @@ test("the conversation sent keeps at most twelve messages, dropping the oldest e
   const last = sent.at(-1);
   expect(last).toHaveLength(11);
   expect(last?.[0]).toEqual({ role: "user", content: "Question 2" });
+});
+
+test("only replies are announced, not the visitor's own question", async () => {
+  answerWith(() => streamed("Minh is building a construction console."));
+  const { user, desk } = await openDesk();
+
+  await user.click(desk.getByRole("button", { name: firstSuggestion }));
+
+  const reply = await desk.findByText("Minh is building a construction console.");
+  expect(reply.closest("[aria-live]")).not.toBeNull();
+  expect(desk.getByText(firstSuggestion).closest("[aria-live]")).toBeNull();
+});
+
+test("a reply longer than a question may be still lets the next question through", async () => {
+  const longReply = "Minh builds back ends. ".repeat(60);
+  const replies = [longReply, "Yes."];
+  const sent = answerWith(() => streamed(replies[sent.length - 1]));
+  const { user, desk } = await openDesk();
+  await user.type(question(), "Tell me everything{Enter}");
+  const reply = await desk.findByText(longReply.trim());
+  await waitFor(() => expect(reply).toHaveAttribute("aria-busy", "false"));
+
+  await user.type(question(), "Anything else?{Enter}");
+
+  expect(await desk.findByText("Yes.")).toBeInTheDocument();
+  expect(sent.at(-1)).toEqual([
+    { role: "user", content: "Tell me everything" },
+    { role: "assistant", content: longReply },
+    { role: "user", content: "Anything else?" },
+  ]);
+});
+
+test("a question the desk cannot send says so and stays in the box", async () => {
+  const sent = answerWith(() => streamed("a".repeat(REPLY_LIMIT + 1)));
+  const { user, desk } = await openDesk();
+  await user.type(question(), "Tell me everything{Enter}");
+  const reply = await desk.findByText("a".repeat(REPLY_LIMIT + 1));
+  await waitFor(() => expect(reply).toHaveAttribute("aria-busy", "false"));
+
+  await user.type(question(), "Anything else?{Enter}");
+
+  expect(await desk.findByText(site.labels.deskUnavailable)).toBeInTheDocument();
+  expect(question()).toHaveValue("Anything else?");
+  expect(sent).toHaveLength(1);
 });
 
 test("a busy desk says so", async () => {

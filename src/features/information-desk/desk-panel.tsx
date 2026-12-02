@@ -18,10 +18,10 @@ import { tileFace } from "@/features/board/flap-text";
 import { CorgiDrawing } from "@/features/corgi/corgi-drawing";
 import { homeSections } from "@/features/navigation/sections";
 import { cn } from "@/lib/cn";
-import { MESSAGE_LIMIT } from "./chat-request";
+import { type ChatMessage, MESSAGE_LIMIT } from "./chat-request";
 import { type DeskStatus, useDesk } from "./use-desk";
 
-const [, , , , , contact] = homeSections;
+const contactId: (typeof homeSections)[number]["id"] = "contact";
 
 const OpenDesk = createContext<() => void>(() => {
   throw new Error("The information desk opens only inside InformationDesk");
@@ -32,6 +32,15 @@ const notices: Partial<Record<DeskStatus, LabelKey>> = {
   closed: "deskClosed",
   unavailable: "deskUnavailable",
 };
+
+// Each question with the reply that followed it, empty while none has.
+function exchanges(messages: ChatMessage[]) {
+  return messages.flatMap((message, index) => {
+    if (message.role !== "user") return [];
+    const next = messages.at(index + 1);
+    return [{ question: message.content, reply: next?.role === "assistant" ? next.content : "" }];
+  });
+}
 
 function DeskFace({ listening }: { listening: boolean }) {
   const look = { x: useMotionValue(0), y: useMotionValue(0) };
@@ -52,7 +61,7 @@ function DeskNotice({ status }: { status: DeskStatus }) {
   if (!notice) return null;
 
   return (
-    <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-flap-edge pt-4 text-dim">
+    <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-flap-edge pt-4 text-dim">
       {site.labels[notice]}
       {status === "closed" ? (
         <a
@@ -75,6 +84,7 @@ function DeskPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const closed = status === "closed";
   const streaming = status === "streaming";
   const awaitingReply = streaming && messages.at(-1)?.role === "user";
+  const conversation = exchanges(messages);
   const canSend = question.trim() !== "" && !streaming && !closed;
 
   useEffect(() => {
@@ -88,8 +98,7 @@ function DeskPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
 
   function send(event: FormEvent) {
     event.preventDefault();
-    ask(question);
-    setQuestion("");
+    if (ask(question)) setQuestion("");
   }
 
   // A press on the backdrop lands on the dialog itself; its content covers the rest of it.
@@ -124,23 +133,24 @@ function DeskPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
 
         {/* Reversed, the transcript starts scrolled to its end and stays there as an answer grows. */}
         <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain">
-          <div aria-live="polite" aria-busy={streaming} className="flex flex-col gap-5 px-5 py-6">
-            {messages.map((message, index) =>
-              message.role === "user" ? (
+          <div className="flex flex-col px-5 py-6">
+            {conversation.map(({ question: asked, reply }, index) => (
+              <div key={index} className="flex flex-col not-first:mt-5">
+                <p className="max-w-[85%] self-end rounded-sm bg-flap px-4 py-3 break-words shadow-flap">
+                  {asked}
+                </p>
+                {/* Only replies are live, so a screen reader does not read the visitor's question back; busy holds a reply until it is whole. */}
                 <p
-                  key={index}
-                  className="max-w-[85%] self-end rounded-sm bg-flap px-4 py-3 break-words shadow-flap"
+                  aria-live="polite"
+                  aria-busy={streaming && index === conversation.length - 1}
+                  className="mt-5 leading-relaxed break-words whitespace-pre-line empty:mt-0"
                 >
-                  {message.content}
+                  {reply}
                 </p>
-              ) : (
-                <p key={index} className="leading-relaxed break-words whitespace-pre-line">
-                  {message.content}
-                </p>
-              ),
-            )}
+              </div>
+            ))}
             {awaitingReply ? (
-              <span aria-hidden="true" className="flex gap-1">
+              <span aria-hidden="true" className="mt-5 flex gap-1">
                 {[0, 200, 400].map((delay) => (
                   <span
                     key={delay}
@@ -153,7 +163,9 @@ function DeskPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
                 ))}
               </span>
             ) : null}
-            <DeskNotice status={status} />
+            <div aria-live="polite">
+              <DeskNotice status={status} />
+            </div>
           </div>
         </div>
 
@@ -184,6 +196,7 @@ function DeskPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
             aria-label={site.labels.askPlaceholder}
             placeholder={site.labels.askPlaceholder}
             autoComplete="off"
+            enterKeyHint="send"
             className="h-12 min-w-0 flex-1 rounded-sm border border-flap-edge bg-flap px-4 text-ink placeholder:text-dim disabled:opacity-60"
           />
           <button
@@ -220,7 +233,7 @@ export function DeskLink({ className, onClick, children }: DeskLinkProps) {
 
   return (
     <a
-      href={`/#${contact.id}`}
+      href={`/#${contactId}`}
       className={className}
       onClick={(event) => {
         event.preventDefault();

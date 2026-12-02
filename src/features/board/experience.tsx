@@ -1,10 +1,10 @@
 import { IconHistory } from "@tabler/icons-react";
+import { BoardSection } from "@/components/ui/board-section";
 import { Sign } from "@/components/ui/sign";
 import { roles } from "@/content/experience";
-import { site } from "@/content/site";
-import type { Section } from "@/content/sections";
 import { periodOf } from "@/content/periods";
-import { BoardSection } from "@/components/ui/board-section";
+import type { Section } from "@/content/sections";
+import { site } from "@/content/site";
 import { BoardRow } from "./board-row";
 
 export function Experience({ section }: { section: Section }) {

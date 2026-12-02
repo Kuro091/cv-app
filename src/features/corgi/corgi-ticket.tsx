@@ -21,9 +21,9 @@ import {
   useTransform,
 } from "motion/react";
 import { useEffect, useLayoutEffect, useState } from "react";
+import type { HomeSectionId } from "@/content/sections";
 import { emailLink, type LabelKey, site } from "@/content/site";
 import { DeskLinkItem } from "@/features/information-desk/desk-panel";
-import type { HomeSectionId } from "@/content/sections";
 import { cn } from "@/lib/cn";
 import { MOUTH, TICKET_TUCK, TICKET_WIDTH, paperRoom } from "./corgi-yard";
 

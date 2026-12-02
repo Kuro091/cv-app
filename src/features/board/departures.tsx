@@ -1,7 +1,7 @@
 import { IconTrain } from "@tabler/icons-react";
+import { BoardSection } from "@/components/ui/board-section";
 import { caseStudies } from "@/content/case-studies";
 import type { Section } from "@/content/sections";
-import { BoardSection } from "@/components/ui/board-section";
 import { DepartureRow } from "./board-row";
 
 export function Departures({ section }: { section: Section }) {

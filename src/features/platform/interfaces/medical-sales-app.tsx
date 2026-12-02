@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
+import { RecreatedFigure } from "@/components/ui/recreated-figure";
 import { medicalSalesApp } from "@/content/interface-samples";
 import { cn } from "@/lib/cn";
 import { FieldList } from "./field-list";
-import { RecreatedFigure } from "@/components/ui/recreated-figure";
 import { StatusChip } from "./status-chip";
 
 const { plan, scan } = medicalSalesApp;

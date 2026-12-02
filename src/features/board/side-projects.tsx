@@ -8,14 +8,14 @@ import {
   IconVolume,
 } from "@tabler/icons-react";
 import type { ReactNode } from "react";
+import { BoardSection } from "@/components/ui/board-section";
+import { RecreatedFigure } from "@/components/ui/recreated-figure";
 import { StackTags } from "@/components/ui/stack-tags";
 import { claudeSounds, videoPlayer } from "@/content/interface-samples";
 import type { ProjectVisual } from "@/content/schema";
-import { sideProjects } from "@/content/side-projects";
 import type { Section } from "@/content/sections";
-import { RecreatedFigure } from "@/components/ui/recreated-figure";
+import { sideProjects } from "@/content/side-projects";
 import { cn } from "@/lib/cn";
-import { BoardSection } from "@/components/ui/board-section";
 
 // Every picture shares the screenshot's shape, so the three cards line up.
 const frame = "aspect-[38/25] overflow-hidden rounded-md border-2 border-flap-edge";

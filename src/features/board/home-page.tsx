@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
-import { SectionMenu, besideSectionMenu } from "@/features/navigation/section-menu";
 import { type HomeSectionId, type Section, homeSections, mainContentId } from "@/content/sections";
+import { SectionMenu, besideSectionMenu } from "@/features/navigation/section-menu";
 import { cn } from "@/lib/cn";
 import { Contact } from "./contact";
 import { Credentials } from "./credentials";

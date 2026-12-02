@@ -1,11 +1,11 @@
 import { Link } from "@tanstack/react-router";
+import { FlapText } from "@/components/ui/flap-text";
 import { StationButton } from "@/components/ui/station-button";
 import { caseStudies } from "@/content/case-studies";
 import { profile } from "@/content/profile";
-import { emailLink, resumePdf, site } from "@/content/site";
 import type { Section } from "@/content/sections";
+import { emailLink, resumePdf, site } from "@/content/site";
 import { mainStack } from "./board-row";
-import { FlapText } from "@/components/ui/flap-text";
 
 const [boarding] = caseStudies.filter((study) => study.status === "now");
 

@@ -5,17 +5,17 @@ import {
   IconMail,
   type TablerIcon,
 } from "@tabler/icons-react";
+import { iconNudge, rowHover } from "@/components/ui/board-motion";
+import { BoardSection } from "@/components/ui/board-section";
+import { FlapText } from "@/components/ui/flap-text";
 import { OutboundArrow } from "@/components/ui/outbound-arrow";
 import { StationButton } from "@/components/ui/station-button";
 import { profile } from "@/content/profile";
+import type { Section } from "@/content/sections";
 import { emailLink, type LabelKey, site } from "@/content/site";
 import { DeskButton } from "@/features/information-desk/desk-panel";
-import type { Section } from "@/content/sections";
-import { displayUrl } from "@/lib/display-url";
-import { BoardSection } from "@/components/ui/board-section";
-import { FlapText } from "@/components/ui/flap-text";
-import { iconNudge, rowHover } from "@/components/ui/board-motion";
 import { cn } from "@/lib/cn";
+import { displayUrl } from "@/lib/display-url";
 
 const connections: { label: LabelKey; icon: TablerIcon; href: string; shown: string }[] = [
   { label: "email", icon: IconMail, href: emailLink, shown: site.email },

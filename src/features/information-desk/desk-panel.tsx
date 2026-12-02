@@ -11,12 +11,12 @@ import {
 } from "react";
 import { IconSend, IconX } from "@tabler/icons-react";
 import { MotionConfig, useMotionValue } from "motion/react";
-import { StationButton } from "@/components/ui/station-button";
-import { emailLink, type LabelKey, site } from "@/content/site";
-import { tileFace } from "@/components/ui/flap-text";
 import { CorgiDrawing } from "@/components/ui/corgi-drawing";
-import { useFeature } from "@/features/flags/feature-flags";
+import { tileFace } from "@/components/ui/flap-text";
+import { StationButton } from "@/components/ui/station-button";
 import type { HomeSectionId } from "@/content/sections";
+import { emailLink, type LabelKey, site } from "@/content/site";
+import { useFeature } from "@/features/flags/feature-flags";
 import { cn } from "@/lib/cn";
 import {
   CONVERSATION_LIMIT,

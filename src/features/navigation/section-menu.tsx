@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { inView } from "motion/react";
-import { site } from "@/content/site";
 import type { Section } from "@/content/sections";
+import { site } from "@/content/site";
 
 // Content and the station bar keep clear of the menu's column; --gutter lets a full-bleed backdrop reach the window's left edge.
 export const besideSectionMenu =

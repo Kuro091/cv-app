@@ -1,10 +1,10 @@
 import type { ComponentProps, ReactNode } from "react";
 import { ClientOnly, HeadContent, Link, Scripts, createRootRoute } from "@tanstack/react-router";
+import { departuresId, mainContentId } from "@/content/sections";
 import { site } from "@/content/site";
 import { Corgi } from "@/features/corgi/corgi";
 import { InformationDesk } from "@/features/information-desk/desk-panel";
 import { besideSectionMenu } from "@/features/navigation/section-menu";
-import { departuresId, mainContentId } from "@/content/sections";
 import { StationBar } from "@/features/navigation/station-bar";
 import { cn } from "@/lib/cn";
 import stylesUrl from "@/styles.css?url";

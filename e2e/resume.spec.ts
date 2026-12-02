@@ -4,9 +4,9 @@ import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
 import { certifications, education } from "@/content/credentials";
 import { roles } from "@/content/experience";
+import { periodOf } from "@/content/periods";
 import { profile } from "@/content/profile";
 import { site } from "@/content/site";
-import { periodOf } from "@/content/periods";
 
 test("the résumé lists every role, certification, school and language", async ({ page }) => {
   await page.goto("/resume");

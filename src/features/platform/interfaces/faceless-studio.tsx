@@ -1,7 +1,7 @@
+import { RecreatedFigure } from "@/components/ui/recreated-figure";
 import { facelessStudio } from "@/content/interface-samples";
 import { cn } from "@/lib/cn";
 import { AppWindow } from "./app-window";
-import { RecreatedFigure } from "@/components/ui/recreated-figure";
 import { StatusChip } from "./status-chip";
 
 type Stage = (typeof facelessStudio.stages)[number];

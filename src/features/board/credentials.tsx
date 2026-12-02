@@ -1,12 +1,12 @@
 import { IconCertificate, IconSchool } from "@tabler/icons-react";
 import type { ReactNode } from "react";
+import { rowHover } from "@/components/ui/board-motion";
+import { BoardSection } from "@/components/ui/board-section";
 import { OutboundArrow } from "@/components/ui/outbound-arrow";
 import { certifications, education } from "@/content/credentials";
-import type { Section } from "@/content/sections";
-import { rowHover } from "@/components/ui/board-motion";
-import { cn } from "@/lib/cn";
 import { schoolYears } from "@/content/periods";
-import { BoardSection } from "@/components/ui/board-section";
+import type { Section } from "@/content/sections";
+import { cn } from "@/lib/cn";
 
 // The hinge line runs behind the badge rather than across it, as it does on a flap.
 const plate =

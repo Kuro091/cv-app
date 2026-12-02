@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { lift, rowHover } from "@/components/ui/board-motion";
+import { periodOf } from "@/content/periods";
 import type { CaseStudy } from "@/content/schema";
 import { site } from "@/content/site";
-import { cn } from "@/lib/cn";
-import { periodOf } from "@/content/periods";
+import { DomainLabel } from "@/features/platform/domain-label";
 import { interfaces } from "@/features/platform/interfaces/registry";
 import { PlatformSign } from "@/features/platform/platform-sign";
-import { DomainLabel } from "@/features/platform/domain-label";
-import { lift, rowHover } from "@/components/ui/board-motion";
+import { cn } from "@/lib/cn";
 
 export function mainStack(stack: string[]): string {
   return stack.slice(0, 3).join(" · ");

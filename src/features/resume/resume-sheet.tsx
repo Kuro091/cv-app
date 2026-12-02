@@ -3,14 +3,14 @@ import { IconDownload } from "@tabler/icons-react";
 import { caseStudies } from "@/content/case-studies";
 import { certifications, education } from "@/content/credentials";
 import { roles } from "@/content/experience";
+import { periodOf, schoolYears } from "@/content/periods";
 import { profile } from "@/content/profile";
+import { mainContentId } from "@/content/sections";
 import { sideProjects } from "@/content/side-projects";
 import { emailLink, resumePdf, site } from "@/content/site";
 import { besideSectionMenu } from "@/features/navigation/section-menu";
-import { mainContentId } from "@/content/sections";
 import { cn } from "@/lib/cn";
 import { displayUrl } from "@/lib/display-url";
-import { periodOf, schoolYears } from "@/content/periods";
 
 const linkStyle = "underline decoration-dim underline-offset-4 hover:decoration-ink";
 

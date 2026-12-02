@@ -1,8 +1,8 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { profile } from "@/content/profile";
+import { departuresId } from "@/content/sections";
 import { site } from "@/content/site";
 import { DeskLinkItem } from "@/features/information-desk/desk-panel";
-import { departuresId } from "@/content/sections";
 import { cn } from "@/lib/cn";
 import { besideSectionMenu } from "./section-menu";
 

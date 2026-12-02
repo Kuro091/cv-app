@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { describe, expect, test } from "vite-plus/test";
+import { employerNames } from "@/testing/employer-names";
 import { caseStudies } from "../case-studies";
 import { certifications, education } from "../credentials";
 import { roles } from "../experience";
@@ -16,7 +17,6 @@ import { profile } from "../profile";
 import { caseStudySchema } from "../schema";
 import { sideProjects } from "../side-projects";
 import { shareImage, site } from "../site";
-import { employerNames } from "@/testing/employer-names";
 
 const allContent = {
   site,

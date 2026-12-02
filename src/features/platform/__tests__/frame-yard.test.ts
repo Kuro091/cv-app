@@ -32,8 +32,7 @@ describe.each(caseStudies)("framing the $slug yard", ({ architecture }) => {
     },
   );
 
-  // At 1180 wide the Faceless Studio corgi track is shorter than the dog and the plates over it.
-  it.each(besideDecisions.slice(1))(
+  it.each(besideDecisions)(
     "rests the corgi on its track clear of every plate in a $width by $height canvas",
     (size) => {
       const frame = frameYard(layout, size, lettering);
@@ -42,6 +41,13 @@ describe.each(caseStudies)("framing the $slug yard", ({ architecture }) => {
       expect(corgiRest(frame, curve).room).toBe(0);
     },
   );
+
+  it("rests the corgi clear of every plate on a phone, smaller there only if it must", () => {
+    const frame = frameYard(layout, phone, lettering);
+    const curve = trackCurve(frame.yard.edges[corgiTrackOf(layout)].points);
+
+    expect(corgiRest(frame, curve).room).toBe(0);
+  });
 
   it("keeps every plate apart on a phone", () => {
     const frame = frameYard(layout, phone, lettering);

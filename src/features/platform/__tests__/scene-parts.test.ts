@@ -1,5 +1,6 @@
-import { expect, test } from "vite-plus/test";
-import { alongTrack, corgiAlong, trackCurve } from "../scene-parts";
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vite-plus/test";
+import { alongTrack, corgiAlong, trackCurve, usePetting } from "../scene-parts";
 
 // An L-shaped track: ten units east, a rounded corner, then six units south.
 const curve = trackCurve([
@@ -41,4 +42,39 @@ test("cars still inside the first building wait at the track's start", () => {
 test("the corgi trots ahead of the lead car and waits at the far wall", () => {
   expect(corgiAlong(curve, 0.5)).toBeGreaterThan(alongTrack(curve, 0.5, 0));
   expect(corgiAlong(curve, 1)).toBe(alongTrack(curve, 1, 0));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const pointer = (pointerType: string) => ({ pointerType, stopPropagation: () => {} });
+
+test("a tap pets the corgi for a few wags, even when the finger jitters and lifts", () => {
+  vi.useFakeTimers();
+  const { result } = renderHook(() => usePetting());
+  const finger = pointer("touch");
+
+  act(() => {
+    result.current.petHandlers.onPointerDown(finger);
+    result.current.petHandlers.onPointerOver(finger);
+    result.current.petHandlers.onPointerOut(finger);
+  });
+  expect(result.current.petting).toBe("tap");
+
+  act(() => {
+    vi.advanceTimersByTime(1200);
+  });
+  expect(result.current.petting).toBeNull();
+});
+
+test("a mouse pets the corgi while it hovers and stops when it leaves", () => {
+  const { result } = renderHook(() => usePetting());
+  const mouse = pointer("mouse");
+
+  act(() => result.current.petHandlers.onPointerOver(mouse));
+  expect(result.current.petting).toBe("hover");
+
+  act(() => result.current.petHandlers.onPointerOut(mouse));
+  expect(result.current.petting).toBeNull();
 });

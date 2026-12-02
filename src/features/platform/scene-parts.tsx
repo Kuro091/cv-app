@@ -436,10 +436,6 @@ export function Train({ cars, ...car }: TrainProps) {
   ));
 }
 
-// The station-master corgi is drawn in body lengths and shrunk to sit smaller than the buildings.
-const CORGI_SCALE = 0.7;
-// A yard seen from far off, as on a phone, still draws the corgi at least this many pixels to a body length.
-const CORGI_LEAST_PIXELS = 18;
 // In cars ahead of where a train's lead car would be.
 const CORGI_LEAD = 1;
 const STRIDE = 0.3;
@@ -464,10 +460,7 @@ const LEGS = [
 const ahead = new Vector3();
 const view = new Vector3();
 
-// Pixels to one of the corgi's body lengths: it shrinks with the yard, down to a floor.
-export const corgiPixels = (zoom: number) => Math.max(CORGI_SCALE * zoom, CORGI_LEAST_PIXELS);
-
-// Around its feet, in body lengths: tail tip back, nose front, ears out to each side and up.
+// The station-master corgi is drawn in body lengths. Around its feet: tail tip back, nose front, ears out to each side and up.
 export const CORGI_BOX = { back: -0.7, front: 0.95, side: 0.25, height: 1.2 };
 
 // Where along its track the corgi stands, ahead of the trains but never past the far wall.
@@ -491,8 +484,10 @@ function turnHead(head: Group, look: number, lift: number, step: number): boolea
   return Math.abs(head.rotation.y - look) >= SETTLED || Math.abs(head.rotation.z - lift) >= SETTLED;
 }
 
-// Hover pets the corgi while the pointer stays; a touch has no hover, so a tap pets it for a few wags.
-function usePetting() {
+type PetEvent = Pick<ThreeEvent<PointerEvent>, "pointerType" | "stopPropagation">;
+
+// Hover pets the corgi while the pointer stays; a finger's jitter and lift are not hover, so a tap pets it for a few wags.
+export function usePetting() {
   const [petting, setPetting] = useState<"hover" | "tap" | null>(null);
 
   useEffect(() => {
@@ -502,12 +497,15 @@ function usePetting() {
   }, [petting]);
 
   const petHandlers = {
-    onPointerOver: (event: ThreeEvent<PointerEvent>) => {
+    onPointerOver: (event: PetEvent) => {
+      if (event.pointerType === "touch") return;
       event.stopPropagation();
       setPetting("hover");
     },
-    onPointerOut: () => setPetting(null),
-    onPointerDown: (event: ThreeEvent<PointerEvent>) => {
+    onPointerOut: (event: PetEvent) => {
+      if (event.pointerType !== "touch") setPetting(null);
+    },
+    onPointerDown: (event: PetEvent) => {
       if (event.pointerType === "touch") setPetting("tap");
     },
   };
@@ -519,11 +517,12 @@ type CorgiGuideProps = {
   progress: MotionValue<number>;
   // Where it waits when motion is reduced.
   rest: number;
-  zoom: number;
+  // World units to one body length.
+  scale: number;
   palette: Palette;
 };
 
-export function CorgiGuide({ curve, progress, rest, zoom, palette }: CorgiGuideProps) {
+export function CorgiGuide({ curve, progress, rest, scale, palette }: CorgiGuideProps) {
   const still = useReducedMotion();
   const canvas = useThree((state) => state.gl.domElement);
   const { petting, petHandlers } = usePetting();
@@ -577,7 +576,7 @@ export function CorgiGuide({ curve, progress, rest, zoom, palette }: CorgiGuideP
 
   return (
     <group ref={body} {...petHandlers}>
-      <group ref={trot} scale={corgiPixels(zoom) / zoom}>
+      <group ref={trot} scale={scale}>
         {/* An unseen box round the whole dog, so a small figure is still easy to point at. */}
         <mesh position={[0.1, 0.6, 0]} visible={false}>
           <boxGeometry args={[1.8, 1.3, 0.8]} />

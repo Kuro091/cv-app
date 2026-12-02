@@ -26,7 +26,6 @@ import {
   Track,
   Train,
   corgiAlong,
-  corgiPixels,
   nodeHeight,
   plateAnchor,
   plateLettering,
@@ -359,11 +358,15 @@ const CORGI_STOPS = Array.from(
   (_, index) => 0.5 + Math.ceil(index / 2) * CORGI_STEP * (index % 2 === 1 ? -1 : 1),
 );
 
-// With motion reduced the corgi waits at the stop nearest halfway that name plates cover least; room below zero is covered.
+// Pixels to a body length the corgi keeps as the yard shrinks, so a yard seen from far off, as on a phone, still shows it.
+const CORGI_LEAST_PIXELS = 18;
+// Smaller than every building, in world units to a body length.
+const CORGI_SCALE = 0.7;
+
+// The corgi's resting stop and size: the largest size, up to its usual one, at which some stop is clear of every plate.
 export function corgiRest({ plates, zoom, azimuth }: Frame, curve: Curve<Vector3>) {
-  const scale = corgiPixels(zoom) / zoom;
   const { back, front, side, height } = CORGI_BOX;
-  const roomAt = (stop: number) => {
+  const roomAt = (stop: number, scale: number) => {
     const along = corgiAlong(curve, stop);
     const foot = curve.getPointAt(along);
     const ahead = curve.getTangentAt(along).normalize();
@@ -382,9 +385,19 @@ export function corgiRest({ plates, zoom, azimuth }: Frame, curve: Curve<Vector3
     );
     return Math.min(0, ...plates.map((plate) => gapBetween(plate, corgi)));
   };
-  const rooms = CORGI_STOPS.map(roomAt);
-  const room = Math.max(...rooms);
-  return { stop: CORGI_STOPS[rooms.indexOf(room)], room };
+  const restAt = (pixels: number) => {
+    const scale = pixels / zoom;
+    const rooms = CORGI_STOPS.map((stop) => roomAt(stop, scale));
+    const room = Math.max(...rooms);
+    return { stop: CORGI_STOPS[rooms.indexOf(room)], room, scale };
+  };
+  const usual = Math.max(CORGI_SCALE * zoom, CORGI_LEAST_PIXELS);
+  const sizes = Array.from({ length: Math.ceil(usual) }, (_, step) => usual - step);
+  for (const pixels of sizes) {
+    const rest = restAt(pixels);
+    if (rest.room === 0) return rest;
+  }
+  return restAt(usual);
 }
 
 type YardProps = {
@@ -411,10 +424,10 @@ function Yard({ layout, corgiTrack, progress, highlighted, labels }: YardProps) 
     () => frame.yard.edges.map((edge) => ({ edge, curve: trackCurve(edge.points) })),
     [frame],
   );
-  // Where the corgi waits with motion reduced depends only on the framing, so it is found once per frame size.
+  // The corgi's size and resting stop depend only on the framing, so they are found once per frame size.
   const corgi = useMemo(() => {
     const track = tracks.find((_, index) => index === corgiTrack);
-    return track && { curve: track.curve, rest: corgiRest(frame, track.curve).stop };
+    return track && { curve: track.curve, ...corgiRest(frame, track.curve) };
   }, [tracks, corgiTrack, frame]);
   const scrolled = () => (reduceMotion ? RESTING_PROGRESS : progress.get());
   const running = () => (reduceMotion ? RESTING_PROGRESS : (clock.elapsedTime / RUN_SECONDS) % 1);
@@ -466,8 +479,8 @@ function Yard({ layout, corgiTrack, progress, highlighted, labels }: YardProps) 
           <CorgiGuide
             curve={corgi.curve}
             progress={progress}
-            rest={corgi.rest}
-            zoom={frame.zoom}
+            rest={corgi.stop}
+            scale={corgi.scale}
             palette={palette}
           />
         )}

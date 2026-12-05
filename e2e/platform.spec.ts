@@ -356,7 +356,8 @@ test.describe("at 390 by 844", () => {
       await page.goto(`/work/${study.slug}`);
       const figure = page
         .getByRole("region", { name: site.labels.whatItDoes, exact: true })
-        .getByRole("figure");
+        .getByRole("figure")
+        .filter({ hasText: site.labels.recreatedNote });
       await figure.scrollIntoViewIfNeeded();
       await expect(figure).toBeVisible();
 

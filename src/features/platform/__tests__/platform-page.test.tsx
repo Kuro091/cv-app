@@ -39,9 +39,7 @@ test.each(caseStudies)(
     await renderInRouter(<PlatformPage study={study} />);
 
     const whatItDoes = within(screen.getByRole("region", { name: site.labels.whatItDoes }));
-    expect(whatItDoes.getByRole("figure")).toContainElement(
-      whatItDoes.getByText(site.labels.recreatedNote),
-    );
+    expect(whatItDoes.getByText(site.labels.recreatedNote).closest("figure")).not.toBeNull();
   },
 );
 

@@ -306,6 +306,30 @@ export const facelessStudio = {
     approve: "Approve drawings",
     changes: "Ask for changes",
   },
+  films: {
+    caption:
+      "Opening frames of three finished films, one per series. The studio writes and voices each story; a Claude agent draws the pictures in code with the Lemo-Opuscar library, in the style the series picked.",
+    stills: [
+      {
+        series: "Wrong Stop",
+        style: "Palette knife",
+        src: "/images/projects/faceless-studio-wrong-stop.webp",
+        alt: "A painted frame: a young man folds a towel in a laundromat at 2:47 a.m., the dryers glowing behind him.",
+      },
+      {
+        series: "Tough Call",
+        style: "Mid-century cartoon",
+        src: "/images/projects/faceless-studio-tough-call.webp",
+        alt: "A cartoon frame: Jess, a red-haired friend, holds a coffee across a café table from you.",
+      },
+      {
+        series: "Rent Day",
+        style: "Pen and wash",
+        src: "/images/projects/faceless-studio-rent-day.webp",
+        alt: "A pen-and-wash frame: a tow-away zone sign taped to a pole outside an apartment lot at 2:04 a.m.",
+      },
+    ],
+  },
 } as const;
 
 export const claudeSounds = {

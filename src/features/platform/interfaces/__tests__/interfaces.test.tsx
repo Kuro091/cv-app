@@ -19,14 +19,12 @@ test.each(registered)(
   ({ Interface }) => {
     const { container } = render(<Interface />);
 
-    expect(screen.getByRole("figure")).toContainElement(
-      screen.getByText(site.labels.recreatedNote),
-    );
-    const illustration = screen.getByRole("img");
-    expect(illustration).toHaveAccessibleName();
-    const text = [container.textContent, illustration.getAttribute("aria-label")]
-      .join(" ")
-      .toLowerCase();
+    expect(screen.getByText(site.labels.recreatedNote).closest("figure")).not.toBeNull();
+    for (const picture of screen.getAllByRole("img")) {
+      expect(picture).toHaveAccessibleName();
+    }
+    // The markup holds the visible text plus every picture's alt text and label.
+    const text = container.innerHTML.toLowerCase();
     expect(employerNames.filter((name) => text.includes(name))).toEqual([]);
   },
 );

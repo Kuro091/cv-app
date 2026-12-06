@@ -15,7 +15,7 @@ import { cn } from "@/lib/cn";
 import { ArchitectureDrawing, crossFade } from "./architecture-drawing";
 import { Decisions } from "./decisions";
 import { DomainLabel } from "./domain-label";
-import { interfaces } from "./interfaces/registry";
+import { galleries, interfaces } from "./interfaces/registry";
 import { PlatformSign } from "./platform-sign";
 import { useWebGL } from "./use-webgl";
 
@@ -113,6 +113,7 @@ function DepartureLink({ study, way }: { study: CaseStudy; way: keyof typeof dep
 
 export function PlatformPage({ study }: { study: CaseStudy }) {
   const Interface = interfaces[study.slug];
+  const Gallery = galleries[study.slug];
   const [lit, setLit] = useState<Decision>();
   const highlighted = lit ? lit.nodes : [];
   const [whatItDoes, architecture, decisions] = platformSections;
@@ -142,7 +143,10 @@ export function PlatformPage({ study }: { study: CaseStudy }) {
 
         <BoardSection label={whatItDoes.label} id={whatItDoes.id} marker="line" flaps={false}>
           <p className="mb-10 max-w-[65ch] text-lg leading-relaxed md:mb-12">{study.summary}</p>
-          <Interface />
+          <div className="flex flex-col gap-12">
+            <Interface />
+            {Gallery ? <Gallery /> : null}
+          </div>
         </BoardSection>
 
         {/* From lg the decisions run beside the architecture, which stays in view while they scroll. */}

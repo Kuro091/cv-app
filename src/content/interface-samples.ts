@@ -307,26 +307,58 @@ export const facelessStudio = {
     changes: "Ask for changes",
   },
   films: {
-    caption:
-      "Opening frames of three finished films, one per series. The studio writes and voices each story; a Claude agent draws the pictures in code with the Lemo-Opuscar library, in the style the series picked.",
-    stills: [
+    stillsCaption:
+      "Opening frames of three finished films, one per series, each drawn in the style its series picked.",
+    sheetsCaption:
+      "Each series’ cast sheet: every character from the front, three-quarter and profile, with their expressions. Open a sheet to see it full size.",
+    series: [
       {
-        series: "Wrong Stop",
+        name: "Wrong Stop",
         style: "Palette knife",
-        src: "/images/projects/faceless-studio-wrong-stop.webp",
-        alt: "A painted frame: a young man folds a towel in a laundromat at 2:47 a.m., the dryers glowing behind him.",
+        still: {
+          src: "/images/projects/faceless-studio-wrong-stop.webp",
+          width: 540,
+          height: 960,
+          alt: "A painted frame: a young man folds a towel in a laundromat at 2:47 a.m., the dryers glowing behind him.",
+        },
+        sheet: {
+          src: "/images/projects/faceless-studio-wrong-stop-cast.webp",
+          width: 1200,
+          height: 1000,
+          alt: "The Wrong Stop cast sheet: you, the attendant, grandmother and the passenger, each from the front, three-quarter and profile and in a pose, with three expressions.",
+        },
       },
       {
-        series: "Tough Call",
+        name: "Tough Call",
         style: "Mid-century cartoon",
-        src: "/images/projects/faceless-studio-tough-call.webp",
-        alt: "A cartoon frame: Jess, a red-haired friend, holds a coffee across a café table from you.",
+        still: {
+          src: "/images/projects/faceless-studio-tough-call.webp",
+          width: 540,
+          height: 960,
+          alt: "A cartoon frame: Jess, a red-haired friend, holds a coffee across a café table from you.",
+        },
+        sheet: {
+          src: "/images/projects/faceless-studio-tough-call-cast.webp",
+          width: 1200,
+          height: 1500,
+          alt: "The Tough Call cast sheet: you, Jess, Mark, Mom, Tyler and Ruth, each from the front, three-quarter, profile and back and in a signature pose, with a colour palette and three expressions.",
+        },
       },
       {
-        series: "Rent Day",
+        name: "Rent Day",
         style: "Pen and wash",
-        src: "/images/projects/faceless-studio-rent-day.webp",
-        alt: "A pen-and-wash frame: a tow-away zone sign taped to a pole outside an apartment lot at 2:04 a.m.",
+        still: {
+          src: "/images/projects/faceless-studio-rent-day.webp",
+          width: 540,
+          height: 960,
+          alt: "A pen-and-wash frame: a tow-away zone sign taped to a pole outside an apartment lot at 2:04 a.m.",
+        },
+        sheet: {
+          src: "/images/projects/faceless-studio-rent-day-cast.webp",
+          width: 1200,
+          height: 1500,
+          alt: "The Rent Day cast sheet: you, Mr. Henderson the landlord, Dana, Uncle Ray and Mr. Pruitt, each from three angles with a close-up and two expressions.",
+        },
       },
     ],
   },

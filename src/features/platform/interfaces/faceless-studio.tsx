@@ -13,7 +13,7 @@ const videoChips = {
   published: "bg-app-done text-app",
 } satisfies Record<Video["state"], string>;
 
-const { review } = facelessStudio;
+const { review, films } = facelessStudio;
 
 function ApprovalGate() {
   return (
@@ -70,50 +70,82 @@ function StageColumn({ stage }: { stage: Stage }) {
   );
 }
 
+type Picture = (typeof films.series)[number]["still" | "sheet"];
+
+const caption = "max-w-[65ch] text-sm text-dim";
+
+function FilmPicture({ picture }: { picture: Picture }) {
+  return (
+    <img
+      src={picture.src}
+      width={picture.width}
+      height={picture.height}
+      alt={picture.alt}
+      loading="lazy"
+      className="h-auto w-full rounded-md border-2 border-flap-edge bg-flap"
+    />
+  );
+}
+
 function FilmStills() {
   return (
     <figure className="flex flex-col gap-4">
       <ul className="grid max-w-3xl grid-cols-3 gap-3 md:gap-6">
-        {facelessStudio.films.stills.map((still) => (
-          <li key={still.series} className="flex flex-col gap-2">
-            <img
-              src={still.src}
-              width={540}
-              height={960}
-              alt={still.alt}
-              loading="lazy"
-              className="h-auto w-full rounded-md border-2 border-flap-edge bg-flap"
-            />
+        {films.series.map(({ name, style, still }) => (
+          <li key={name} className="flex flex-col gap-2">
+            <FilmPicture picture={still} />
             <p className="text-sm">
-              <span className="font-semibold">{still.series}</span>
-              <span className="block text-dim">{still.style}</span>
+              <span className="font-semibold">{name}</span>
+              <span className="block text-dim">{style}</span>
             </p>
           </li>
         ))}
       </ul>
-      <figcaption className="max-w-[65ch] text-sm text-dim">
-        {facelessStudio.films.caption}
-      </figcaption>
+      <figcaption className={caption}>{films.stillsCaption}</figcaption>
+    </figure>
+  );
+}
+
+function CastSheets() {
+  return (
+    <figure className="flex flex-col gap-4">
+      <ul className="grid items-start gap-6 md:grid-cols-3">
+        {films.series.map(({ name, sheet }) => (
+          <li key={name} className="flex flex-col gap-2">
+            <a href={sheet.src} className="rounded-md">
+              <FilmPicture picture={sheet} />
+            </a>
+            <p className="text-sm font-semibold">{name}</p>
+          </li>
+        ))}
+      </ul>
+      <figcaption className={caption}>{films.sheetsCaption}</figcaption>
     </figure>
   );
 }
 
 export function FacelessStudio() {
   return (
-    <div className="flex flex-col gap-12">
-      <RecreatedFigure summary={facelessStudio.summary}>
-        <AppWindow title={facelessStudio.appName}>
-          <p className="border-b border-app-line px-4 py-3 text-base font-semibold">
-            {facelessStudio.page}
-          </p>
-          <ol className="grid items-start gap-3 p-3 @lg:grid-cols-2 @4xl:grid-cols-5">
-            {facelessStudio.stages.map((stage) => (
-              <StageColumn key={stage.name} stage={stage} />
-            ))}
-          </ol>
-        </AppWindow>
-      </RecreatedFigure>
+    <RecreatedFigure summary={facelessStudio.summary}>
+      <AppWindow title={facelessStudio.appName}>
+        <p className="border-b border-app-line px-4 py-3 text-base font-semibold">
+          {facelessStudio.page}
+        </p>
+        <ol className="grid items-start gap-3 p-3 @lg:grid-cols-2 @4xl:grid-cols-5">
+          {facelessStudio.stages.map((stage) => (
+            <StageColumn key={stage.name} stage={stage} />
+          ))}
+        </ol>
+      </AppWindow>
+    </RecreatedFigure>
+  );
+}
+
+export function FacelessStudioFilms() {
+  return (
+    <>
       <FilmStills />
-    </div>
+      <CastSheets />
+    </>
   );
 }

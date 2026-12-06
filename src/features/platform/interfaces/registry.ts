@@ -2,7 +2,7 @@ import type { JSX } from "react";
 import type { CaseStudy } from "@/content/schema";
 import { ConstructionConsole } from "./construction-console";
 import { DriverTablet } from "./driver-tablet";
-import { FacelessStudio } from "./faceless-studio";
+import { FacelessStudio, FacelessStudioFilms } from "./faceless-studio";
 import { HelpdeskAutomation } from "./helpdesk-automation";
 import { MedicalSalesApp } from "./medical-sales-app";
 
@@ -12,4 +12,9 @@ export const interfaces: Record<CaseStudy["slug"], () => JSX.Element> = {
   "ai-helpdesk-automation": HelpdeskAutomation,
   "medical-sales-app": MedicalSalesApp,
   "faceless-studio": FacelessStudio,
+};
+
+// Real output shown on the platform page only, never in the departure row's preview.
+export const galleries: Partial<Record<CaseStudy["slug"], () => JSX.Element>> = {
+  "faceless-studio": FacelessStudioFilms,
 };

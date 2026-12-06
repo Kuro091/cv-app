@@ -20,8 +20,8 @@ const phone = { width: 354, height: 576 };
 // No start on these tracks is clear of the plates at the trotting corgi's least size, so it sets off partly covered.
 const coveredStarts = new Set([
   "driver-tablet-app 354",
-  "faceless-studio 354",
   "faceless-studio 522",
+  "faceless-studio 678",
 ]);
 
 describe.each(caseStudies)("framing the $slug yard", ({ slug, architecture }) => {

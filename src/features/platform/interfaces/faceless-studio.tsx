@@ -10,7 +10,7 @@ type Video = Stage["videos"][number];
 const videoChips = {
   working: "border border-app-ink",
   waiting: "bg-app-ink text-app",
-  published: "bg-app-done text-app",
+  posted: "bg-app-done text-app",
 } satisfies Record<Video["state"], string>;
 
 const { review, films } = facelessStudio;

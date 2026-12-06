@@ -261,56 +261,52 @@ export const medicalSalesApp = {
 
 export const facelessStudio = {
   summary:
-    "A video studio’s pipeline board: story videos move through story, voice, art, render and publish columns, and one video waits at the art approval gate, where rendering starts only after a person approves its drawings.",
+    "A video studio’s pipeline board: story films move through story, voice, film, check and post columns, and a new series’ first film waits at the style stop, where the agent goes on only after a person approves its style frames and cast sheet.",
   appName: "Studio",
-  page: "Videos",
-  gate: "Approval gate",
-  videoStates: { working: "Working", waiting: "Waiting for approval", published: "Published" },
+  page: "Films",
+  gate: "Approval stop",
+  videoStates: { working: "Working", waiting: "Waiting for approval", posted: "Posted" },
   stages: [
     {
       name: "Story",
       gated: true,
-      videos: [
-        { title: "The fox who borrowed the moon", series: "Bedtime fables", state: "working" },
-      ],
+      videos: [{ title: "The spare key", series: "Rent Day", state: "working" }],
     },
     {
       name: "Voice",
       gated: false,
-      videos: [{ title: "The last tram home", series: "Night stories", state: "working" }],
+      videos: [{ title: "Last bus out", series: "Wrong Stop", state: "working" }],
     },
     {
-      name: "Art",
+      name: "Film",
       gated: true,
-      videos: [
-        { title: "The lighthouse keeper’s cat", series: "Bedtime fables", state: "waiting" },
-      ],
+      videos: [{ title: "The group chat", series: "Night Shift", state: "waiting" }],
     },
     {
-      name: "Render",
+      name: "Check",
       gated: false,
-      videos: [{ title: "Grandmother’s clock", series: "Night stories", state: "working" }],
+      videos: [{ title: "Who pays the bill", series: "Tough Call", state: "working" }],
     },
     {
-      name: "Publish",
+      name: "Post",
       gated: false,
       videos: [
-        { title: "The whale who sang off key", series: "Bedtime fables", state: "published" },
-        { title: "A kite over the harbour", series: "Night stories", state: "published" },
+        { title: "The laundromat at 2 a.m.", series: "Wrong Stop", state: "posted" },
+        { title: "Half the deposit", series: "Rent Day", state: "posted" },
       ],
     },
   ],
   review: {
-    note: "The scene drawings are ready. Rendering starts once you approve them.",
-    cost: "Within this video’s spending cap",
-    approve: "Approve drawings",
-    changes: "Ask for changes",
+    note: "The style frames and the cast sheet are ready. The film goes on once you approve them.",
+    cost: "Within this film’s spending cap",
+    approve: "Approve the style",
+    changes: "Send a note",
   },
   films: {
     stillsCaption:
       "Opening frames of three finished films, one per series, each drawn in the style its series picked.",
     sheetsCaption:
-      "Each series’ cast sheet: every character from the front, three-quarter and profile, with their expressions. Open a sheet to see it full size.",
+      "The cast sheet the agent drew for each series’ first film and kept in its kit: every character from the front, three-quarter and profile, with their expressions. Open a sheet to see it full size.",
     series: [
       {
         name: "Wrong Stop",

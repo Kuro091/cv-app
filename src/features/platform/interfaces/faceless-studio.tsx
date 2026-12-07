@@ -70,7 +70,7 @@ function StageColumn({ stage }: { stage: Stage }) {
   );
 }
 
-type Picture = (typeof films.series)[number]["still" | "sheet"];
+type Picture = typeof films.stylePicker | (typeof films.series)[number]["still" | "sheet"];
 
 const caption = "max-w-[65ch] text-sm text-dim";
 
@@ -84,6 +84,15 @@ function FilmPicture({ picture }: { picture: Picture }) {
       loading="lazy"
       className="h-auto w-full rounded-md border-2 border-flap-edge bg-flap"
     />
+  );
+}
+
+function StylePicker() {
+  return (
+    <figure className="flex max-w-4xl flex-col gap-4">
+      <FilmPicture picture={films.stylePicker} />
+      <figcaption className={caption}>{films.stylePicker.caption}</figcaption>
+    </figure>
   );
 }
 
@@ -144,6 +153,7 @@ export function FacelessStudio() {
 export function FacelessStudioFilms() {
   return (
     <>
+      <StylePicker />
       <FilmStills />
       <CastSheets />
     </>

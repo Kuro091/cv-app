@@ -303,6 +303,14 @@ export const facelessStudio = {
     changes: "Send a note",
   },
   films: {
+    stylePicker: {
+      src: "/images/projects/faceless-studio-style-picker.webp",
+      width: 1600,
+      height: 1341,
+      alt: "The studio’s Choose a film style dialog: a search field, category filters such as Painting and Illustration, Cartoons and Film and Tape, and rows of style posters like 16-bit Pixel RPG, 1920s Silent Film and Sci-fi Hologram HUD.",
+      caption:
+        "The style picker a new series starts from, a screenshot of the studio. Each poster is a style the agent can direct a film in; the series’ first film stops so a person can approve the style before the rest is made.",
+    },
     stillsCaption:
       "Opening frames of three finished films, one per series, each drawn in the style its series picked.",
     sheetsCaption:

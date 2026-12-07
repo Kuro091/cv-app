@@ -113,9 +113,12 @@ test("a second press rolls the ticket back in", async () => {
 test("choosing Departures goes there, tears the ticket off and leaves the corgi at home", async () => {
   const user = userEvent.setup();
   const { router } = await renderSite();
-  await user.click(corgiButton());
+  // By keyboard: a pointer move is measured a frame later and, with nothing laid out, always reads as near.
+  await user.tab();
+  await user.keyboard("{Enter}");
 
-  await user.click(ticket().getByRole("link", { name: site.labels.departures }));
+  act(() => ticket().getByRole("link", { name: site.labels.departures }).focus());
+  await user.keyboard("{Enter}");
 
   expect(router.state.location.hash).toBe("departures");
   expect(corgiButton()).toHaveAttribute("data-state", "idle");

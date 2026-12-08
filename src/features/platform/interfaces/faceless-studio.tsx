@@ -96,6 +96,62 @@ function StylePicker() {
   );
 }
 
+type Call = {
+  tool: string;
+  kind: keyof typeof films.session.kinds;
+  input: string;
+  reply: string;
+  isRefused?: boolean;
+};
+
+const callKinds = {
+  builtIn: "border border-app-dim text-app-dim",
+  studio: "bg-app-ink text-app",
+} satisfies Record<Call["kind"], string>;
+
+function SessionCall({ call }: { call: Call }) {
+  return (
+    <li className="grid gap-x-4 gap-y-1 px-4 py-2.5 @lg:grid-cols-[13.5rem_1fr]">
+      <p className="flex flex-wrap items-center gap-2">
+        <span className="font-mono font-semibold">{call.tool}</span>
+        <StatusChip className={callKinds[call.kind]}>{films.session.kinds[call.kind]}</StatusChip>
+      </p>
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="font-mono break-words text-app-dim">{call.input}</p>
+        <p className={cn("break-words", call.isRefused && "text-app-alert")}>
+          {call.isRefused ? (
+            <StatusChip className="mr-2 border border-app-alert text-app-alert">
+              {films.session.refused}
+            </StatusChip>
+          ) : null}
+          {call.reply}
+        </p>
+      </div>
+    </li>
+  );
+}
+
+function AgentSession() {
+  const { session } = films;
+
+  return (
+    <figure className="flex max-w-4xl flex-col gap-4">
+      <AppWindow title={session.title}>
+        <ol className="divide-y divide-app-line">
+          {session.before.map((call) => (
+            <SessionCall key={call.input} call={call} />
+          ))}
+          <li className="bg-app-panel px-4 py-2.5 font-semibold">{session.styleStop}</li>
+          {session.after.map((call) => (
+            <SessionCall key={call.input} call={call} />
+          ))}
+        </ol>
+      </AppWindow>
+      <figcaption className={caption}>{session.caption}</figcaption>
+    </figure>
+  );
+}
+
 function FilmStills() {
   return (
     <figure className="flex flex-col gap-4">
@@ -154,6 +210,7 @@ export function FacelessStudioFilms() {
   return (
     <>
       <StylePicker />
+      <AgentSession />
       <FilmStills />
       <CastSheets />
     </>

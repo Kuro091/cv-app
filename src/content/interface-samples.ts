@@ -311,6 +311,63 @@ export const facelessStudio = {
       caption:
         "The style picker a new series starts from, a screenshot of the studio. Each poster is a style the agent can direct a film in; the series’ first film stops so a person can approve the style before the rest is made.",
     },
+    session: {
+      title: "Film agent session",
+      kinds: { builtIn: "Built-in", studio: "Studio" },
+      refused: "Refused",
+      styleStop: "Style stop: a person approves the look, and the same session resumes",
+      caption:
+        "An abridged log of the real session that made the Wrong Stop film. Bash, Write and the other built-in tools run inside an operating-system sandbox fenced to the film’s folders; the studio tools take the agent’s renders and answers, check them, and say what to fix when one is wrong.",
+      before: [
+        {
+          tool: "Bash",
+          kind: "builtIn",
+          input: "ls -la && cat BRIEF.md",
+          reply: "The script with its picture notes, the narration’s word timings and the cast",
+        },
+        { tool: "Write", kind: "builtIn", input: "TREATMENT.md", reply: "File created" },
+        {
+          tool: "report_progress",
+          kind: "studio",
+          input: "treatment: a loop that closes on the same frame",
+          reply: "Noted.",
+        },
+        { tool: "Write", kind: "builtIn", input: "kit/cast.js", reply: "File created" },
+        {
+          tool: "render",
+          kind: "studio",
+          input: "still 0 --q mode=cast --size 2400x2000",
+          reply: "Exit 0. Files written: work/cast_0.jpg",
+        },
+        {
+          tool: "style_ready",
+          kind: "studio",
+          input: "impasto, five style frames, the cast sheet, a pose sheet per person",
+          reply: "Stop now and end your turn.",
+        },
+      ],
+      after: [
+        {
+          tool: "render",
+          kind: "studio",
+          input: "readcheck --size 1080x1920",
+          reply: "OK rule4 at 10.24s, 11 chars, need 2.23s, got 4.68s: “their shoes.”",
+        },
+        {
+          tool: "report_progress",
+          kind: "studio",
+          input: "check, with check/contact-sheet.jpg",
+          reply: "check/contact-sheet.jpg must be a .png file.",
+          isRefused: true,
+        },
+        {
+          tool: "film_ready",
+          kind: "studio",
+          input: "the video and captions.json",
+          reply: "Received. Finish the last step of BRIEF.md, then end your turn.",
+        },
+      ],
+    },
     stillsCaption:
       "Opening frames of three finished films, one per series, each drawn in the style its series picked.",
     sheetsCaption:

@@ -1,6 +1,7 @@
 import { RecreatedFigure } from "@/components/ui/recreated-figure";
 import { constructionConsole } from "@/content/interface-samples";
 import { cn } from "@/lib/cn";
+import { AppTabs } from "./app-tabs";
 import { AppWindow } from "./app-window";
 import { StatusChip } from "./status-chip";
 
@@ -14,26 +15,6 @@ const taskChips = {
 } satisfies Record<Task["state"], string>;
 
 const { drawer } = constructionConsole;
-
-function Tabs() {
-  return (
-    <ul className="flex gap-4 overflow-hidden border-b border-app-line px-4">
-      {constructionConsole.navigation.map((item) => (
-        <li
-          key={item}
-          className={cn(
-            "shrink-0 border-b-2 py-2.5",
-            item === constructionConsole.activeTab
-              ? "border-app-ink font-semibold"
-              : "border-transparent text-app-dim",
-          )}
-        >
-          {item}
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 function WaitingRack() {
   return (
@@ -127,7 +108,7 @@ export function ConstructionConsole() {
   return (
     <RecreatedFigure summary={constructionConsole.summary}>
       <AppWindow title={constructionConsole.windowTitle}>
-        <Tabs />
+        <AppTabs tabs={constructionConsole.navigation} active={constructionConsole.activeTab} />
         <div className="grid @3xl:grid-cols-[15rem_minmax(0,1fr)] @6xl:grid-cols-[15rem_minmax(0,1fr)_17rem]">
           <WaitingRack />
           <div className="@container p-3">

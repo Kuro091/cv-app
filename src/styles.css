@@ -164,6 +164,14 @@
     --line: #a281d9;
   }
 
+  [data-line="pink"] {
+    --line: #d978a9;
+  }
+
+  [data-line="brown"] {
+    --line: #b98a5e;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;

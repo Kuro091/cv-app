@@ -1,4 +1,6 @@
 import {
+  IconBackpack,
+  IconCoins,
   IconCrane,
   IconMovie,
   IconRobot,
@@ -14,6 +16,8 @@ const pictograms = {
   robot: IconRobot,
   stethoscope: IconStethoscope,
   film: IconMovie,
+  backpack: IconBackpack,
+  coins: IconCoins,
 } satisfies Record<CaseStudy["pictogram"], TablerIcon>;
 
 type Props = { study: Pick<CaseStudy, "domain" | "line" | "pictogram"> };

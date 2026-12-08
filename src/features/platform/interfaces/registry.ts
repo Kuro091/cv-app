@@ -4,7 +4,9 @@ import { ConstructionConsole } from "./construction-console";
 import { DriverTablet } from "./driver-tablet";
 import { FacelessStudio, FacelessStudioFilms } from "./faceless-studio";
 import { HelpdeskAutomation } from "./helpdesk-automation";
+import { CompensationPlanning } from "./compensation-planning";
 import { MedicalSalesApp } from "./medical-sales-app";
+import { PreschoolLearning } from "./preschool-learning";
 
 export const interfaces: Record<CaseStudy["slug"], () => JSX.Element> = {
   "driver-tablet-app": DriverTablet,
@@ -12,6 +14,8 @@ export const interfaces: Record<CaseStudy["slug"], () => JSX.Element> = {
   "ai-helpdesk-automation": HelpdeskAutomation,
   "medical-sales-app": MedicalSalesApp,
   "faceless-studio": FacelessStudio,
+  "preschool-learning-platform": PreschoolLearning,
+  "compensation-planning-tool": CompensationPlanning,
 };
 
 // Real output shown on the platform page only, never in the departure row's preview.

@@ -12,6 +12,7 @@ import { departuresId, mainContentId, platformSections } from "@/content/section
 import { site } from "@/content/site";
 import { SectionMenu, besideSectionMenu } from "@/features/navigation/section-menu";
 import { cn } from "@/lib/cn";
+import { displayUrl } from "@/lib/display-url";
 import { ArchitectureDrawing, crossFade } from "./architecture-drawing";
 import { Decisions } from "./decisions";
 import { DomainLabel } from "./domain-label";
@@ -112,14 +113,12 @@ function DepartureLink({ study, way }: { study: CaseStudy; way: keyof typeof dep
 }
 
 function ProductLink({ url }: { url: string }) {
-  const host = new URL(url).hostname.replace(/^www\./, "");
-
   return (
     <a
       href={url}
       className="inline-flex items-center gap-1 underline decoration-dim underline-offset-4 transition-colors duration-(--motion-quick) ease-out hover:text-ink hover:decoration-ink"
     >
-      {host}
+      {displayUrl(url)}
       <IconArrowUpRight aria-hidden="true" stroke={1.75} className="size-5" />
     </a>
   );

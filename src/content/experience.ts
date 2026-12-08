@@ -93,6 +93,10 @@ export const roles = z.array(roleSchema).parse([
     end: "2023-10",
     summary:
       "Built the NestJS GraphQL backend for NovaLearn, a preschool education platform, and the React frontend for OpenComp, a compensation planning tool, both for outsourcing clients. Also built the company’s landing pages.",
+    products: [
+      { name: "NovaLearn", url: "https://novalearn.org" },
+      { name: "OpenComp", url: "https://www.opencomp.com" },
+    ],
     stack: [
       "NestJS",
       "GraphQL",
@@ -112,7 +116,8 @@ export const roles = z.array(roleSchema).parse([
     start: "2019-09",
     end: "2022-04",
     summary:
-      "Built features across the frontend and backend of a digital library for yarn. Built custom solutions for a group of SharePoint sites for public healthcare in Singapore.",
+      "Built features across the frontend and backend of yarnbank, Shima Seiki’s digital yarn library. Built custom solutions for a group of SharePoint sites for public healthcare in Singapore.",
+    products: [{ name: "yarnbank", url: "https://yarnbank.shimaseiki.com" }],
     stack: ["Vue", "Vuex", "Express", "PostgreSQL", "Redis", "SharePoint", ".NET", "jQuery"],
   },
 ]);

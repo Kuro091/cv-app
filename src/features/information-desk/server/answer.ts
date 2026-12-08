@@ -52,6 +52,9 @@ function experienceSection(): string[] {
       "",
       `## ${role.title} at ${role.employer}, ${role.location}, ${periodOf(role)}`,
       role.summary,
+      ...(role.products
+        ? [`Links: ${role.products.map((product) => `${product.name} ${product.url}`).join(", ")}`]
+        : []),
       `Stack: ${role.stack.join(", ")}`,
     ]),
   ];

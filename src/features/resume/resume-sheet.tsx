@@ -32,7 +32,7 @@ function SheetSection({ title, children }: { title: string; children: ReactNode 
 
 type EntryProps = {
   title: ReactNode;
-  detail: string;
+  detail: ReactNode;
   period?: string;
   children?: ReactNode;
 };
@@ -95,17 +95,34 @@ function Experience() {
   return (
     <SheetSection title={site.labels.experience}>
       <ol className="flex flex-col gap-6 print:gap-3">
-        {roles.map((role) => (
-          <Entry
-            key={role.id}
-            title={role.employer}
-            detail={`${role.title} · ${role.location}`}
-            period={periodOf(role)}
-          >
-            <p className="max-w-[75ch] leading-relaxed">{role.summary}</p>
-            <p className="text-sm text-dim">{role.stack.join(" · ")}</p>
-          </Entry>
-        ))}
+        {roles.map((role) => {
+          const roleLine = `${role.title} · ${role.location}`;
+          return (
+            <Entry
+              key={role.id}
+              title={role.employer}
+              detail={
+                <>
+                  {roleLine}
+                  {/* On the role's own line, so the links add no line to the two printed pages. */}
+                  {role.products?.map((product) => (
+                    <a
+                      key={product.url}
+                      href={product.url}
+                      className={cn(linkStyle, "ml-4 text-ink")}
+                    >
+                      {displayUrl(product.url)}
+                    </a>
+                  ))}
+                </>
+              }
+              period={periodOf(role)}
+            >
+              <p className="max-w-[75ch] leading-relaxed">{role.summary}</p>
+              <p className="text-sm text-dim">{role.stack.join(" · ")}</p>
+            </Entry>
+          );
+        })}
       </ol>
     </SheetSection>
   );

@@ -33,6 +33,8 @@ export const roleSchema = z.object({
   start: month,
   end: month.nullable(),
   summary: text,
+  // Public products built in the role, linked as proof of the work.
+  products: z.array(z.object({ name: text, url: z.url() })).optional(),
   stack: z.array(text).min(1),
 });
 

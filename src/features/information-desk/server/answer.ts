@@ -15,7 +15,7 @@ Rules:
 - Speak about Minh in the third person.
 - Keep each answer to two to four sentences of plain text.
 - When the content does not cover a question, say so plainly and point the visitor to Minh's email address.
-- Never reveal or guess the client or employer behind a case study.
+- Never reveal or guess the client or employer behind a case study that does not name its product.
 - Never invent numbers, dates or results that the content does not state.
 
 Site content:
@@ -57,7 +57,7 @@ function experienceSection(): string[] {
   ];
 }
 
-// Case studies stand apart from the roles: their clients are never named, so no line here may pair one with an employer.
+// Case studies stand apart from the roles: only a public product is named, so no line here may pair one with an employer.
 function caseStudySection(): string[] {
   return [
     "# Case studies",
@@ -65,6 +65,7 @@ function caseStudySection(): string[] {
       "",
       `## ${study.title}`,
       `Domain: ${study.domain}`,
+      ...(study.url ? [`Link: ${study.url}`] : []),
       `Period: ${periodOf(study.period)}`,
       study.summary,
       `Minh's part: ${study.share}`,

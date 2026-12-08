@@ -14,8 +14,8 @@ export const interfaces: Record<CaseStudy["slug"], () => JSX.Element> = {
   "ai-helpdesk-automation": HelpdeskAutomation,
   "medical-sales-app": MedicalSalesApp,
   "faceless-studio": FacelessStudio,
-  "preschool-learning-platform": PreschoolLearning,
-  "compensation-planning-tool": CompensationPlanning,
+  novalearn: PreschoolLearning,
+  opencomp: CompensationPlanning,
 };
 
 // Real output shown on the platform page only, never in the departure row's preview.

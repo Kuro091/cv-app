@@ -379,9 +379,10 @@ export const caseStudies = z.array(caseStudySchema).parse([
     },
   },
   {
-    slug: "preschool-learning-platform",
-    title: "Preschool learning platform",
+    slug: "novalearn",
+    title: "NovaLearn",
     domain: "Early education",
+    url: "https://novalearn.org",
     summary:
       "An online learning platform for young children: courses made of short video, quiz and matching steps, with points, streaks, an avatar store, clubs and chat. Parents manage their children’s profiles and subscriptions, teachers write courses and read class reports, and an admin console runs users and content. One GraphQL API serves every app and several branded editions.",
     period: { start: "2022-05", end: "2023-10" },
@@ -460,9 +461,10 @@ export const caseStudies = z.array(caseStudySchema).parse([
     },
   },
   {
-    slug: "compensation-planning-tool",
-    title: "Compensation planning tool",
+    slug: "opencomp",
+    title: "OpenComp",
     domain: "Pay and hiring",
+    url: "https://www.opencomp.com",
     summary:
       "A tool that startup founders, HR and finance teams use to plan pay: salary and equity ranges, hiring scenarios against market benchmarks, and offers. Recruiters price a job and draft an offer, approvers approve or deny it in a tracked workflow, and the candidate sees the offer on its own page.",
     period: { start: "2022-05", end: "2022-10" },

@@ -82,6 +82,8 @@ export const caseStudySchema = z
     slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
     title: text,
     domain: text,
+    // Only a public product is named and linked; every other case study stays anonymous.
+    url: z.url().optional(),
     summary: text,
     period: z.object({ start: month, end: month.nullable() }),
     status: z.enum(["now", "live", "archived"]),

@@ -92,7 +92,7 @@ export const roles = z.array(roleSchema).parse([
     start: "2022-05",
     end: "2023-10",
     summary:
-      "Built the NestJS GraphQL backend for a preschool education product and the React frontend for a compensation tool, both for outsourcing clients. Also built the company’s landing pages.",
+      "Built the NestJS GraphQL backend for NovaLearn, a preschool education platform, and the React frontend for OpenComp, a compensation planning tool, both for outsourcing clients. Also built the company’s landing pages.",
     stack: [
       "NestJS",
       "GraphQL",

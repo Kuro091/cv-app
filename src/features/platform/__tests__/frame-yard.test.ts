@@ -22,12 +22,12 @@ const coveredStarts = new Set([
   "driver-tablet-app 354",
   "faceless-studio 522",
   "faceless-studio 678",
-  "preschool-learning-platform 354",
-  "preschool-learning-platform 522",
-  "preschool-learning-platform 582",
-  "compensation-planning-tool 354",
-  "compensation-planning-tool 522",
-  "compensation-planning-tool 678",
+  "novalearn 354",
+  "novalearn 522",
+  "novalearn 582",
+  "opencomp 354",
+  "opencomp 522",
+  "opencomp 678",
 ]);
 
 describe.each(caseStudies)("framing the $slug yard", ({ slug, architecture }) => {

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useRef, useState } from "react";
 import { useInView, useScroll } from "motion/react";
 import { Link } from "@tanstack/react-router";
-import { IconArrowLeft, IconArrowRight } from "@tabler/icons-react";
+import { IconArrowLeft, IconArrowRight, IconArrowUpRight } from "@tabler/icons-react";
 import { BoardSection } from "@/components/ui/board-section";
 import { FlapText } from "@/components/ui/flap-text";
 import { StackTags } from "@/components/ui/stack-tags";
@@ -111,6 +111,20 @@ function DepartureLink({ study, way }: { study: CaseStudy; way: keyof typeof dep
   );
 }
 
+function ProductLink({ url }: { url: string }) {
+  const host = new URL(url).hostname.replace(/^www\./, "");
+
+  return (
+    <a
+      href={url}
+      className="inline-flex items-center gap-1 underline decoration-dim underline-offset-4 transition-colors duration-(--motion-quick) ease-out hover:text-ink hover:decoration-ink"
+    >
+      {host}
+      <IconArrowUpRight aria-hidden="true" stroke={1.75} className="size-5" />
+    </a>
+  );
+}
+
 export function PlatformPage({ study }: { study: CaseStudy }) {
   const Interface = interfaces[study.slug];
   const Gallery = galleries[study.slug];
@@ -135,6 +149,7 @@ export function PlatformPage({ study }: { study: CaseStudy }) {
           <div className="flex w-fit flex-wrap items-center gap-x-6 gap-y-3 font-sign text-lg tracking-[0.06em] text-dim uppercase md:text-xl">
             <DomainLabel study={study} />
             <span className="tabular-nums">{periodOf(study.period)}</span>
+            {study.url ? <ProductLink url={study.url} /> : null}
             <span className="inline-block origin-top motion-safe:animate-flap-in motion-safe:[animation-delay:150ms]">
               <PlatformSign study={study} />
             </span>
